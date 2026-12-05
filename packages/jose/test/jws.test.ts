@@ -6,9 +6,11 @@ import * as vm from "node:vm";
 import {
   decodeJwsHeader,
   JoseError,
+  type JwsDecodeOptions,
   type JwsHeaderParameters,
   type JwsSigner,
   type JwsVerifier,
+  type JwsVerifyOptions,
   type JwsVerifyResult,
   signJws,
   verifyJws,
@@ -643,6 +645,44 @@ describe("JWS", () => {
       );
     });
 
+    it("should throw for a header with a lone surrogate", async () => {
+      // verifyJws would reject the JWS.
+      for (
+        const header of [
+          { kid: "\ud800" },
+          { kid: "a\udc00" },
+          { "\ud800": 1 },
+          { x: [{ y: "\udfff" }] },
+          { x: { toJSON: () => "\ud800" } },
+          // A String object is written as the string which it has, which is
+          // checked so as well, whatever realm it is of.
+          { kid: new String("\ud800") },
+          { kid: { toJSON: () => new String("\ud800") } },
+          { x: [new String("a\udc00")] },
+          { kid: vm.runInNewContext('new String("\\ud800")') },
+        ]
+      ) {
+        await assertRejects(
+          () =>
+            signJws(toySigner(alg), payload, {
+              header: header as unknown as JwsHeaderParameters,
+            }),
+          JoseError,
+          "the header must have no lone surrogate",
+        );
+      }
+      // Nor with alg of the signer which has one.
+      await assertRejects(
+        () => signJws(toySigner({ alg: "ML-DSA-\ud800", sigSize: 5 }), payload),
+        JoseError,
+        "the header must have no lone surrogate",
+      );
+      const jws = await signJws(toySigner(alg), payload, {
+        header: { kid: "\ud83d\udd11" },
+      });
+      assertEquals(decodeJwsHeader(jws), { alg: "ML-DSA-44", kid: "🔑" });
+    });
+
     it("should throw for a header with crit", async () => {
       // verifyJws understands no extension, so it would reject the JWS.
       for (const crit of [["exp"], ["b64"], [], null, false, "exp", {}]) {
@@ -816,7 +856,6 @@ describe("JWS", () => {
           "ML-DSA-87",
           "SLH-DSA-SHAKE-256f",
           "ES256",
-          "",
           'a"b\\\n鍵',
         ]
       ) {
@@ -869,6 +908,9 @@ describe("JWS", () => {
           { alg: { alg: "ML-DSA-44" }, sign },
           { alg: new String("ML-DSA-44"), sign },
           { name: "ML-DSA-44", sign },
+          // One which names no algorithm, or one which signs nothing.
+          { alg: "", sign },
+          { alg: "none", sign },
           undefined,
           null,
           "ML-DSA-44",
@@ -917,22 +959,245 @@ describe("JWS", () => {
       }
     });
 
-    it("should take the last of the parameters of one name", async () => {
-      // As RFC 7515, Section 4, lets a parser do.
-      const { header } = await verifyJws(
-        toyVerifier(alg),
-        toyJwsOf(alg, '{"alg":"none","alg":"ML-DSA-44"}'),
-      );
-      assertEquals(header, { alg: "ML-DSA-44" });
-      await assertRejects(
-        () =>
-          verifyJws(
-            toyVerifier(alg),
-            toyJwsOf(alg, '{"alg":"ML-DSA-44","alg":"none"}'),
-          ),
-        JoseError,
-        '"alg" must be "ML-DSA-44"',
-      );
+    it("should throw for a header with two members of one name", async () => {
+      // RFC 7515, Section 4, lets a parser take the last of them, as
+      // JSON.parse does, but another implementation may take the first:
+      // they would read another "alg" or "kid" of one header.
+      for (
+        const json of [
+          '{"alg":"none","alg":"ML-DSA-44"}',
+          '{"alg":"ML-DSA-44","alg":"ML-DSA-44"}',
+          '{"alg":"ML-DSA-44","kid":"a","kid":"b"}',
+          // Names are compared as they are decoded.
+          '{"alg":"ML-DSA-44","\\u0061lg":"ML-DSA-44"}',
+          '{"alg":"ML-DSA-44","k\\"":1,"k\\u0022":2}',
+          // At any depth.
+          '{"alg":"ML-DSA-44","x":{"a":1,"b":{},"a":2}}',
+          '{"alg":"ML-DSA-44","x":[{"a":1},{"b":[{"c":1,"c":1}]}]}',
+          // With white space, which JSON may have.
+          '{ "alg" : "ML-DSA-44" ,\n\t"alg" : "ML-DSA-44" }',
+        ]
+      ) {
+        await assertNotVerified(
+          toyJwsOf(alg, json, payload),
+          "the header must have no two members of one name",
+        );
+      }
+      // One name in several objects, or a name as a value, is not twice.
+      for (
+        const json of [
+          '{"alg":"ML-DSA-44","x":{"alg":"a"},"y":[{"alg":1},{"alg":2}]}',
+          '{"alg":"ML-DSA-44","kid":"alg","x":["kid","kid"]}',
+          '{"alg":"ML-DSA-44","a\\"b":1,"a\\\\":2,"x":{},"y":[]}',
+          '{"alg":"ML-DSA-44","x":{"a":{"a":{"a":1}}},"a":[{},{"a":1}]}',
+        ]
+      ) {
+        const { header } = await verifyJws(
+          toyVerifier(alg),
+          toyJwsOf(alg, json, payload),
+        );
+        assertEquals(header, JSON.parse(json));
+      }
+    });
+
+    it("should throw for a header with a lone surrogate", async () => {
+      // JSON can have one as an escape, which is no text: UTF-8 cannot
+      // encode it, so two "kid"s which differ in it would be taken for one.
+      for (
+        const json of [
+          '{"alg":"ML-DSA-44","kid":"\\ud800"}',
+          '{"alg":"ML-DSA-44","kid":"a\\udc00"}',
+          '{"alg":"ML-DSA-44","kid":"\\udc00\\ud800"}',
+          '{"alg":"ML-DSA-44","\\ud800":1}',
+          '{"alg":"ML-DSA-44","x":[{"y":"\\udfff"}]}',
+        ]
+      ) {
+        await assertNotVerified(
+          toyJwsOf(alg, json, payload),
+          "the header must have no lone surrogate",
+        );
+      }
+      // A pair of them is a character, as it is.
+      for (
+        const json of [
+          '{"alg":"ML-DSA-44","kid":"\\ud83d\\udd11"}',
+          '{"alg":"ML-DSA-44","kid":"🔑"}',
+        ]
+      ) {
+        const { header } = await verifyJws(
+          toyVerifier(alg),
+          toyJwsOf(alg, json, payload),
+        );
+        assertEquals(header.kid, "🔑");
+      }
+    });
+
+    describe("the limits", () => {
+      const header = encodeText('{"alg":"ML-DSA-44"}');
+
+      it("should take a JWS up to 1 MiB and a header up to 64 KiB by default", async () => {
+        // The JWS of a payload which makes it 1 MiB long.
+        const sigLength = Math.ceil(alg.sigSize * 4 / 3);
+        const payloadLength = 1048576 - header.length - sigLength - 2;
+        // A length which a base64url string can have.
+        const fill = payloadLength % 4 === 1
+          ? payloadLength - 1
+          : payloadLength;
+        const jws = toyJws(alg, header, "A".repeat(fill));
+        assertEquals(jws.length <= 1048576, true);
+        assertEquals(
+          (await verifyJws(toyVerifier(alg), jws)).payload.length > 0,
+          true,
+        );
+        await assertNotVerified(
+          toyJws(alg, header, "A".repeat(fill + 4)),
+          "jws must be at most 1048576 characters",
+        );
+        // A header of 64 KiB: 49,152 octets of JSON are 65,536 characters.
+        const kid = (n: number): string =>
+          encodeText(`{"alg":"ML-DSA-44","kid":"${"k".repeat(n)}"}`);
+        const n = 49152 - '{"alg":"ML-DSA-44","kid":""}'.length;
+        assertEquals(kid(n).length, 65536);
+        await verifyJws(
+          toyVerifier(alg),
+          toyJwsOf(alg, `{"alg":"ML-DSA-44","kid":"${"k".repeat(n)}"}`),
+        );
+        await assertNotVerified(
+          toyJwsOf(alg, `{"alg":"ML-DSA-44","kid":"${"k".repeat(n + 3)}"}`),
+          "the header must be at most 65536 characters",
+        );
+      });
+
+      it("should take the limits of the options", async () => {
+        const jws = toyJwsOf(alg, '{"alg":"ML-DSA-44"}', payload);
+        const options = {
+          maxLength: jws.length,
+          maxHeaderLength: header.length,
+        };
+        await verifyJws(toyVerifier(alg), jws, options);
+        assertEquals(decodeJwsHeader(jws, options), { alg: "ML-DSA-44" });
+        await assertNotVerified(
+          jws,
+          `jws must be at most ${jws.length - 1} characters`,
+          alg,
+          { maxLength: jws.length - 1 },
+        );
+        await assertNotVerified(
+          jws,
+          `the header must be at most ${header.length - 1} characters`,
+          alg,
+          { maxHeaderLength: header.length - 1 },
+        );
+        assertThrows(
+          () => decodeJwsHeader(jws, { maxLength: 0 }),
+          JoseError,
+          "jws must be at most 0 characters",
+        );
+        assertThrows(
+          () => decodeJwsHeader(jws, { maxHeaderLength: 0 }),
+          JoseError,
+          "the header must be at most 0 characters",
+        );
+        // Infinity for none, and undefined for the default.
+        const large = toyJws(alg, header, "A".repeat(1048576));
+        await assertNotVerified(
+          large,
+          "jws must be at most 1048576 characters",
+        );
+        await assertNotVerified(
+          large,
+          "jws must be at most 1048576 characters",
+          alg,
+          { maxLength: undefined },
+        );
+        await verifyJws(toyVerifier(alg), large, { maxLength: Infinity });
+        assertEquals(decodeJwsHeader(large, { maxLength: Infinity }), {
+          alg: "ML-DSA-44",
+        });
+      });
+
+      it("should check the length before the JWS is split", async () => {
+        // A string of many parts is rejected for its length alone.
+        const dots = ".".repeat(1048577);
+        await assertNotVerified(dots, "jws must be at most 1048576 characters");
+        assertThrows(
+          () => decodeJwsHeader(dots),
+          JoseError,
+          "jws must be at most 1048576 characters",
+        );
+        // And the header before it is decoded: it is not base64url.
+        assertThrows(
+          () => decodeJwsHeader(`${"!".repeat(65537)}..`),
+          JoseError,
+          "the header must be at most 65536 characters",
+        );
+      });
+
+      it("should throw for a limit which is not a non-negative integer", async () => {
+        const jws = toyJwsOf(alg, '{"alg":"ML-DSA-44"}', payload);
+        for (const name of ["maxLength", "maxHeaderLength"]) {
+          for (
+            const value of [
+              -1,
+              1.5,
+              NaN,
+              -Infinity,
+              2 ** 53,
+              "100",
+              100n,
+              null,
+              new Number(100),
+            ]
+          ) {
+            const opts = { [name]: value };
+            await assertNotVerified(
+              jws,
+              `${name} must be a non-negative integer or Infinity`,
+              alg,
+              opts,
+            );
+            assertThrows(
+              () => decodeJwsHeader(jws, opts),
+              JoseError,
+              `${name} must be a non-negative integer or Infinity`,
+            );
+          }
+        }
+        for (const opts of [null, 0, "maxLength", true]) {
+          await assertNotVerified(jws, "opts must be an object", alg, opts);
+          assertThrows(
+            () => decodeJwsHeader(jws, opts as JwsDecodeOptions),
+            JoseError,
+            "opts must be an object",
+          );
+        }
+      });
+
+      it("should read no limit of Object.prototype", async () => {
+        // A polluted Object.prototype does not lift a limit.
+        const large = toyJws(alg, header, "A".repeat(1048576));
+        Object.defineProperty(Object.prototype, "maxLength", {
+          value: Infinity,
+          configurable: true,
+          writable: true,
+        });
+        try {
+          await assertNotVerified(
+            large,
+            "jws must be at most 1048576 characters",
+            alg,
+            {},
+          );
+          assertThrows(
+            () => decodeJwsHeader(large, {}),
+            JoseError,
+            "jws must be at most 1048576 characters",
+          );
+        } finally {
+          delete (Object.prototype as unknown as Record<string, unknown>)
+            .maxLength;
+        }
+      });
     });
 
     it("should throw for a header with __proto__ at any depth", async () => {
@@ -1098,10 +1363,11 @@ describe("JWS", () => {
       jws: unknown,
       message: string,
       algorithm: ToyAlgorithm = alg,
+      opts?: unknown,
     ): Promise<void> {
       const verifier = countingVerifier(algorithm);
       await assertRejects(
-        () => verifyJws(verifier, jws as string),
+        () => verifyJws(verifier, jws as string, opts as JwsVerifyOptions),
         JoseError,
         message,
       );
@@ -1307,7 +1573,7 @@ describe("JWS", () => {
       await assertRejects(
         () => verifyJws(new Verifier(), jws),
         JoseError,
-        '"alg" must be "none"',
+        '"alg" of verifier must be a string, which is neither empty nor "none"',
       );
     });
 
@@ -1320,9 +1586,7 @@ describe("JWS", () => {
       for (
         const verifier of [
           // One which does not tell its algorithm: it must not verify a JWS
-          // of any, nor one of an algorithm of the name which it gives. It
-          // is not checked by itself: "alg" of a header is a string, which
-          // it is not equal to.
+          // of any, nor one of an algorithm of the name which it gives.
           { verify },
           { alg: undefined, verify },
           { alg: null, verify },
@@ -1332,66 +1596,40 @@ describe("JWS", () => {
           { alg: { alg: "ML-DSA-44" }, verify },
           { alg: { toString: () => "ML-DSA-44" }, verify },
           { alg: new String("ML-DSA-44"), verify },
+          { alg: Symbol("ML-DSA-44"), verify },
+          { alg: Object.create(null), verify },
           { name: "ML-DSA-44", verify },
+          // One which names no algorithm, or "none", which signs nothing.
+          { alg: "", verify },
+          { alg: "none", verify },
           "ML-DSA-44",
           verify,
+          undefined,
+          null,
         ]
       ) {
         for (
-          const name of [
-            "ML-DSA-44",
-            "none",
-            "undefined",
-            "null",
-            "0",
-            "true",
-            "[object Object]",
+          const json of [
+            '{"alg":"ML-DSA-44"}',
+            '{"alg":"none"}',
+            '{"alg":""}',
+            "{}",
+            '{"alg":null}',
           ]
         ) {
-          await assertRejects(
-            () =>
-              verifyJws(
-                verifier as unknown as JwsVerifier,
-                toyJwsOf(alg, JSON.stringify({ alg: name }), payload),
-              ),
-            JoseError,
-            '"alg" must be "',
-          );
+          // Rejected before the JWS is read at all.
+          for (const jws of [toyJwsOf(alg, json, payload), "", 0]) {
+            await assertRejects(
+              () =>
+                verifyJws(
+                  verifier as unknown as JwsVerifier,
+                  jws as string,
+                ),
+              JoseError,
+              '"alg" of verifier must be a string, which is neither empty nor "none"',
+            );
+          }
         }
-        // A header without "alg" is not one of a verifier without it.
-        for (const json of ["{}", '{"alg":null}', '{"kid":"undefined"}']) {
-          await assertRejects(
-            () =>
-              verifyJws(
-                verifier as unknown as JwsVerifier,
-                toyJwsOf(alg, json, payload),
-              ),
-            JoseError,
-            '"alg" must be a string',
-          );
-        }
-      }
-      // Nor is one whose alg cannot be in a message.
-      for (const name of [Symbol("ML-DSA-44"), Object.create(null)]) {
-        await assertRejects(
-          () =>
-            verifyJws(
-              { alg: name, verify } as unknown as JwsVerifier,
-              toyJwsOf(alg, '{"alg":"ML-DSA-44"}', payload),
-            ),
-          TypeError,
-        );
-      }
-      // And nothing is verified with no verifier.
-      for (const verifier of [undefined, null]) {
-        await assertRejects(
-          () =>
-            verifyJws(
-              verifier as unknown as JwsVerifier,
-              toyJwsOf(alg, '{"alg":"ML-DSA-44"}', payload),
-            ),
-          TypeError,
-        );
       }
       assertEquals(calls, 0);
     });
@@ -1553,6 +1791,19 @@ describe("JWS", () => {
           "jws must be a string of three parts",
         );
       }
+    });
+
+    it("should throw for a header with two members of one name or a lone surrogate", () => {
+      assertThrows(
+        () => decodeJwsHeader(`${encodeText('{"kid":"a","kid":"b"}')}..`),
+        JoseError,
+        "the header must have no two members of one name",
+      );
+      assertThrows(
+        () => decodeJwsHeader(`${encodeText('{"kid":"\\ud800"}')}..`),
+        JoseError,
+        "the header must have no lone surrogate",
+      );
     });
 
     it("should throw for a header with __proto__ at any depth", () => {

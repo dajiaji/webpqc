@@ -465,7 +465,7 @@ describe("JWK", () => {
                   // deno-lint-ignore no-explicit-any
                   () => fromJwk({ ...alg, alg: broken as any }, without),
                   JoseError,
-                  '"alg" must be a string',
+                  '"alg" of the algorithm must be a non-empty string',
                 );
               }
             }
@@ -776,6 +776,104 @@ describe("JWK", () => {
     });
   });
 
+  describe("an algorithm which is not valid", () => {
+    const pk = randomBytes(32);
+    const sk = randomBytes(64);
+    const jwk = exportPrivateJwk(SLH_DSA_SHAKE_128S, pk, sk);
+    /** Calls each function of the package which takes an algorithm. */
+    const uses = (alg: unknown): (() => unknown)[] => {
+      const a = alg as AkpAlgorithm;
+      return [
+        () => exportPublicJwk(a, pk),
+        () => exportPrivateJwk(a, pk, sk),
+        () => importPublicJwk(a, { ...jwk, priv: undefined }),
+        () => importPrivateJwk(a, jwk),
+      ];
+    };
+
+    it("should throw for what is not an algorithm", async () => {
+      for (const alg of [undefined, null, 0, "SLH-DSA-SHAKE-128s", true]) {
+        for (const use of uses(alg)) {
+          assertThrows(use, JoseError, "alg must be an algorithm");
+        }
+        await assertRejects(
+          () => calculateJwkThumbprint(alg as unknown as AkpAlgorithm, pk),
+          JoseError,
+          "alg must be an algorithm",
+        );
+      }
+    });
+
+    it("should throw for an empty name", async () => {
+      // A JWK with "alg": "" would be taken for one of it.
+      const alg = { ...SLH_DSA_SHAKE_128S, alg: "" };
+      for (const use of uses(alg)) {
+        assertThrows(
+          use,
+          JoseError,
+          '"alg" of the algorithm must be a non-empty string',
+        );
+      }
+      await assertRejects(
+        () => calculateJwkThumbprint(alg, pk),
+        JoseError,
+        '"alg" of the algorithm must be a non-empty string',
+      );
+    });
+
+    it("should throw for a size which is not a non-negative integer", async () => {
+      for (
+        const size of [
+          // 1.5 octets would be decoded from 2 characters as 1.
+          1.5,
+          -1,
+          NaN,
+          Infinity,
+          2 ** 53,
+          "32",
+          32n,
+          undefined,
+          null,
+          new Number(32),
+        ]
+      ) {
+        for (const name of ["pubSize", "privSize"]) {
+          const alg = { ...SLH_DSA_SHAKE_128S, [name]: size };
+          for (const use of uses(alg)) {
+            assertThrows(
+              use,
+              JoseError,
+              `${name} of the algorithm must be a non-negative integer`,
+            );
+          }
+          await assertRejects(
+            () => calculateJwkThumbprint(alg as AkpAlgorithm, pk),
+            JoseError,
+            `${name} of the algorithm must be a non-negative integer`,
+          );
+        }
+      }
+    });
+
+    it("should read each property of the algorithm once", () => {
+      // One which changes is used as it was when it was checked.
+      const reads = { alg: 0, pubSize: 0, privSize: 0 };
+      const alg = {
+        get alg(): string {
+          return reads.alg++ === 0 ? "SLH-DSA-SHAKE-128s" : "";
+        },
+        get pubSize(): number {
+          return reads.pubSize++ === 0 ? 32 : 1.5;
+        },
+        get privSize(): number {
+          return reads.privSize++ === 0 ? 64 : -1;
+        },
+      };
+      assertEquals(importPrivateJwk(alg, jwk), sk);
+      assertEquals(reads, { alg: 1, pubSize: 1, privSize: 1 });
+    });
+  });
+
   describe("calculateJwkThumbprint", () => {
     const pk = randomBytes(ML_DSA_65.pubSize);
 
@@ -871,7 +969,7 @@ describe("JWK", () => {
           // A surrogate which is not one of a pair, which has no UTF-8.
           "a\ud800",
           "\udc00b",
-          // Not a string.
+          // Not a string, which is not an algorithm at all.
           undefined,
           null,
           1,
@@ -892,7 +990,9 @@ describe("JWK", () => {
               key,
             ),
           JoseError,
-          '"alg" must be a string which JSON does not escape',
+          typeof name === "string"
+            ? '"alg" must be a string which JSON does not escape'
+            : '"alg" of the algorithm must be a non-empty string',
         );
       }
     });
@@ -901,7 +1001,6 @@ describe("JWK", () => {
       const key = new Uint8Array([0xff]);
       for (
         const name of [
-          "",
           "a b",
           "a/b",
           "a'b",

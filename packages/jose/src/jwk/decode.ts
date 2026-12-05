@@ -1,4 +1,5 @@
 import { checkAlg } from "../alg.ts";
+import { algorithmOf } from "./algorithm.ts";
 import { decodeBase64Url } from "../base64url/decode.ts";
 import { encodedLength } from "../base64url/length.ts";
 import { JoseError } from "../errors.ts";
@@ -9,7 +10,7 @@ import type { AkpAlgorithm } from "./types.ts";
  * Checks that a value is a JWK of the key type "AKP" for the algorithm, and
  * returns it as an object whose parameters are still to be checked.
  */
-function akpOf(alg: AkpAlgorithm, jwk: unknown): Record<string, unknown> {
+function akpOf(name: string, jwk: unknown): Record<string, unknown> {
   if (typeof jwk !== "object" || jwk === null) {
     throw new JoseError("jwk must be an object");
   }
@@ -22,7 +23,7 @@ function akpOf(alg: AkpAlgorithm, jwk: unknown): Record<string, unknown> {
   // "alg" is required for the key type (RFC 9964, Section 3). It tells what
   // "pub" and "priv" are, so a key for another algorithm is not taken for
   // this one.
-  checkAlg(params, alg.alg);
+  checkAlg(params, name);
   return params;
 }
 
@@ -76,11 +77,12 @@ export function importPublicJwk(
   alg: AkpAlgorithm,
   jwk: unknown,
 ): Uint8Array {
-  const params = akpOf(alg, jwk);
+  const { name, pubSize } = algorithmOf(alg);
+  const params = akpOf(name, jwk);
   if (ownOf(params, "priv") !== undefined) {
     throw new JoseError('"priv" must not be present in a public key');
   }
-  return decodeKey(ownOf(params, "pub"), alg.pubSize, "pub");
+  return decodeKey(ownOf(params, "pub"), pubSize, "pub");
 }
 
 /**
@@ -124,7 +126,8 @@ export function importPrivateJwk(
   alg: AkpAlgorithm,
   jwk: unknown,
 ): Uint8Array {
-  const params = akpOf(alg, jwk);
-  decodeKey(ownOf(params, "pub"), alg.pubSize, "pub");
-  return decodeKey(ownOf(params, "priv"), alg.privSize, "priv");
+  const { name, pubSize, privSize } = algorithmOf(alg);
+  const params = akpOf(name, jwk);
+  decodeKey(ownOf(params, "pub"), pubSize, "pub");
+  return decodeKey(ownOf(params, "priv"), privSize, "priv");
 }
