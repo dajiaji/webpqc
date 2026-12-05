@@ -12,7 +12,7 @@ import * as slhdsa from "@webpqc/slhdsa";
 import { probe } from "./probe.ts";
 import type { Lib, ProbeOptions, ProbeResult } from "./probe.ts";
 
-export { GROUPS, UNSPECIFIED } from "./probe.ts";
+export { GROUPS, NOT_TAKEN, UNSPECIFIED } from "./probe.ts";
 export type { ProbeResult } from "./probe.ts";
 
 export function runProbe(options?: ProbeOptions): Promise<ProbeResult> {
