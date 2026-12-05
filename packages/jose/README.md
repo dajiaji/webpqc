@@ -312,6 +312,10 @@ result of `JSON.parse`, and check that:
   encoding alone. A string of another length is rejected without being decoded.
 - A public key has no "priv": `importPublicJwk` rejects a JWK which has it.
 
+A parameter of a JWK is one which it has itself: one which it inherits, e.g.
+from an `Object.prototype` which something else has polluted, is not taken for
+one, so a JWK which has no "pub" is not the key of the prototype.
+
 They do not check:
 
 - The other parameters, such as "use" and "key_ops".
@@ -346,28 +350,36 @@ so that neither a memory access nor a jump depends on a private key.
 - "b64" of the header, if it is present, is true: a payload which is not encoded
   ([RFC 7797](https://www.rfc-editor.org/rfc/rfc7797.html)) is not supported,
   and is not taken for one which is.
+- The header has no member named `__proto__`, at any depth. `JSON.parse` gives
+  one as an own property, which an application which copies the header with
+  assignment, e.g. `Object.assign({}, header)` or a deep merge, would take for
+  the prototype of the copy.
 - The payload and the signature are in base64url, as strictly as the keys of a
   JWK.
 - The verifier gives `true` for the signature and the JWS Signing Input.
+
+As of a JWK, a parameter of the header is one which it has itself: nothing of
+`Object.prototype` is taken for "alg", "crit" or "b64".
 
 It does not check the size of the signature, which is the verifier's to check:
 the ones of `@webpqc/mldsa` and `@webpqc/slhdsa` reject a signature of another
 size than the one of their algorithm. Nor does it check the other header
 parameters, such as "kid" and "typ", or the payload: the claims of a JWT, such
 as "exp", are the application's to check. `decodeJwsHeader` checks only that the
-JWS has three parts and that its header is such a JSON object: what it gives is
-not verified, and is to choose the key with.
+JWS has three parts and that its header is such a JSON object, with no
+`__proto__`: what it gives is not verified, and is to choose the key with.
 
 `signJws` checks that `alg` of the signer is a string, that the payload is a
 `Uint8Array`, that the option `header` is an object which JSON can represent,
-which has no "toJSON" and whose "b64" is not other than true, and that the
-signer gives a `Uint8Array`. "alg" of the header is always the one of the
-signer, and is its first parameter, but for the ones whose names are integers,
-which `JSON.stringify` writes before the others. An option with "toJSON" is
-rejected because `JSON.stringify` would write what it gives in place of the
-header which is checked, with any "alg" and "b64". The header is an object
-without a prototype which has the own parameters of the option, so nothing of
-`Object.prototype` is read as one of them.
+which has no "toJSON", no "crit", no member named `__proto__` at any depth, and
+whose "b64" is not other than true, and that the signer gives a `Uint8Array`: it
+makes no JWS which `verifyJws` would reject for its header. "alg" of the header
+is always the one of the signer, and is its first parameter, but for the ones
+whose names are integers, which `JSON.stringify` writes before the others. An
+option with "toJSON" is rejected because `JSON.stringify` would write what it
+gives in place of the header which is checked, with any "alg" and "b64". The
+header is an object without a prototype which has the own parameters of the
+option, so nothing of `Object.prototype` is read as one of them.
 
 A verifier whose `alg` is not a string verifies no JWS: "alg" of a header is a
 string, which it is not equal to, so `verifyJws` rejects any JWS for it, without

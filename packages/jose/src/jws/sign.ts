@@ -2,6 +2,7 @@ import { encodeBase64Url } from "../base64url/encode.ts";
 import { sizeOfBytes } from "../bytes.ts";
 import { JoseError } from "../errors.ts";
 import { checkB64 } from "./b64.ts";
+import { rejectProto } from "./proto.ts";
 import type { JwsSigner, JwsSignOptions } from "./types.ts";
 
 /**
@@ -15,17 +16,20 @@ import type { JwsSigner, JwsSignOptions } from "./types.ts";
  *
  * "alg" is always the one of the signer: one in the option `header` is
  * replaced. The other parameters are not checked, except "b64", which must
- * not tell that the payload is not encoded (RFC 7797), as it always is. Nor
- * may the option have "toJSON", which `JSON.stringify` would call, to write
- * what it gives in place of this header.
+ * not tell that the payload is not encoded (RFC 7797), as it always is, and
+ * "crit", which must not be present, as {@link verifyJws} understands no
+ * extension. Nor may the option have "toJSON", which `JSON.stringify` would
+ * call, to write what it gives in place of this header, nor a member named
+ * "__proto__" at any depth, which {@link verifyJws} rejects.
  *
  * @param signer What signs with the private key: see {@link JwsSigner}.
  * @param payload The payload.
  * @param opts Options: see {@link JwsSignOptions}.
  * @returns A promise that resolves to the JWS.
  * @throws {JoseError} if the signer has no "alg", if the payload is not a
- *   Uint8Array, if the header is not an object which JSON can represent or
- *   has "toJSON", or if the signer does not give a Uint8Array. What the
+ *   Uint8Array, if the header is not an object which JSON can represent,
+ *   has "toJSON", "crit" or "__proto__", or if the signer does not give a
+ *   Uint8Array. What the
  *   signer throws is thrown as it is.
  *
  * @example
@@ -84,16 +88,26 @@ export async function signJws(
   };
   header.alg = alg;
   checkB64(header);
+  // Nor is a JWS made which verifyJws would reject for "crit", as no
+  // extension is understood.
+  if (header.crit !== undefined) {
+    throw new JoseError('"crit" is not supported');
+  }
   let json: string | undefined;
   try {
     // Not a header which has "toJSON": JSON.stringify would write what it
     // gives in place of the header which is checked above, with any "alg"
-    // and "b64".
+    // and "b64". The replacer throws for "__proto__" at any depth, which
+    // verifyJws would reject as well.
     if (header.toJSON === undefined) {
-      json = JSON.stringify(header);
+      json = JSON.stringify(header, rejectProto);
     }
-  } catch {
-    // e.g. a bigint, or an object which refers to itself.
+  } catch (e) {
+    // "__proto__" is thrown for as it is. Otherwise, e.g. a bigint, or an
+    // object which refers to itself.
+    if (e instanceof JoseError) {
+      throw e;
+    }
   }
   if (json === undefined) {
     throw new JoseError("header must be what JSON can represent");

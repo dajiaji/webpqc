@@ -2,6 +2,7 @@ import { checkAlg } from "../alg.ts";
 import { decodeBase64Url } from "../base64url/decode.ts";
 import { encodedLength } from "../base64url/length.ts";
 import { JoseError } from "../errors.ts";
+import { ownOf } from "../own.ts";
 import type { AkpAlgorithm } from "./types.ts";
 
 /**
@@ -13,7 +14,9 @@ function akpOf(alg: AkpAlgorithm, jwk: unknown): Record<string, unknown> {
     throw new JoseError("jwk must be an object");
   }
   const params = jwk as Record<string, unknown>;
-  if (params.kty !== "AKP") {
+  // Every parameter is read with ownOf: one which the JWK inherits, e.g. from
+  // a polluted Object.prototype, is not one which it has.
+  if (ownOf(params, "kty") !== "AKP") {
     throw new JoseError('"kty" must be "AKP"');
   }
   // "alg" is required for the key type (RFC 9964, Section 3). It tells what
@@ -74,10 +77,10 @@ export function importPublicJwk(
   jwk: unknown,
 ): Uint8Array {
   const params = akpOf(alg, jwk);
-  if (params.priv !== undefined) {
+  if (ownOf(params, "priv") !== undefined) {
     throw new JoseError('"priv" must not be present in a public key');
   }
-  return decodeKey(params.pub, alg.pubSize, "pub");
+  return decodeKey(ownOf(params, "pub"), alg.pubSize, "pub");
 }
 
 /**
@@ -122,6 +125,6 @@ export function importPrivateJwk(
   jwk: unknown,
 ): Uint8Array {
   const params = akpOf(alg, jwk);
-  decodeKey(params.pub, alg.pubSize, "pub");
-  return decodeKey(params.priv, alg.privSize, "priv");
+  decodeKey(ownOf(params, "pub"), alg.pubSize, "pub");
+  return decodeKey(ownOf(params, "priv"), alg.privSize, "priv");
 }

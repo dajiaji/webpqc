@@ -82,13 +82,13 @@ const ENTRIES: Entry[] = [
     name: "importPublicJwk",
     parts: JWK_READER,
     algorithms: ["ML-DSA-65"],
-    maxSize: 1250,
+    maxSize: 1300,
   },
   {
     name: "importPrivateJwk",
     parts: JWK_READER,
     algorithms: ["ML-DSA-65"],
-    maxSize: 1200,
+    maxSize: 1250,
   },
   {
     name: "exportPublicJwk",
@@ -113,7 +113,7 @@ const ENTRIES: Entry[] = [
     name: "signJws",
     parts: JWS_SIGNER,
     algorithms: [],
-    maxSize: 1530,
+    maxSize: 1680,
   },
   {
     // No algorithm: the verifier has the name of its own.

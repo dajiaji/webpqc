@@ -3,6 +3,7 @@
 
 import { decodeBase64Url } from "../base64url/decode.ts";
 import { JoseError } from "../errors.ts";
+import { rejectProto } from "./proto.ts";
 
 /**
  * Splits a JWS in the JWS Compact Serialization (RFC 7515, Section 7.1) into
@@ -27,7 +28,7 @@ export function partsOf(jws: unknown): string[] {
  * @param encoded The header as it is in the JWS.
  * @returns The header, of which no parameter is checked.
  * @throws {JoseError} if it is not the base64url encoding of a JSON object
- *   in UTF-8.
+ *   in UTF-8, or if it has a member named "__proto__" at any depth.
  */
 export function headerOf(encoded: string): Record<string, unknown> {
   let header: unknown;
@@ -36,14 +37,20 @@ export function headerOf(encoded: string): Record<string, unknown> {
     // With `fatal`, octets which are not UTF-8 are thrown for, and not
     // replaced: two values which differ in them, e.g. of "kid", would be
     // taken for the same. With `ignoreBOM`, a byte order mark is left where
-    // it is, which is not JSON.
+    // it is, which is not JSON. A member named "__proto__", at any depth,
+    // is thrown for by the reviver.
     header = JSON.parse(
       new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
         decodeBase64Url(encoded),
       ),
+      rejectProto,
     );
-  } catch {
-    // Not base64url, not UTF-8 or not JSON: rejected below.
+  } catch (e) {
+    // "__proto__" is thrown for as it is. Not base64url, not UTF-8 or not
+    // JSON: rejected below.
+    if (e instanceof JoseError) {
+      throw e;
+    }
   }
   if (typeof header !== "object" || header === null || Array.isArray(header)) {
     throw new JoseError("the header must be a JSON object in base64url");
