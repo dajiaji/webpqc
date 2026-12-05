@@ -109,23 +109,7 @@ const ok = await verifier.verify(sig, msg);
 // ok === true
 ```
 
-## API
-
-The functions of a parameter set are named after it: `FnDsa512` or `FnDsa1024`
-for `*` below. All of them return a promise.
-
-| Function                          | Description                                                        |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `generateFnDsa*KeyPair()`         | Generates a key pair `[publicKey, privateKey]`.                    |
-| `deriveFnDsa*KeyPair(seed)`       | Derives a key pair `[publicKey, privateKey]` from a 48-octet seed. |
-| `createFnDsa*Signer(sk, opts?)`   | Creates a signer which holds a private key.                        |
-| `createFnDsa*Verifier(pk, opts?)` | Creates a verifier which holds a public key.                       |
-
-| Method                      | Description                                    |
-| --------------------------- | ---------------------------------------------- |
-| `signer.sign(msg)`          | Signs a message: resolves to the signature.    |
-| `signer.destroy()`          | Erases the private key which the signer holds. |
-| `verifier.verify(sig, msg)` | Resolves to true if the signature is valid.    |
+## Parameter sets
 
 The sizes are as follows, in octets:
 
@@ -139,29 +123,12 @@ The sizes are as follows, in octets:
 - Unlike the other packages of webpqc, the private key is not the seed which the
   key pair is derived from, as key generation takes much longer than decoding a
   key. `deriveFnDsa*KeyPair(seed)` therefore returns an encoded private key, and
-  there is no function which expands a seed. The seed is expanded with SHAKE256,
-  as the reference implementation does.
-- A signature is randomized: it has a nonce of 40 random octets, and signing the
-  same message again gives another signature. There is neither a deterministic
-  variant nor a context string.
-- A signature is in the padded format of the reference implementation: the
-  compressed signature (the header `0x30 + logn`, the nonce and the compressed
-  s2), padded with zeros to the fixed size above. `verify` also accepts a
-  signature in the compressed format, which is the same without the padding and
-  may be longer than the fixed size (752 and 1462 octets at most), and nothing
-  else: in particular, a signed message of the NIST API has to be converted.
-- `sign` rejects after `destroy()`.
+  there is no function which expands a seed.
+- The size of a signature is the one of the padded format of the reference
+  implementation. `verify` also accepts the compressed format, which may be
+  longer (752 and 1462 octets at most).
 
-The promises are rejected with `FnDsaError` for an invalid argument: what is not
-a `Uint8Array`, a seed or a key of an incorrect length, a key which cannot be
-decoded, or a private key which does not satisfy f * G - g * F = q or of which f
-and g are not as short as key generation requires. `verify` resolves to false
-for a signature which cannot be decoded.
-
-See [bench/bundle](../../bench/bundle/) for the bundle sizes of the other
-packages.
-
-### Web Cryptography API
+## Web Cryptography API
 
 `createFnDsa*Signer` and `createFnDsa*Verifier` take the option `useWebCrypto`
 of [`@webpqc/mldsa`](../mldsa/#web-cryptography-api): `"auto"` (default), `true`

@@ -130,24 +130,7 @@ recipient.destroy();
 // ssS and ssR contain the same bytes
 ```
 
-## API
-
-The functions of a parameter set are named after it: `Hqc1`, `Hqc3` or `Hqc5`
-for `*` below. All of them return a promise.
-
-| Function                            | Description                                                                       |
-| ----------------------------------- | --------------------------------------------------------------------------------- |
-| `generateHqc*KeyPair()`             | Generates a key pair `[publicKey, privateKey]`.                                   |
-| `deriveHqc*KeyPair(seed)`           | Derives a key pair `[publicKey, privateKey]` from a 32-octet seed.                |
-| `createHqc*Encapsulator(pk, opts?)` | Creates an encapsulator which holds a public key.                                 |
-| `createHqc*Decapsulator(sk, opts?)` | Creates a decapsulator which holds a private key.                                 |
-| `generateHqc*Decapsulator(opts?)`   | Generates a key pair, and gives `[publicKey, decapsulator]` with its private key. |
-
-| Method                      | Description                                                |
-| --------------------------- | ---------------------------------------------------------- |
-| `encapsulator.encap(opts?)` | Generates `[ciphertext, sharedSecret]` for the public key. |
-| `decapsulator.decap(ct)`    | Generates the shared secret from a ciphertext.             |
-| `decapsulator.destroy()`    | Erases the private key which the decapsulator holds.       |
+## Parameter sets
 
 The sizes are as follows, in octets:
 
@@ -157,28 +140,12 @@ The sizes are as follows, in octets:
 | HQC-3         | 3                      | 4514       | 32          | 8978       | 32            |
 | HQC-5         | 5                      | 7237       | 32          | 14421      | 32            |
 
-- The private key is in the compressed format, which is the default one of the
-  specifications: it is the 32-octet seed which the key pair is derived from
-  (`seed_kem`). `deriveHqc*KeyPair(seed)` therefore returns a copy of the seed
-  as the private key. A decapsulator derives the key pair from it once, when it
-  is created, and an encapsulator likewise decodes the public key once.
-- The option `seed` of `encap`, as `encap({ seed })`, is `m || salt`, where `m`
-  is a message of 16 (HQC-1), 24 (HQC-3) or 32 (HQC-5) octets and `salt` is 16
-  octets. It makes the encapsulation deterministic, and is intended for the
-  tests.
-- `decap` resolves to a pseudorandom shared secret for an invalid ciphertext of
-  the correct length (implicit rejection), instead of rejecting.
-- `decap` rejects after `destroy()`.
+The private key is in the compressed format, which is the default one of the
+specifications: it is the 32-octet seed which the key pair is derived from
+(`seed_kem`). `deriveHqc*KeyPair(seed)` therefore returns a copy of the seed as
+the private key.
 
-The promises are rejected with `HqcError` for an invalid argument: what is not a
-`Uint8Array`, a seed, a key or a ciphertext of an incorrect length, or a public
-key of which an unused bit is set.
-
-See the [documentation](https://dajiaji.github.io/webpqc/docs/hqc/main/) for the
-details of the API, and [bench/bundle](../../bench/bundle/) for the bundle
-sizes.
-
-### Web Cryptography API
+## Web Cryptography API
 
 `createHqc*Encapsulator`, `createHqc*Decapsulator` and
 `generateHqc*Decapsulator` take the option `useWebCrypto` of
