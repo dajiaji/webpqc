@@ -1,6 +1,7 @@
 import { checkAlg } from "../alg.ts";
 import { decodeBase64Url } from "../base64url/decode.ts";
 import { JoseError } from "../errors.ts";
+import { ownOf } from "../own.ts";
 import { checkB64 } from "./b64.ts";
 import { headerOf, partsOf } from "./parse.ts";
 import type { JwsHeader, JwsVerifier, JwsVerifyResult } from "./types.ts";
@@ -20,7 +21,10 @@ import type { JwsHeader, JwsVerifier, JwsVerifyResult } from "./types.ts";
  * and that the payload and the signature are in base64url, each with no
  * padding and no other character. A JWS whose header has "crit" is
  * rejected, as the function understands no extension, and so is one whose
- * "b64" is not true (RFC 7797). The other header parameters, such as "kid"
+ * "b64" is not true (RFC 7797), and one whose header has a member named
+ * "__proto__" at any depth, which would pollute what the header is copied to
+ * with assignment. A parameter of the header is the one which it has itself:
+ * nothing of `Object.prototype` is taken for one. The other header parameters, such as "kid"
  * and "typ", are not checked, and the size of the signature is the
  * verifier's to check.
  *
@@ -60,7 +64,7 @@ export async function verifyJws(
   checkAlg(header, verifier.alg);
   // The parameters which it lists have to be understood (RFC 7515, Section
   // 4.1.11), and none is.
-  if (header.crit !== undefined) {
+  if (ownOf(header, "crit") !== undefined) {
     throw new JoseError('"crit" is not supported');
   }
   checkB64(header);

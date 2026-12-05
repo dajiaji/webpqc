@@ -1,4 +1,5 @@
 import { JoseError } from "./errors.ts";
+import { ownOf } from "./own.ts";
 
 /**
  * Checks that "alg" of a JWK or of a JWS header is the one of the algorithm.
@@ -10,8 +11,9 @@ import { JoseError } from "./errors.ts";
 export function checkAlg(params: Record<string, unknown>, alg: string): void {
   // One without "alg" is rejected whatever the algorithm is given as: an
   // algorithm which has no name, from a caller without the types, would be
-  // equal to it.
-  const name = params.alg;
+  // equal to it. Only "alg" which it has itself is its own: not one of
+  // Object.prototype.
+  const name = ownOf(params, "alg");
   if (typeof name !== "string") {
     throw new JoseError('"alg" must be a string');
   }

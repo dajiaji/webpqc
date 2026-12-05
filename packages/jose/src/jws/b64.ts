@@ -1,4 +1,5 @@
 import { JoseError } from "../errors.ts";
+import { ownOf } from "../own.ts";
 
 /**
  * Rejects a header which tells that the payload is not base64url encoded
@@ -13,7 +14,8 @@ import { JoseError } from "../errors.ts";
  * @throws {JoseError} if "b64" is present and is not true.
  */
 export function checkB64(header: Record<string, unknown>): void {
-  if (header.b64 !== undefined && header.b64 !== true) {
+  const b64 = ownOf(header, "b64");
+  if (b64 !== undefined && b64 !== true) {
     throw new JoseError('"b64" must be true if present');
   }
 }

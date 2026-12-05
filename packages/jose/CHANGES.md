@@ -1,5 +1,19 @@
 # Changes
 
+## Unreleased
+
+- Fix a parameter of a JWK or of a JWS header being read from its prototype:
+  `importPublicJwk` and `importPrivateJwk` took "kty", "alg", "pub" and "priv",
+  and `verifyJws` took "alg", "crit" and "b64", which a polluted
+  `Object.prototype` had, for the ones of a JWK or a header which had none. Now
+  only the own parameters are read.
+- Reject a JWS header which has a member named `__proto__` at any depth, in
+  `verifyJws`, `decodeJwsHeader` and `signJws`. It was given as an own property,
+  which an application copying the header with assignment, e.g. with
+  `Object.assign` or a deep merge, took for the prototype of the copy.
+- Reject "crit" in the option `header` of `signJws`, which made a JWS that
+  `verifyJws` rejects.
+
 ## Version 0.0.1
 
 Released 2026-12-05

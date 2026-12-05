@@ -9,6 +9,7 @@ import {
   type JwsHeaderParameters,
   type JwsSigner,
   type JwsVerifier,
+  type JwsVerifyResult,
   signJws,
   verifyJws,
 } from "../mod.ts";
@@ -606,20 +607,69 @@ describe("JWS", () => {
       }
     });
 
-    it("should take __proto__ of the header as a parameter", async () => {
-      // As JSON.parse gives it: it is not the prototype of the header, whose
-      // "b64" and "toJSON" would be the ones of the header.
-      const header = JSON.parse(
-        '{"__proto__":{"b64":false,"toJSON":"toJSON"},"kid":"k"}',
+    it("should throw for a header with __proto__ at any depth", async () => {
+      // As JSON.parse gives it: an own member, which verifyJws rejects, as
+      // it would pollute what the header is copied to with assignment.
+      for (
+        const json of [
+          '{"__proto__":{"b64":false,"toJSON":"toJSON"},"kid":"k"}',
+          '{"__proto__":null}',
+          '{"kid":"k","x":{"__proto__":{"polluted":true}}}',
+          '{"x":[{"y":{"__proto__":1}}]}',
+        ]
+      ) {
+        await assertRejects(
+          () => signJws(toySigner(alg), payload, { header: JSON.parse(json) }),
+          JoseError,
+          'the header must have no "__proto__"',
+        );
+      }
+      // Nor of a value which toJSON gives.
+      await assertRejects(
+        () =>
+          signJws(toySigner(alg), payload, {
+            header: { x: { toJSON: () => JSON.parse('{"__proto__":1}') } },
+          }),
+        JoseError,
+        'the header must have no "__proto__"',
       );
-      const jws = await signJws(toySigner(alg), payload, { header });
+      // An object literal sets its prototype with it: that is not a member.
+      const jws = await signJws(toySigner(alg), payload, {
+        header: { kid: "k", x: { __proto__: { y: 1 } } } as JwsHeaderParameters,
+      });
       assertEquals(
         new TextDecoder().decode(referenceDecode(jws.split(".")[0])),
-        '{"alg":"ML-DSA-44","__proto__":{"b64":false,"toJSON":"toJSON"},"kid":"k"}',
+        '{"alg":"ML-DSA-44","kid":"k","x":{}}',
       );
-      const verified = await verifyJws(toyVerifier(alg), jws);
-      assertEquals(Object.keys(verified.header), ["alg", "__proto__", "kid"]);
-      assertEquals(verified.header.b64, undefined);
+    });
+
+    it("should throw for a header with crit", async () => {
+      // verifyJws understands no extension, so it would reject the JWS.
+      for (const crit of [["exp"], ["b64"], [], null, false, "exp", {}]) {
+        await assertRejects(
+          () =>
+            signJws(toySigner(alg), payload, {
+              header: { crit, exp: 1 } as unknown as JwsHeaderParameters,
+            }),
+          JoseError,
+          '"crit" is not supported',
+        );
+      }
+      // Nor does the type of the option take it.
+      await assertRejects(
+        () =>
+          signJws(toySigner(alg), payload, {
+            // @ts-expect-error "crit" is not supported.
+            header: { crit: ["exp"], exp: 1 },
+          }),
+        JoseError,
+        '"crit" is not supported',
+      );
+      // undefined is no parameter, as any other one.
+      const jws = await signJws(toySigner(alg), payload, {
+        header: { crit: undefined },
+      });
+      assertEquals(jws.split(".")[0], encodeText('{"alg":"ML-DSA-44"}'));
     });
 
     it("should call no toJSON for the header", async () => {
@@ -673,7 +723,7 @@ describe("JWS", () => {
         await assertRejects(
           () =>
             signJws(toySigner(alg), payload, {
-              header: { b64, crit: ["b64"] },
+              header: { b64, crit: ["b64"] } as unknown as JwsHeaderParameters,
             }),
           JoseError,
           '"b64" must be true if present',
@@ -885,18 +935,78 @@ describe("JWS", () => {
       );
     });
 
-    it("should give __proto__ of a header as a parameter", async () => {
+    it("should throw for a header with __proto__ at any depth", async () => {
+      // Object.assign({}, header) or a deep merge would set the prototype of
+      // the copy to it.
+      for (
+        const json of [
+          '{"alg":"ML-DSA-44","__proto__":{"polluted":true}}',
+          '{"__proto__":null,"alg":"ML-DSA-44"}',
+          '{"alg":"ML-DSA-44","x":{"__proto__":{"polluted":true}}}',
+          '{"alg":"ML-DSA-44","x":[1,{"y":{"__proto__":[]}}]}',
+          '{"alg":"ML-DSA-44","\\u005f_proto__":1}',
+        ]
+      ) {
+        await assertNotVerified(
+          toyJwsOf(alg, json, payload),
+          'the header must have no "__proto__"',
+        );
+      }
+      assertEquals(({} as Record<string, unknown>).polluted, undefined);
+      // Another name which is not a parameter is taken, as any other one.
       const { header } = await verifyJws(
         toyVerifier(alg),
-        toyJwsOf(alg, '{"alg":"ML-DSA-44","__proto__":{"polluted":true}}'),
+        toyJwsOf(alg, '{"alg":"ML-DSA-44","constructor":{"prototype":1}}'),
       );
-      assertEquals(Object.getPrototypeOf(header), Object.prototype);
-      assertEquals(Object.hasOwn(header, "__proto__"), true);
-      assertEquals(
-        ({} as Record<string, unknown>).polluted,
-        undefined,
+      // Compared one by one: an older @std/assert compares "constructor" of
+      // two objects by identity, which their own ones of the name are not.
+      assertEquals(Object.keys(header), ["alg", "constructor"]);
+      assertEquals(header.alg, "ML-DSA-44");
+      assertEquals(header["constructor"] as unknown, { prototype: 1 });
+    });
+
+    it("should read nothing of Object.prototype for the header", async () => {
+      /** Verifies while Object.prototype has the parameter. */
+      const verifyWith = async (
+        name: string,
+        value: unknown,
+        json: string,
+      ): Promise<JwsVerifyResult> => {
+        Object.defineProperty(Object.prototype, name, {
+          value,
+          configurable: true,
+          writable: true,
+        });
+        let promise: Promise<JwsVerifyResult>;
+        try {
+          // The header is checked before anything is awaited.
+          promise = verifyJws(toyVerifier(alg), toyJwsOf(alg, json, payload));
+        } finally {
+          delete (Object.prototype as unknown as Record<string, unknown>)[name];
+        }
+        return await promise;
+      };
+      // A header without "alg" is not one of the algorithm of Object.prototype.
+      await assertRejects(
+        () => verifyWith("alg", "ML-DSA-44", "{}"),
+        JoseError,
+        '"alg" must be a string',
       );
-      assertEquals((header as Record<string, unknown>).polluted, undefined);
+      await assertRejects(
+        () => verifyWith("alg", "ML-DSA-44", '{"kid":"k"}'),
+        JoseError,
+        '"alg" must be a string',
+      );
+      // Nor does "crit" or "b64" of Object.prototype reject a valid JWS.
+      for (
+        const [name, value] of [
+          ["crit", ["exp"]],
+          ["b64", false],
+        ] as [string, unknown][]
+      ) {
+        const { header } = await verifyWith(name, value, '{"alg":"ML-DSA-44"}');
+        assertEquals(Object.keys(header), ["alg"]);
+      }
     });
 
     it("should take an empty payload", async () => {
@@ -1441,6 +1551,21 @@ describe("JWS", () => {
           () => decodeJwsHeader(jws as string),
           JoseError,
           "jws must be a string of three parts",
+        );
+      }
+    });
+
+    it("should throw for a header with __proto__ at any depth", () => {
+      for (
+        const json of [
+          '{"alg":"ML-DSA-44","__proto__":{"polluted":true}}',
+          '{"kid":{"__proto__":{}}}',
+        ]
+      ) {
+        assertThrows(
+          () => decodeJwsHeader(`${encodeText(json)}..`),
+          JoseError,
+          'the header must have no "__proto__"',
         );
       }
     });

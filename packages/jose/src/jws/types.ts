@@ -102,6 +102,11 @@ export interface JwsHeaderParameters {
    * place of the header, so an object which has it is rejected.
    */
   toJSON?: never;
+  /**
+   * Not supported: {@link verifyJws} understands no extension, so a header
+   * which has it is rejected.
+   */
+  crit?: never;
   /** Any other header parameter. */
   [name: string]: unknown;
 }

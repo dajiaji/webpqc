@@ -523,12 +523,9 @@ describe("JWK", () => {
             for (const key of Object.keys(reads)) {
               assertEquals(reads[key], 1, key);
             }
-            assertEquals(Object.keys(reads).sort(), [
-              "alg",
-              "kty",
-              "priv",
-              "pub",
-            ]);
+            // Those which the JWK has itself: "priv" of a public key is
+            // known to be absent without being read.
+            assertEquals(Object.keys(reads).sort(), Object.keys(jwk).sort());
           });
         });
       }
@@ -641,6 +638,78 @@ describe("JWK", () => {
       );
       assertEquals(foreign instanceof Object, false);
       assertEquals(importPrivateJwk(alg, foreign), sk);
+    });
+  });
+
+  describe("a JWK whose parameters are inherited", () => {
+    /** Calls `fn` while Object.prototype has the parameters. */
+    function withPolluted<T>(params: Record<string, unknown>, fn: () => T): T {
+      for (const [name, value] of Object.entries(params)) {
+        Object.defineProperty(Object.prototype, name, {
+          value,
+          configurable: true,
+          writable: true,
+        });
+      }
+      try {
+        return fn();
+      } finally {
+        for (const name of Object.keys(params)) {
+          delete (Object.prototype as unknown as Record<string, unknown>)[name];
+        }
+      }
+    }
+
+    it("should not take the parameters of Object.prototype", () => {
+      const pk = randomBytes(ML_DSA_44.pubSize);
+      const sk = randomBytes(ML_DSA_44.privSize);
+      const { pub, priv } = exportPrivateJwk(ML_DSA_44, pk, sk);
+      const polluted = { kty: "AKP", alg: "ML-DSA-44", pub, priv };
+      // A JWK which has none of them is not the key of Object.prototype.
+      withPolluted(polluted, () => {
+        assertThrows(
+          () => importPublicJwk(ML_DSA_44, {}),
+          JoseError,
+          '"kty" must be "AKP"',
+        );
+        assertThrows(
+          () => importPrivateJwk(ML_DSA_44, {}),
+          JoseError,
+          '"kty" must be "AKP"',
+        );
+        assertThrows(
+          () => importPublicJwk(ML_DSA_44, { kty: "AKP" }),
+          JoseError,
+          '"alg" must be a string',
+        );
+        assertThrows(
+          () => importPublicJwk(ML_DSA_44, { kty: "AKP", alg: "ML-DSA-44" }),
+          JoseError,
+          '"pub" must be 1312 octets in base64url',
+        );
+        assertThrows(
+          () =>
+            importPrivateJwk(ML_DSA_44, { kty: "AKP", alg: "ML-DSA-44", pub }),
+          JoseError,
+          '"priv" must be 32 octets in base64url',
+        );
+      });
+      // Nor is a public key taken for a private key for "priv" of it.
+      const publicJwk = exportPublicJwk(ML_DSA_44, pk);
+      assertEquals(
+        withPolluted({ priv }, () => importPublicJwk(ML_DSA_44, publicJwk)),
+        pk,
+      );
+    });
+
+    it("should not take a parameter of the prototype of the JWK", () => {
+      const pk = randomBytes(ML_DSA_44.pubSize);
+      const jwk = Object.create(exportPublicJwk(ML_DSA_44, pk));
+      assertThrows(
+        () => importPublicJwk(ML_DSA_44, jwk),
+        JoseError,
+        '"kty" must be "AKP"',
+      );
     });
   });
 

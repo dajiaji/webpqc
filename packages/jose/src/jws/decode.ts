@@ -11,8 +11,9 @@ import { headerOf, partsOf } from "./parse.ts";
  * verified.
  *
  * It checks only that the JWS has three parts, and that the first one is the
- * base64url encoding of a JSON object in UTF-8. No parameter is checked, so
- * check the type of one before using it.
+ * base64url encoding of a JSON object in UTF-8 which has no member named
+ * "__proto__" at any depth. No parameter is checked, so check the type of one
+ * before using it.
  *
  * @param jws The JWS.
  * @returns The JWS Protected Header.
