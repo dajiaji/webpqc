@@ -154,13 +154,13 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
   /**
    * Whether a signature of the native one is taken. The first one is
    * verified here, as the runtime may not have checked that the parts of
-   * the private key belong together, which _signInternal() does. So is each
-   * one with a non-empty context, as the runtime may ignore a context:
-   * that it took one says nothing about another.
+   * the private key belong together, which _signInternal() does. The ones
+   * after it are taken as they are, also with a context: what the native
+   * one signs is up to the runtime.
    */
   #takes(sig: Uint8Array, msg: Uint8Array, ctx: Uint8Array): boolean {
     if (sig.byteLength !== this._sigSize) return false;
-    if (ctx.byteLength === 0 && this.#nativeChecked) return true;
+    if (this.#nativeChecked) return true;
     if (!this.#hasKey) return false;
     // A copy of the public key, not a view of the private key: the caller
     // awaits, and _verifyWith() keeps a view of its key until _zero().

@@ -310,25 +310,41 @@ describe("useWebCrypto", () => {
       it("should fall back if the native one rejects a context", async () => {
         const [pk, sk] = await p.generateKeyPair();
         if (!(await hasNative(p.name, pk))) return;
-        // as Deno 2.9 does for ML-DSA
-        const sign = stub("sign", (args) =>
-          (args[0] as { context?: Uint8Array }).context !== undefined
-            ? Promise.reject(
-              new DOMException("no context", "NotSupportedError"),
-            )
-            : originals.sign.apply(crypto.subtle, args));
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
-        const js = await p.createVerifier(pk, { useWebCrypto: false });
-        for (let i = 0; i < 2; i++) {
-          const sig = await signer.sign(msg, { context });
-          assertEquals(await js.verify(sig, msg, { context }), true);
+        const withContext = (args: unknown[]) =>
+          (args[0] as { context?: Uint8Array }).context !== undefined;
+        const unsupported = () =>
+          Promise.reject(new DOMException("no context", "NotSupportedError"));
+        // as Deno 2.9 does for ML-DSA: sign throws, and verify rejects every
+        // signature, or throws as well
+        const rejections = [() => Promise.resolve(false), unsupported];
+        for (const rejection of rejections) {
+          const sign = stub("sign", (args) =>
+            withContext(args)
+              ? unsupported()
+              : originals.sign.apply(crypto.subtle, args));
+          const verify = stub("verify", (args) =>
+            withContext(args)
+              ? rejection()
+              : originals.verify.apply(crypto.subtle, args));
+          const signer = await p.createSigner(sk, { useWebCrypto: true });
+          const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+          const js = await p.createVerifier(pk, { useWebCrypto: false });
+          for (let i = 0; i < 2; i++) {
+            const sig = await signer.sign(msg, { context });
+            assertEquals(await js.verify(sig, msg, { context }), true);
+            assertEquals(await verifier.verify(sig, msg, { context }), true);
+          }
+          // tried once each, then not with a context
+          assertEquals(sign.calls, 1);
+          assertEquals(verify.calls, 1);
+          // and still without one
+          const sig = await signer.sign(msg);
+          assertEquals(await js.verify(sig, msg), true);
+          assertEquals(await verifier.verify(sig, msg), true);
+          assertEquals(sign.calls, 2);
+          assertEquals(verify.calls, 2);
+          signer.destroy();
         }
-        // tried once, then not with a context
-        assertEquals(sign.calls, 1);
-        // and still without one
-        assertEquals(await js.verify(await signer.sign(msg), msg), true);
-        assertEquals(sign.calls, 2);
-        signer.destroy();
       });
 
       it("should verify again what the native one rejects", async () => {
@@ -362,7 +378,8 @@ describe("useWebCrypto", () => {
           Promise.reject(new Error("failure")));
         const verify = stub(
           "verify",
-          () => Promise.reject(new Error("failure")),
+          () =>
+            Promise.reject(new Error("failure")),
         );
         const signer = await p.createSigner(sk, { useWebCrypto: true });
         const verifier = await p.createVerifier(pk, { useWebCrypto: true });
@@ -377,7 +394,8 @@ describe("useWebCrypto", () => {
           assertEquals(await verifying, true);
         }
         // not delegated any more
-        await assertRejects(() => signer.sign(msg, { seed: msg }), SlhDsaError);
+        await assertRejects(() =>
+          signer.sign(msg, { seed: msg }), SlhDsaError);
         assertEquals(sign.calls, 1);
         assertEquals(verify.calls, 1);
         signer.destroy();
@@ -389,7 +407,8 @@ describe("useWebCrypto", () => {
         const js = await p.createVerifier(pk, { useWebCrypto: false });
         // of another size, of the size of a signature, and no buffer
         const results = [
-          () => random(p.sig - 1),
+          () =>
+            random(p.sig - 1),
           () => random(p.sig),
           () => "signature",
         ];
@@ -437,36 +456,41 @@ describe("useWebCrypto", () => {
         assertEquals(sign.calls, 3);
       });
 
-      it("should verify the first signature of the native one, and each one with a context", async () => {
+      it("should verify only the first signature of the native one", async () => {
         const [pk, sk] = await p.generateKeyPair();
         if (!(await hasNative(p.name, pk))) return;
-        const sign = stub("sign");
-        const signer = await createInternalSigner(p.set, sk, {
-          useWebCrypto: true,
-        });
         const js = await p.createVerifier(pk, { useWebCrypto: false });
-        let verified = 0;
-        const verifyWith = internals(signer)._verifyWith;
-        internals(signer)._verifyWith = function (...args: unknown[]) {
-          verified++;
-          return verifyWith.apply(this, args);
-        };
-        const counts = [];
-        for (const o of [{}, {}, { context }, {}, { context }]) {
-          assertEquals(
-            await js.verify(await signer.sign(msg, o), msg, o),
-            true,
-          );
-          counts.push(verified);
+        // the first one without a context, and with one
+        const orders = [
+          [{}, {}, { context }, {}, { context }],
+          [{ context }, { context }, {}],
+        ];
+        for (const order of orders) {
+          const sign = stub("sign");
+          const signer = await createInternalSigner(p.set, sk, {
+            useWebCrypto: true,
+          });
+          let verified = 0;
+          const verifyWith = internals(signer)._verifyWith;
+          internals(signer)._verifyWith = function (...args: unknown[]) {
+            verified++;
+            return verifyWith.apply(this, args);
+          };
+          for (const o of order) {
+            assertEquals(
+              await js.verify(await signer.sign(msg, o), msg, o),
+              true,
+            );
+            assertEquals(verified, 1);
+          }
+          assertEquals(sign.calls, order.length);
+          // what is not of the size of a signature is still not taken
+          const short = stub("sign", () => Promise.resolve(random(p.sig - 1)));
+          assertEquals(await js.verify(await signer.sign(msg), msg), true);
+          assertEquals(short.calls, 1);
+          assertEquals(verified, 1);
+          signer.destroy();
         }
-        assertEquals(sign.calls, 5);
-        assertEquals(counts, [1, 1, 2, 2, 3]);
-        // what is not of the size of a signature is still not taken
-        const short = stub("sign", () => Promise.resolve(random(p.sig - 1)));
-        assertEquals(await js.verify(await signer.sign(msg), msg), true);
-        assertEquals(short.calls, 1);
-        assertEquals(verified, 3);
-        signer.destroy();
       });
 
       it("should not keep a view of the private key while it awaits", async () => {
@@ -506,71 +530,106 @@ describe("useWebCrypto", () => {
         js.destroy();
       });
 
-      it("should not take a signature of a native one which ignores the context", async () => {
+      it("should delegate with a context as without one", async () => {
         const [pk, sk] = await p.generateKeyPair();
         const js = {
           signer: await p.createSigner(sk, { useWebCrypto: false }),
           verifier: await p.createVerifier(pk, { useWebCrypto: false }),
         };
-        const long = new Uint8Array(33).fill(0x5a);
-        // every context, and only one of more than 32 octets, after a
-        // signature with a shorter one was verified
-        for (const ignored of [0, 32]) {
-          fakeKeys();
-          const sign = stub("sign", async (args) => {
-            const ctx = (args[0] as { context?: Uint8Array }).context;
-            const kept = ctx !== undefined && ctx.length <= ignored;
-            const sig = await js.signer.sign(
-              args[2] as Uint8Array,
-              kept ? { context: ctx } : {},
-            );
-            return sig.buffer;
-          });
-          const signer = await p.createSigner(sk, { useWebCrypto: true });
-          for (const o of [{}, { context }, { context: long }]) {
-            const sig = await signer.sign(msg, o);
-            assertEquals(await js.verifier.verify(sig, msg, o), true);
-          }
-          // not tried again with a context, and still used without one
-          const sig = await signer.sign(msg, { context });
-          assertEquals(await js.verifier.verify(sig, msg, { context }), true);
-          assertEquals(
-            await js.verifier.verify(await signer.sign(msg), msg),
-            true,
+        const plain = await js.signer.sign(msg);
+        const bound = await js.signer.sign(msg, { context });
+        fakeKeys();
+        // a native one which does as this implementation does
+        const given = (args: unknown[]) => {
+          const ctx = (args[0] as { context?: Uint8Array }).context;
+          return ctx === undefined ? {} : { context: ctx };
+        };
+        const contexts: unknown[] = [];
+        const sign = stub("sign", async (args) => {
+          contexts.push(given(args));
+          return (await js.signer.sign(args[2] as Uint8Array, given(args)))
+            .buffer;
+        });
+        const verify = stub("verify", (args) => {
+          contexts.push(given(args));
+          return js.verifier.verify(
+            args[2] as Uint8Array,
+            args[3] as Uint8Array,
+            given(args),
           );
-          assertEquals(sign.calls, ignored === 0 ? 3 : 4);
-          signer.destroy();
+        });
+        const signer = await p.createSigner(sk, { useWebCrypto: true });
+        const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+        let verified = 0;
+        const verifyWith = internals(verifier)._verifyWith;
+        internals(verifier)._verifyWith = function (...args: unknown[]) {
+          verified++;
+          return verifyWith.apply(this, args);
+        };
+        // what the native one accepts is not verified again
+        assertEquals(await verifier.verify(bound, msg, { context }), true);
+        assertEquals(await verifier.verify(plain, msg), true);
+        assertEquals(verified, 0);
+        // what it rejects is, and it is still delegated to
+        assertEquals(await verifier.verify(plain, msg, { context }), false);
+        assertEquals(await verifier.verify(bound, msg), false);
+        assertEquals(verified, 2);
+        for (const o of [{ context }, {}]) {
+          const sig = await signer.sign(msg, o);
+          assertEquals(await verifier.verify(sig, msg, o), true);
         }
+        assertEquals(verified, 2);
+        assertEquals(sign.calls, 2);
+        assertEquals(verify.calls, 6);
+        // the context is given to the native one, and an empty one is not
+        assertEquals(contexts, [
+          { context },
+          {},
+          { context },
+          {},
+          { context },
+          { context },
+          {},
+          {},
+        ]);
+        signer.destroy();
         js.signer.destroy();
       });
 
-      it("should not delegate verification with a context", async () => {
+      it("should take what the native one gives for a context", async () => {
         const [pk, sk] = await p.generateKeyPair();
-        const signer = await p.createSigner(sk, { useWebCrypto: false });
-        const js = await p.createVerifier(pk, { useWebCrypto: false });
-        const long = new Uint8Array(33).fill(0x5a);
-        const plain = await signer.sign(msg);
-        const bound = await signer.sign(msg, { context });
-        signer.destroy();
+        const js = {
+          signer: await p.createSigner(sk, { useWebCrypto: false }),
+          verifier: await p.createVerifier(pk, { useWebCrypto: false }),
+        };
+        const plain = await js.signer.sign(msg);
         fakeKeys();
-        // a native one which ignores the context
+        // A native one which ignores the context. Handling it is up to the
+        // runtime, so what it gives is not checked here: only the first
+        // signature is, for the private key.
+        const sign = stub(
+          "sign",
+          async (args) => (await js.signer.sign(args[2] as Uint8Array)).buffer,
+        );
         const verify = stub(
           "verify",
-          (args) => js.verify(args[2] as Uint8Array, args[3] as Uint8Array),
+          (args) =>
+            js.verifier.verify(args[2] as Uint8Array, args[3] as Uint8Array),
         );
+        const signer = await p.createSigner(sk, { useWebCrypto: true });
         const verifier = await p.createVerifier(pk, { useWebCrypto: true });
-        // a signature without a context is not one with a context
-        assertEquals(await verifier.verify(plain, msg, { context }), false);
         assertEquals(
-          await verifier.verify(plain, msg, { context: long }),
-          false,
+          await js.verifier.verify(await signer.sign(msg), msg),
+          true,
         );
-        assertEquals(await verifier.verify(bound, msg, { context }), true);
-        assertEquals(verify.calls, 0);
-        // delegated without one
-        assertEquals(await verifier.verify(plain, msg), true);
-        assertEquals(await verifier.verify(bound, msg), false);
-        assertEquals(verify.calls, 2);
+        const sig = await signer.sign(msg, { context });
+        assertEquals(await js.verifier.verify(sig, msg, { context }), false);
+        assertEquals(await js.verifier.verify(sig, msg), true);
+        assertEquals(await verifier.verify(plain, msg, { context }), true);
+        assertEquals(sign.calls, 2);
+        assertEquals(verify.calls, 1);
+        signer.destroy();
+        js.signer.destroy();
       });
 
       it("should make sign reject if destroyed while the native one fails", async () => {

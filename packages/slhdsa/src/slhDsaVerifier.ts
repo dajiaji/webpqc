@@ -7,7 +7,12 @@ import type {
   SlhDsaVerifierInterface,
   SlhDsaVerifyOptions,
 } from "./interfaces.ts";
-import { importNativeKey, type NativeKey, nativeSubtle } from "./native.ts";
+import {
+  importNativeKey,
+  type NativeKey,
+  nativeParams,
+  nativeSubtle,
+} from "./native.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaBase } from "./slhDsaBase.ts";
 import { assertBytes, byteLengthOf, copyBytes } from "./utils.ts";
@@ -25,6 +30,8 @@ export class SlhDsaVerifier extends SlhDsaBase
   protected _pk: Uint8Array;
   // The key in the Web Cryptography API, if delegated to.
   protected _native: NativeKey | undefined;
+  // Set once a non-empty context has failed natively.
+  protected _nativeNoContext = false;
 
   constructor(params: SlhDsaParams) {
     super(params);
@@ -46,23 +53,24 @@ export class SlhDsaVerifier extends SlhDsaBase
       if (byteLengthOf(sig) !== this._sigSize) {
         return false;
       }
-      // Not delegated with a non-empty context: a runtime which ignores
-      // the context would accept a signature which is not bound to it, and
-      // that it took one context says nothing about another.
-      const delegate = ctx.byteLength === 0 ? this._native : undefined;
-      // A native false is checked again, so that a native one which is
-      // wrong does not reject a valid signature.
+      const delegate = ctx.byteLength > 0 && this._nativeNoContext
+        ? undefined
+        : this._native;
+      // A native true is taken as it is, also with a context: what the
+      // native one accepts is up to the runtime. A native false is checked
+      // again, so that a native one which is wrong does not reject a valid
+      // signature.
       let native: boolean | undefined;
       if (delegate !== undefined) {
         // Copied before await, for the fallback.
         sig = copyBytes(sig);
         msg = copyBytes(msg);
-        native = await this._nativeVerify(delegate, sig, msg);
+        native = await this._nativeVerify(delegate, sig, msg, ctx);
         if (native === true) return true;
       }
       const result = this._verifyInternal(sig, this._formatMessage(msg, ctx));
       if (native === false && result) {
-        this._native = undefined;
+        this._noNative(ctx);
       }
       return result;
     } catch (e: unknown) {
@@ -73,22 +81,35 @@ export class SlhDsaVerifier extends SlhDsaBase
     }
   }
 
-  /** Without a context. Returns undefined on failure. */
+  /** Returns undefined on failure. */
   private async _nativeVerify(
     native: NativeKey,
     sig: Uint8Array,
     msg: Uint8Array,
+    ctx: Uint8Array,
   ): Promise<boolean | undefined> {
     try {
       return await native.subtle.verify(
-        { name: this._name },
+        nativeParams(this._name, ctx),
         native.key,
         sig as Uint8Array<ArrayBuffer>,
         msg as Uint8Array<ArrayBuffer>,
       ) === true;
     } catch {
-      this._native = undefined;
+      this._noNative(ctx);
       return undefined;
+    }
+  }
+
+  /**
+   * Stops delegating after the native one failed: with a context if it did
+   * so with one, as a runtime may support none, and at all otherwise.
+   */
+  private _noNative(ctx: Uint8Array): void {
+    if (ctx.byteLength > 0) {
+      this._nativeNoContext = true;
+    } else {
+      this._native = undefined;
     }
   }
 
