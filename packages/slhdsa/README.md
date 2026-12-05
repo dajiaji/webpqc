@@ -167,8 +167,9 @@ const signer = await createSlhDsaShake128fSigner(sk, { useWebCrypto: false });
 Deno has the native SLH-DSA, as of 2.9. Node.js has none in the Web Cryptography
 API so far, and printed an `ExperimentalWarning` for ML-DSA when it added it, so
 `"auto"` does not try it there. The TypeScript implementation is also used for
-signing with a `seed` or with `deterministic: true`, which the native one cannot
-do, and for verifying with a context string.
+what the native one cannot do: signing with a `seed` or with
+`deterministic: true`, and a context string on a runtime which does not support
+one.
 
 The native one is not necessarily faster: on Deno 2.9 it takes about as long as
 the TypeScript implementation. What it gives there is that signing does not
@@ -176,14 +177,15 @@ block the thread. Creating a signer takes longer with it, as the runtime checks
 the private key when it imports it: about 0.3 to 0.5 seconds with the `s`
 parameter sets on Deno 2.9.
 
-The native one is checked by the TypeScript implementation where a wrong answer
-would go unnoticed. A signer verifies the first signature which the native one
-gives it, so that a private key which the runtime takes but cannot sign with is
-still detected, as described [below](#api). It also verifies each signature with
-a context string, and a verifier does not ask the native one about a signature
-with a context string: a runtime which ignored the context string would give and
-accept signatures which are not bound to it. A verifier verifies again what the
-native one rejects.
+What the native one gives is taken as it is, with a context string as without
+one: implementing SLH-DSA correctly, which includes binding a signature to its
+context string, is up to the runtime. The TypeScript implementation checks it
+only in two cases, so that a signer and a verifier behave the same with and
+without the native one. A signer verifies the first signature which the native
+one gives it, so that a private key which the runtime takes but cannot sign with
+is still detected, as described [below](#api). A verifier verifies again what
+the native one rejects, so that a runtime which does not support what it was
+asked for, such as a context string, does not make it reject a valid signature.
 
 ## Parameter sets
 

@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+- Delegate signing and verification with a context string to the native SLH-DSA
+  as without one, as `@webpqc/mldsa` does. A verifier did not delegate
+  verification with a context string, and a signer verified each native
+  signature which has one, in case the runtime ignored the context string:
+  handling it correctly is up to the runtime. A signer still verifies the first
+  native signature, for the private key, and a verifier still verifies again
+  what the native one rejects. If the native one fails with a context string, it
+  is still used without one.
+
 ## Version 0.2.0
 
 Released 2026-12-05
