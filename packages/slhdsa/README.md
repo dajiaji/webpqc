@@ -155,37 +155,19 @@ same results. The option `useWebCrypto` of `createSlhDsaShake*Signer` and
 | `false`            | Never.                                                  |
 
 ```ts
-import {
-  createSlhDsaShake128fSigner,
-  generateSlhDsaShake128fKeyPair,
-} from "@webpqc/slhdsa";
-
-const [_pk, sk] = await generateSlhDsaShake128fKeyPair();
 const signer = await createSlhDsaShake128fSigner(sk, { useWebCrypto: false });
 ```
 
 Deno has the native SLH-DSA, as of 2.9. Node.js has none in the Web Cryptography
-API so far, and printed an `ExperimentalWarning` for ML-DSA when it added it, so
-`"auto"` does not try it there. The TypeScript implementation is also used for
-what the native one cannot do: signing with a `seed` or with
+API so far, so `"auto"` does not try it there. The TypeScript implementation is
+also used for what the native one cannot do: signing with a `seed` or with
 `deterministic: true`, and a context string on a runtime which does not support
 one.
 
 The native one is not necessarily faster: on Deno 2.9 it takes about as long as
-the TypeScript implementation. What it gives there is that signing does not
-block the thread. Creating a signer takes longer with it, as the runtime checks
-the private key when it imports it: about 0.3 to 0.5 seconds with the `s`
-parameter sets on Deno 2.9.
-
-What the native one gives is taken as it is, with a context string as without
-one: implementing SLH-DSA correctly, which includes binding a signature to its
-context string, is up to the runtime. The TypeScript implementation checks it
-only in two cases, so that a signer and a verifier behave the same with and
-without the native one. A signer verifies the first signature which the native
-one gives it, so that a private key which the runtime takes but cannot sign with
-is still detected, as described [below](#api). A verifier verifies again what
-the native one rejects, so that a runtime which does not support what it was
-asked for, such as a context string, does not make it reject a valid signature.
+the TypeScript implementation, but signing does not block the thread. Creating a
+signer takes longer with it, as the runtime checks the private key when it
+imports it.
 
 ## Parameter sets
 
@@ -220,65 +202,6 @@ and of [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum).
 | SLH-DSA-SHAKE-192f | 10 ms          | 0.3 s   | 21 ms        |
 | SLH-DSA-SHAKE-256s | 0.4 s          | 5 s     | 13 ms        |
 | SLH-DSA-SHAKE-256f | 28 ms          | 0.6 s   | 24 ms        |
-
-## API
-
-All the functions and the methods below, except `destroy`, return a promise.
-There are four functions for each parameter set, e.g. for SLH-DSA-SHAKE-128s:
-
-| Function                                   | Resolves to                                                 |
-| ------------------------------------------ | ----------------------------------------------------------- |
-| `generateSlhDsaShake128sKeyPair()`         | A key pair `[publicKey, privateKey]`.                       |
-| `deriveSlhDsaShake128sKeyPair(seed)`       | A key pair `[publicKey, privateKey]` from a 3n-octet seed.  |
-| `createSlhDsaShake128sSigner(sk, opts?)`   | `SlhDsaSignerInterface`, which holds the private key `sk`.  |
-| `createSlhDsaShake128sVerifier(pk, opts?)` | `SlhDsaVerifierInterface`, which holds the public key `pk`. |
-
-Key generation, the signer and the verifier are separated, so that a bundler
-includes only the code of the roles which an application uses.
-
-| Interface                 | Member                    | Description                                                 |
-| ------------------------- | ------------------------- | ----------------------------------------------------------- |
-| `SlhDsaSignerInterface`   | `alg`                     | The name of the parameter set, e.g. `"SLH-DSA-SHAKE-128s"`. |
-| `SlhDsaSignerInterface`   | `sign(msg, opts?)`        | Signs a message and resolves to the signature.              |
-| `SlhDsaSignerInterface`   | `destroy()`               | Erases the private key which the signer holds.              |
-| `SlhDsaVerifierInterface` | `alg`                     | The name of the parameter set, e.g. `"SLH-DSA-SHAKE-128s"`. |
-| `SlhDsaVerifierInterface` | `verify(sig, msg, opts?)` | Verifies a signature and resolves to `true` if it is valid. |
-
-`alg` is the name of the algorithm in the Web Cryptography API. It is read-only.
-
-The seed of `deriveSlhDsaShake*KeyPair` is `SK.seed || SK.prf || PK.seed` of
-FIPS 205, each of which has n octets. The private key is
-`SK.seed || SK.prf || PK.seed || PK.root`, and the public key is
-`PK.seed || PK.root`.
-
-A signer and a verifier hold a copy of the key, so what is done with the
-`Uint8Array` given has no effect on them afterwards. `destroy` overwrites the
-copy of the private key with zeros, and `sign` rejects after it. It does not
-touch the private key of the caller.
-
-`verify` resolves to `false` for an invalid signature, and also for a signature
-of an incorrect length. The functions and the methods reject with `SlhDsaError`
-for any other invalid argument: one which is not a `Uint8Array`, a private key
-or a public key of an incorrect length (when the signer or the verifier is
-created), a context string longer than 255 octets, or a seed of an incorrect
-length. A `Uint8Array` which has lost its elements is also such an argument: one
-whose buffer was detached, e.g. transferred to a worker, or resized so that the
-view is out of bounds. It would otherwise be taken for an empty message or
-context string.
-
-`sign` also rejects with `SlhDsaError` if the root which it computes does not
-match the `PK.root` of the private key. The root is the one of the hypertree,
-which the last step of signing computes anyway from `SK.seed` and `PK.seed`, so
-the check costs nothing. It detects a private key in which these three parts do
-not belong together, e.g. one of another parameter set of the same security
-category, which has the same length. It is not an integrity check of the whole
-private key: `SK.prf` is not a part of the computation, so a change in it is not
-detected, and gives signatures which are still valid. The same holds when the
-Web Cryptography API is used: a runtime which rejects such a private key leaves
-signing to the TypeScript implementation, and so does a signature of the native
-one which the public key in the private key does not verify.
-
-See [bench/bundle](../../bench/bundle/) for the bundle sizes of each role.
 
 ## Limitations
 
