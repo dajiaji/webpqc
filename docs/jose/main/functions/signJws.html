@@ -23,9 +23,11 @@ the signer, which has the private key and the name of its algorithm, e.g.
 the one which <code>createMlDsa65Signer</code> of <code>@webpqc/mldsa</code> creates.</p>
 <p>&quot;alg&quot; is always the one of the signer: one in the option <code>header</code> is
 replaced. The other parameters are not checked, except &quot;b64&quot;, which must
-not tell that the payload is not encoded (RFC 7797), as it always is. Nor
-may the option have &quot;toJSON&quot;, which <code>JSON.stringify</code> would call, to write
-what it gives in place of this header.</p>
+not tell that the payload is not encoded (RFC 7797), as it always is, and
+&quot;crit&quot;, which must not be present, as <a href="verifyJws.html" class="tsd-kind-function">verifyJws</a> understands no
+extension. Nor may the option have &quot;toJSON&quot;, which <code>JSON.stringify</code> would
+call, to write what it gives in place of this header, nor a member named
+&quot;<strong>proto</strong>&quot; at any depth, which <a href="verifyJws.html" class="tsd-kind-function">verifyJws</a> rejects.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -44,8 +46,9 @@ what it gives in place of this header.</p>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
 <h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>if the signer has no &quot;alg&quot;, if the payload is not a
-Uint8Array, if the header is not an object which JSON can represent or
-has &quot;toJSON&quot;, or if the signer does not give a Uint8Array. What the
+Uint8Array, if the header is not an object which JSON can represent,
+has &quot;toJSON&quot;, &quot;crit&quot; or &quot;<strong>proto</strong>&quot;, or if the signer does not give a
+Uint8Array. What the
 signer throws is thrown as it is.</p>
 </div>
 <div class="tsd-tag-example">
@@ -54,7 +57,7 @@ signer throws is thrown as it is.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/e013d23c571d7e735b66af757d21dc6aecdfb3b3/packages/jose/src/jws/sign.ts#L47">packages/jose/src/jws/sign.ts:47</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/666fd17e65fe58065d94a62ebcc1501fb43841b6/packages/jose/src/jws/sign.ts#L51">packages/jose/src/jws/sign.ts:51</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

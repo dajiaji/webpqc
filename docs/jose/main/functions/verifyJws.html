@@ -27,7 +27,10 @@ encoding of a JSON object in UTF-8 whose &quot;alg&quot; is the one of the verif
 and that the payload and the signature are in base64url, each with no
 padding and no other character. A JWS whose header has &quot;crit&quot; is
 rejected, as the function understands no extension, and so is one whose
-&quot;b64&quot; is not true (RFC 7797). The other header parameters, such as &quot;kid&quot;
+&quot;b64&quot; is not true (RFC 7797), and one whose header has a member named
+&quot;<strong>proto</strong>&quot; at any depth, which would pollute what the header is copied to
+with assignment. A parameter of the header is the one which it has itself:
+nothing of <code>Object.prototype</code> is taken for one. The other header parameters, such as &quot;kid&quot;
 and &quot;typ&quot;, are not checked, and the size of the signature is the
 verifier's to check.</p>
 </div>
@@ -55,7 +58,7 @@ signature is not valid. What the verifier throws is thrown as it is.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/e013d23c571d7e735b66af757d21dc6aecdfb3b3/packages/jose/src/jws/verify.ts#L50">packages/jose/src/jws/verify.ts:50</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/666fd17e65fe58065d94a62ebcc1501fb43841b6/packages/jose/src/jws/verify.ts#L54">packages/jose/src/jws/verify.ts:54</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
