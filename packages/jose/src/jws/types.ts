@@ -135,6 +135,35 @@ export interface JwsSignOptions {
 }
 
 /**
+ * Options for {@link decodeJwsHeader}: the limits of what is read of a JWS,
+ * which comes from anywhere.
+ *
+ * A JWS longer than a limit is rejected before anything is made out of it,
+ * so that one which is too large to be any of the application costs it
+ * nothing. A limit is a non-negative integer, or `Infinity` for none.
+ */
+export interface JwsDecodeOptions {
+  /**
+   * The most characters which the whole JWS may have. Defaults to 1,048,576
+   * (1 MiB), which a JWS of any signature of this package's algorithms fits
+   * in with a payload of more than 700 KiB.
+   */
+  maxLength?: number;
+  /**
+   * The most characters which the header may have, base64url encoded.
+   * Defaults to 65,536 (64 KiB).
+   */
+  maxHeaderLength?: number;
+}
+
+/**
+ * Options for {@link verifyJws}: the limits of what is read of a JWS, as of
+ * {@link JwsDecodeOptions}. A JWS longer than a limit is rejected before the
+ * verifier is asked.
+ */
+export interface JwsVerifyOptions extends JwsDecodeOptions {}
+
+/**
  * What {@link verifyJws} resolves to for a JWS whose signature is valid.
  */
 export interface JwsVerifyResult {

@@ -2,7 +2,7 @@ import { encodeBase64Url } from "../base64url/encode.ts";
 import { sizeOfBytes } from "../bytes.ts";
 import { JoseError } from "../errors.ts";
 import { checkB64 } from "./b64.ts";
-import { rejectProto } from "./proto.ts";
+import { checkMember } from "./member.ts";
 import type { JwsSigner, JwsSignOptions } from "./types.ts";
 
 /**
@@ -19,16 +19,18 @@ import type { JwsSigner, JwsSignOptions } from "./types.ts";
  * not tell that the payload is not encoded (RFC 7797), as it always is, and
  * "crit", which must not be present, as {@link verifyJws} understands no
  * extension. Nor may the option have "toJSON", which `JSON.stringify` would
- * call, to write what it gives in place of this header, nor a member named
- * "__proto__" at any depth, which {@link verifyJws} rejects.
+ * call, to write what it gives in place of this header, nor, at any depth, a
+ * member named "__proto__" or a lone surrogate, which {@link verifyJws}
+ * rejects.
  *
  * @param signer What signs with the private key: see {@link JwsSigner}.
  * @param payload The payload.
  * @param opts Options: see {@link JwsSignOptions}.
  * @returns A promise that resolves to the JWS.
- * @throws {JoseError} if the signer has no "alg", if the payload is not a
- *   Uint8Array, if the header is not an object which JSON can represent,
- *   has "toJSON", "crit" or "__proto__", or if the signer does not give a
+ * @throws {JoseError} if the signer has no "alg" which is a string other
+ *   than "" and "none", if the payload is not a Uint8Array, if the header is
+ *   not an object which JSON can represent, has "toJSON", "crit",
+ *   "__proto__" or a lone surrogate, or if the signer does not give a
  *   Uint8Array. What the
  *   signer throws is thrown as it is.
  *
@@ -56,9 +58,12 @@ export async function signJws(
   // The signer is checked as what it may be from a caller without the types:
   // the JWS of one which has no name of its algorithm would not tell what it
   // is signed with.
+  // Nor does "none" name an algorithm which signs, nor "" any.
   const alg = signer?.alg;
-  if (typeof alg !== "string") {
-    throw new JoseError('"alg" of signer must be a string');
+  if (typeof alg !== "string" || alg === "" || alg === "none") {
+    throw new JoseError(
+      '"alg" of signer must be a string, which is neither empty nor "none"',
+    );
   }
   const size = sizeOfBytes(payload);
   if (size < 0) {
@@ -97,21 +102,22 @@ export async function signJws(
   try {
     // Not a header which has "toJSON": JSON.stringify would write what it
     // gives in place of the header which is checked above, with any "alg"
-    // and "b64". The replacer throws for "__proto__" at any depth, which
-    // verifyJws would reject as well.
+    // and "b64".
     if (header.toJSON === undefined) {
-      json = JSON.stringify(header, rejectProto);
+      json = JSON.stringify(header);
     }
-  } catch (e) {
-    // "__proto__" is thrown for as it is. Otherwise, e.g. a bigint, or an
-    // object which refers to itself.
-    if (e instanceof JoseError) {
-      throw e;
-    }
+  } catch {
+    // e.g. a bigint, or an object which refers to itself.
   }
   if (json === undefined) {
     throw new JoseError("header must be what JSON can represent");
   }
+  // What is written is checked, as verifyJws checks it: "__proto__" and a
+  // lone surrogate are rejected at any depth. Not what is given to a replacer,
+  // which may be e.g. a String object, which JSON.stringify writes as the
+  // string which it has only after the replacer. An object has no two members
+  // of one name.
+  JSON.parse(json, checkMember);
   const utf8 = new TextEncoder().encode(json);
   // The JWS Signing Input (RFC 7515, Section 5.1), which is ASCII. The
   // payload is read here, before anything is awaited.

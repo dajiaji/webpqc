@@ -3,8 +3,19 @@ import { decodeBase64Url } from "../base64url/decode.ts";
 import { JoseError } from "../errors.ts";
 import { ownOf } from "../own.ts";
 import { checkB64 } from "./b64.ts";
-import { headerOf, partsOf } from "./parse.ts";
-import type { JwsHeader, JwsVerifier, JwsVerifyResult } from "./types.ts";
+import {
+  DEFAULT_MAX_HEADER_LENGTH,
+  DEFAULT_MAX_LENGTH,
+  headerOf,
+  limitOf,
+  partsOf,
+} from "./parse.ts";
+import type {
+  JwsHeader,
+  JwsVerifier,
+  JwsVerifyOptions,
+  JwsVerifyResult,
+} from "./types.ts";
 
 /**
  * Verifies a JWS in the JWS Compact Serialization (RFC 7515), and gives its
@@ -21,20 +32,25 @@ import type { JwsHeader, JwsVerifier, JwsVerifyResult } from "./types.ts";
  * and that the payload and the signature are in base64url, each with no
  * padding and no other character. A JWS whose header has "crit" is
  * rejected, as the function understands no extension, and so is one whose
- * "b64" is not true (RFC 7797), and one whose header has a member named
- * "__proto__" at any depth, which would pollute what the header is copied to
- * with assignment. A parameter of the header is the one which it has itself:
- * nothing of `Object.prototype` is taken for one. The other header parameters, such as "kid"
+ * "b64" is not true (RFC 7797). So is one whose header has, at any depth, a
+ * member named "__proto__", which would pollute what the header is copied to
+ * with assignment, a lone surrogate, or two members of one name, which
+ * another implementation might read otherwise. A parameter of the header is
+ * the one which it has itself: nothing of `Object.prototype` is taken for
+ * one. A JWS, or a header, which is longer than the limit of the options is
+ * rejected before it is decoded. The other header parameters, such as "kid"
  * and "typ", are not checked, and the size of the signature is the
  * verifier's to check.
  *
  * @param verifier What verifies the signature with the public key: see
  *   {@link JwsVerifier}.
  * @param jws The JWS.
+ * @param opts Options: see {@link JwsVerifyOptions}.
  * @returns A promise that resolves to the header and the payload of the JWS.
- * @throws {JoseError} if the JWS is not one of the algorithm of the
- *   verifier, which one of a verifier without "alg" is not either, or if its
- *   signature is not valid. What the verifier throws is thrown as it is.
+ * @throws {JoseError} if the verifier has no "alg" which is a string other
+ *   than "" and "none", if a limit is not valid, if the JWS is not one of the
+ *   algorithm of the verifier or is longer than a limit, or if its signature
+ *   is not valid. What the verifier throws is thrown as it is.
  *
  * @example
  *
@@ -54,14 +70,27 @@ import type { JwsHeader, JwsVerifier, JwsVerifyResult } from "./types.ts";
 export async function verifyJws(
   verifier: JwsVerifier,
   jws: string,
+  opts?: JwsVerifyOptions,
 ): Promise<JwsVerifyResult> {
-  const parts = partsOf(jws);
-  const header = headerOf(parts[0]);
-  // The algorithm is the one of the verifier, whatever the JWS says. One
-  // which is not a string, from a caller without the types, needs no check
-  // of its own: "alg" of a header is a string, which it is not equal to, so
-  // such a verifier is asked to verify no JWS.
-  checkAlg(header, verifier.alg);
+  // The verifier is checked as what it may be from a caller without the
+  // types, as the signer of signJws is: one which does not tell its
+  // algorithm, or which tells "none", which signs nothing, verifies no JWS.
+  const alg = verifier?.alg;
+  if (typeof alg !== "string" || alg === "" || alg === "none") {
+    throw new JoseError(
+      '"alg" of verifier must be a string, which is neither empty nor "none"',
+    );
+  }
+  const maxLength = limitOf(opts, "maxLength", DEFAULT_MAX_LENGTH);
+  const maxHeaderLength = limitOf(
+    opts,
+    "maxHeaderLength",
+    DEFAULT_MAX_HEADER_LENGTH,
+  );
+  const parts = partsOf(jws, maxLength);
+  const header = headerOf(parts[0], maxHeaderLength);
+  // The algorithm is the one of the verifier, whatever the JWS says.
+  checkAlg(header, alg);
   // The parameters which it lists have to be understood (RFC 7515, Section
   // 4.1.11), and none is.
   if (ownOf(header, "crit") !== undefined) {

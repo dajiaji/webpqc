@@ -1,5 +1,6 @@
 import { encodeBase64Url } from "../base64url/encode.ts";
 import { JoseError } from "../errors.ts";
+import { algorithmOf } from "./algorithm.ts";
 import { encodeKey } from "./key.ts";
 import type { AkpAlgorithm } from "./types.ts";
 
@@ -26,8 +27,8 @@ export interface JwkThumbprintOptions {
  * @param publicKey The public key.
  * @param opts Options: see {@link JwkThumbprintOptions}.
  * @returns A promise that resolves to the thumbprint, base64url encoded.
- * @throws {JoseError} if the public key is not a Uint8Array of the size which
- *   the algorithm gives it, if the hash function is not one of
+ * @throws {JoseError} if the algorithm is not valid, if the public key is not
+ *   a Uint8Array of the size which the algorithm gives it, if the hash function is not one of
  *   {@link JwkThumbprintOptions}, or if "alg" has a character which JSON
  *   escapes, for which the thumbprint is not defined.
  *
@@ -58,17 +59,17 @@ export async function calculateJwkThumbprint(
   // The values are hashed as they are, without being escaped, so there is no
   // thumbprint for a value which cannot be in JSON without it: one with a
   // quotation mark, a backslash or a control character (RFC 7638, Section
-  // 3.3), or with a surrogate which is not one of a pair. The type is checked
-  // first: a String object would pass the comparison, and a symbol or a
-  // bigint would throw another error in it.
-  const name = alg.alg;
-  if (typeof name !== "string" || JSON.stringify(name) !== `"${name}"`) {
+  // 3.3), or with a surrogate which is not one of a pair. algorithmOf has
+  // checked that it is a string: a String object would pass the comparison,
+  // and a symbol or a bigint would throw another error in it.
+  const { name, pubSize } = algorithmOf(alg);
+  if (JSON.stringify(name) !== `"${name}"`) {
     throw new JoseError('"alg" must be a string which JSON does not escape');
   }
   // The required parameters in the lexicographic order of their names, with
   // no white space (RFC 7638, Section 3.3).
   const json = `{"alg":"${name}","kty":"AKP","pub":"${
-    encodeKey(publicKey, alg.pubSize, "publicKey")
+    encodeKey(publicKey, pubSize, "publicKey")
   }"}`;
   const digest = new Uint8Array(
     await crypto.subtle.digest(hash, new TextEncoder().encode(json)),

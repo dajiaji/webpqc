@@ -1,3 +1,4 @@
+import { algorithmOf } from "./algorithm.ts";
 import { encodeKey } from "./key.ts";
 import type { AkpAlgorithm, AkpPrivateJwk, AkpPublicJwk } from "./types.ts";
 
@@ -10,8 +11,8 @@ import type { AkpAlgorithm, AkpPrivateJwk, AkpPublicJwk } from "./types.ts";
  * @param alg The algorithm of the key, such as {@link ML_DSA_65}.
  * @param publicKey The public key.
  * @returns The JWK.
- * @throws {JoseError} if the public key is not a Uint8Array of the size which
- *   the algorithm gives it.
+ * @throws {JoseError} if the algorithm is not valid, or if the public key is
+ *   not a Uint8Array of the size which the algorithm gives it.
  *
  * @example
  *
@@ -28,10 +29,11 @@ export function exportPublicJwk<A extends string>(
   alg: AkpAlgorithm<A>,
   publicKey: Uint8Array,
 ): AkpPublicJwk<A> {
+  const { name, pubSize } = algorithmOf(alg);
   return {
     kty: "AKP",
-    alg: alg.alg,
-    pub: encodeKey(publicKey, alg.pubSize, "publicKey"),
+    alg: name as A,
+    pub: encodeKey(publicKey, pubSize, "publicKey"),
   };
 }
 
@@ -51,8 +53,8 @@ export function exportPublicJwk<A extends string>(
  * @param publicKey The public key.
  * @param privateKey The private key.
  * @returns The JWK.
- * @throws {JoseError} if a key is not a Uint8Array of the size which the
- *   algorithm gives it.
+ * @throws {JoseError} if the algorithm is not valid, or if a key is not a
+ *   Uint8Array of the size which the algorithm gives it.
  *
  * @example
  *
@@ -70,10 +72,11 @@ export function exportPrivateJwk<A extends string>(
   publicKey: Uint8Array,
   privateKey: Uint8Array,
 ): AkpPrivateJwk<A> {
+  const { name, pubSize, privSize } = algorithmOf(alg);
   return {
     kty: "AKP",
-    alg: alg.alg,
-    pub: encodeKey(publicKey, alg.pubSize, "publicKey"),
-    priv: encodeKey(privateKey, alg.privSize, "privateKey"),
+    alg: name as A,
+    pub: encodeKey(publicKey, pubSize, "publicKey"),
+    priv: encodeKey(privateKey, privSize, "privateKey"),
   };
 }

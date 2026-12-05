@@ -28,11 +28,13 @@
 
 export { JoseError } from "./src/errors.ts";
 export type {
+  JwsDecodeOptions,
   JwsHeader,
   JwsHeaderParameters,
   JwsSigner,
   JwsSignOptions,
   JwsVerifier,
+  JwsVerifyOptions,
   JwsVerifyResult,
 } from "./src/jws/types.ts";
 export { signJws } from "./src/jws/sign.ts";

@@ -13,6 +13,22 @@
   `Object.assign` or a deep merge, took for the prototype of the copy.
 - Reject "crit" in the option `header` of `signJws`, which made a JWS that
   `verifyJws` rejects.
+- Add limits of the length of a JWS to `verifyJws` and `decodeJwsHeader`, which
+  reject one longer than them before it is split or decoded: `maxLength` of the
+  whole JWS (1,048,576 characters by default) and `maxHeaderLength` of its
+  header (65,536 characters by default), which the new option objects
+  `JwsVerifyOptions` and `JwsDecodeOptions` change. `Infinity` lifts a limit.
+- Reject a JWS header which has two members of one name, at any depth, in
+  `verifyJws` and `decodeJwsHeader`. The last of them was taken, as RFC 7515
+  lets a parser do, but another implementation may take the first.
+- Reject a JWS header which has a lone surrogate in a name or a string, at any
+  depth, in `verifyJws`, `decodeJwsHeader` and `signJws`.
+- Reject a signer and a verifier whose `alg` is "" or "none". `verifyJws` now
+  throws a `JoseError` for a verifier without `alg` of such a string, also for
+  no verifier, before the JWS is read, where it threw a `TypeError` for some.
+- Reject an algorithm which is not an object of a non-empty `alg` and of sizes
+  which are non-negative integers, in all the functions for JWK. A size such as
+  1.5 decoded a key of another size.
 
 ## Version 0.0.1
 
