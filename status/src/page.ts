@@ -39,6 +39,8 @@ const KINDS: Kinds[] = ["browsers", "servers"];
 interface Row {
   label: string;
   features: string[];
+  /** The algorithm of the API which webpqc does not implement. */
+  unsupported?: boolean;
 }
 
 /**
@@ -280,15 +282,17 @@ const UNSPECIFIED_GROUPS: Group[] = UNSPECIFIED.map((group) => ({
   rows: group.features.map((f) => ({ label: f, features: [f] })),
   unspecified: true,
 }));
-// The parameter sets of SLH-DSA of webpqc are the SHAKE ones.
+// The parameter sets of SLH-DSA of webpqc are the SHAKE ones: the SHA2 ones
+// are in the API, but not in webpqc.
 const WEBPQC: Group[] = [
   ...GROUPS.filter((group) =>
     ["ML-KEM", "ML-DSA", "SLH-DSA"].includes(group.name)
   ).map((group) => ({
     name: group.name,
-    rows: group.features.filter((f) => !f.includes("-SHA2-")).map((f) => ({
+    rows: group.features.map((f) => ({
       label: f,
       features: [f],
+      unsupported: f.includes("-SHA2-") || undefined,
     })),
   })),
   // In the API, but not in webpqc.
@@ -790,7 +794,7 @@ function renderWebpqc(kind: Kinds, list: Column[]): void {
       list.forEach((column, i) => {
         const classes = classesOf(i, column[2]);
         const content = () => {
-          if (group.unsupported) {
+          if (group.unsupported || row.unsupported) {
             return el("span", {
               class: "cell none",
               title: t().unsupportedTitle,
