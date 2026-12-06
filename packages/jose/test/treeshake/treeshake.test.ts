@@ -43,6 +43,12 @@ const PARTS = {
   jwsSigner: "payload must be a Uint8Array",
   /** src/jws/verify.ts */
   jwsVerifier: "is not valid",
+  /** src/jwt/claims.ts */
+  claims: '" must be a number',
+  /** src/jwt/sign.ts */
+  jwtSigner: "claims must be an object",
+  /** src/jwt/verify.ts */
+  jwtVerifier: "maxTokenAge",
 } as const;
 
 type Part = keyof typeof PARTS;
@@ -146,14 +152,14 @@ const ENTRIES: Entry[] = [
     name: "decodeJwsHeader",
     parts: ["error", "decoder", "jwsParser"],
     algorithms: [],
-    maxSize: 2250,
+    maxSize: 2600,
   },
   {
     // importPrivateJwk and signJws: the algorithm is the one of the JWK.
     name: "jwsSigner",
     parts: [...new Set([...JWK_READER, ...JWS_SIGNER])],
     algorithms: ["ML-DSA-65"],
-    maxSize: 3350,
+    maxSize: 3850,
   },
   {
     // decodeJwsHeader, importPublicJwk and verifyJws, which share what
@@ -162,6 +168,20 @@ const ENTRIES: Entry[] = [
     parts: [...new Set([...JWK_READER, ...JWS_VERIFIER])],
     algorithms: ["ML-DSA-65"],
     maxSize: 5100,
+  },
+  {
+    // signJws of the claims: no algorithm either.
+    name: "signJwt",
+    parts: [...JWS_SIGNER, "claims", "jwtSigner"],
+    algorithms: [],
+    maxSize: 3050,
+  },
+  {
+    // verifyJws, and the checks of the claims.
+    name: "verifyJwt",
+    parts: [...JWS_VERIFIER, "claims", "jwtVerifier"],
+    algorithms: [],
+    maxSize: 6400,
   },
 ];
 

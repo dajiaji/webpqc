@@ -35,17 +35,20 @@ JOSE (JSON Object Signing and Encryption) for post-quantum cryptography, written
   ([RFC 7515](https://www.rfc-editor.org/rfc/rfc7515.html)) with ML-DSA or
   SLH-DSA, signed and verified by the signers and the verifiers of
   [`@webpqc/mldsa`](../mldsa/) and [`@webpqc/slhdsa`](../slhdsa/) as they are.
+- ✅ JWT ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html)): such JWSs of
+  claims, whose registered claims are checked: "exp", "nbf", "iat", "iss", "sub"
+  and "aud".
 - ✅ Written in TypeScript, with no dependencies, not even on the packages of
   the algorithms: it takes keys as octets, and is given what signs and verifies.
-- ✅ Tree-shaking friendly: 0.6 to 1.6 KB gzipped for one function. See
+- ✅ Tree-shaking friendly: 0.6 to 2.3 KB gzipped for one function. See
   [Bundle size](#bundle-size).
-- ✅ Strict: a JWK or a JWS is accepted only for the given algorithm, with keys
-  of its sizes, in the one base64url encoding of its octets.
+- ✅ Strict: a JWK, a JWS or a JWT is accepted only for the given algorithm,
+  with keys of its sizes, in the one base64url encoding of its octets.
 - ✅ Reproduces the JWKs, JWK Thumbprints and JWSs of the examples of RFC 9964.
 
 > [!WARNING]
 > This package is at an early stage. The API may change, and the implementation
-> has not been audited. Only JWK and JWS are implemented so far.
+> has not been audited. Only JWK, JWS and JWT are implemented so far.
 
 ## Installation
 
@@ -171,8 +174,76 @@ const signerOf = (privateKey: CryptoKey): JwsSigner => ({
 });
 ```
 
-`@webpqc/jose/jwk` and `@webpqc/jose/jws` export the same functions, for a
-runtime which runs the package without bundling it.
+### JWT
+
+`signJwt` and `verifyJwt` are `signJws` and `verifyJws` of claims, with the same
+signers, verifiers and options of the JWS.
+
+```ts
+import { signJwt, verifyJwt } from "@webpqc/jose";
+import {
+  createMlDsa65Signer,
+  createMlDsa65Verifier,
+  generateMlDsa65KeyPair,
+} from "@webpqc/mldsa";
+
+const [pk, sk] = await generateMlDsa65KeyPair();
+const now = Math.floor(Date.now() / 1000); // NumericDate: seconds, not ms
+
+const signer = await createMlDsa65Signer(sk);
+const jwt = await signJwt(
+  signer,
+  {
+    iss: "https://issuer.example",
+    sub: "alice",
+    aud: "https://app.example",
+    iat: now,
+    exp: now + 3600,
+  },
+  { header: { typ: "JWT", kid: "my-key" } },
+);
+signer.destroy();
+
+const verifier = await createMlDsa65Verifier(pk);
+const { header, claims } = await verifyJwt(verifier, jwt, {
+  typ: "JWT",
+  issuer: "https://issuer.example",
+  audience: "https://app.example", // required, as the JWT has "aud"
+  requiredClaims: ["exp"], // reject a JWT which never expires
+  clockTolerance: 30, // seconds
+});
+```
+
+The signature is verified first, and then the claims, which are checked where
+the JWT has them:
+
+| Claim | Checked                                                                                                  |
+| ----- | -------------------------------------------------------------------------------------------------------- |
+| "exp" | The current time has to be before it.                                                                    |
+| "nbf" | The current time has to be on or after it.                                                               |
+| "iat" | It must not be in the future, and not more than `maxTokenAge` seconds in the past if that is given.      |
+| "iss" | It has to be `issuer`, if that is given.                                                                 |
+| "sub" | It has to be `subject`, if that is given.                                                                |
+| "aud" | It has to be `audience`, or an array which has it. A JWT which has "aud" is rejected without `audience`. |
+| "jti" | Only its type.                                                                                           |
+
+No claim is required by default, as RFC 7519 makes them all optional: name in
+`requiredClaims` the ones which the profile of the JWT requires, e.g.
+`["iss", "sub", "aud", "exp", "iat"]` for an ID Token of
+[OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html#IDToken),
+or `["jti", "htm", "htu", "iat"]` with `maxTokenAge` and `typ: "dpop+jwt"` for a
+DPoP proof
+([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.2)), which has
+no "exp". `verifyJwt` checks only what the table above says: the rest of what a
+profile requires is the application's to check, e.g. "nonce" of an ID Token, or
+"htm", "htu" and "jwk" of a DPoP proof, and that "jti" is not used twice.
+
+The times are compared with `Date.now()`, or with the option `now` (a
+NumericDate: seconds, not the milliseconds of `Date.now()`), each allowed
+`clockTolerance` seconds.
+
+`@webpqc/jose/jwk`, `@webpqc/jose/jws` and `@webpqc/jose/jwt` export the same
+functions, for a runtime which runs the package without bundling it.
 
 ## Bundle size
 
@@ -187,10 +258,12 @@ compressed with `gzip -9`, in bytes:
 | `importPublicJwk`                                    | 1,702    | 886     |
 | `exportPublicJwk`                                    | 1,309    | 758     |
 | `checkJwkUsage`                                      | 1,143    | 556     |
-| `signJws`                                            | 1,794    | 949     |
-| `verifyJws`                                          | 3,376    | 1,575   |
-| `decodeJwsHeader`, `importPublicJwk` and `verifyJws` | 4,512    | 1,935   |
-| the whole package                                    | 9,029    | 3,334   |
+| `signJws`                                            | 1,850    | 976     |
+| `verifyJws`                                          | 3,432    | 1,606   |
+| `decodeJwsHeader`, `importPublicJwk` and `verifyJws` | 4,568    | 1,969   |
+| `signJwt`                                            | 2,670    | 1,241   |
+| `verifyJwt`                                          | 5,571    | 2,256   |
+| the whole package                                    | 11,391   | 4,026   |
 
 The [test](./test/treeshake/) fails if a bundle has a part of the package which
 the application does not use.
@@ -204,8 +277,12 @@ the application does not use.
   would find `Object.prototype`. Check that it is a string first.
 - **Give `typ` to `verifyJws` where a key signs JWSs of more than one kind**
   ([RFC 8725, Section 3.11](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.11)).
-- **The claims of a JWT are not validated**: check "exp", "nbf", "iss", "aud",
-  etc. of the payload.
+- **Verify a JWT with `verifyJwt`, not `verifyJws`**, which does not look at the
+  claims. Give it `requiredClaims` or `maxTokenAge` where a JWT has to expire:
+  one without "exp" is accepted by default.
+- **Give `audience` to `verifyJwt` where the JWTs are for audiences**, and `typ`
+  where a key signs JWTs of more than one kind, e.g. access tokens and ID
+  Tokens.
 - **`importPublicJwk` checks only the size of a public key.** The packages of
   the algorithms validate it where the algorithm defines how (e.g. the modulus
   check of `@webpqc/mlkem`).
@@ -217,10 +294,14 @@ the application does not use.
 
 ## Limitations
 
-- Only JWK and JWS are implemented. JWE is not planned.
+- Only JWK, JWS and JWT are implemented. JWE is not planned, nor are nested or
+  unsecured JWTs.
 - Only the JWS Compact Serialization: not the JWS JSON Serialization, a detached
   or unencoded (RFC 7797) payload, nor "crit".
 - Only the key type "AKP".
+- A signature of ML-DSA alone is 3,227 to 6,170 characters in a JWS or a JWT
+  (ML-DSA-44 to ML-DSA-87), and one of SLH-DSA more: a JWT may not fit in a
+  cookie, nor in an HTTP header field whose size a server limits to 4 or 8 KB.
 - Of SLH-DSA, only the parameter sets with SHAKE. Only SLH-DSA-SHAKE-128s has a
   specification of its JWSs
   ([draft-ietf-cose-sphincs-plus](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/)).

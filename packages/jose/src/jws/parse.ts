@@ -3,9 +3,8 @@
 
 import { decodeBase64Url } from "../base64url/decode.ts";
 import { JoseError } from "../errors.ts";
+import { objectOf } from "../json/parse.ts";
 import { ownOf } from "../own.ts";
-import { hasDuplicateName } from "./duplicate.ts";
-import { checkMember } from "./member.ts";
 
 /**
  * The default of {@link JwsDecodeOptions.maxLength}: 1 MiB of characters.
@@ -94,32 +93,10 @@ export function headerOf(
     // Before it is decoded.
     throw new JoseError(`the header must be at most ${maxLength} characters`);
   }
-  let json: string | undefined;
-  let header: unknown;
-  try {
-    // What is not base64url is decoded to nothing, which is not JSON either.
-    // With `fatal`, octets which are not UTF-8 are thrown for, and not
-    // replaced: two values which differ in them, e.g. of "kid", would be
-    // taken for the same. With `ignoreBOM`, a byte order mark is left where
-    // it is, which is not JSON.
-    json = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      decodeBase64Url(encoded),
-    );
-    // The reviver throws for what checkMember rejects, at any depth.
-    header = JSON.parse(json, checkMember);
-  } catch (e) {
-    // What checkMember throws is thrown as it is. Not base64url, not UTF-8
-    // or not JSON: rejected below.
-    if (e instanceof JoseError) {
-      throw e;
-    }
-  }
-  if (typeof header !== "object" || header === null || Array.isArray(header)) {
-    throw new JoseError("the header must be a JSON object in base64url");
-  }
-  // Only a text which JSON.parse has taken is looked into.
-  if (hasDuplicateName(json!)) {
-    throw new JoseError("the header must have no two members of one name");
-  }
-  return header as Record<string, unknown>;
+  // What is not base64url is decoded to nothing, which is not JSON either.
+  return objectOf(
+    decodeBase64Url(encoded),
+    "header",
+    "the header must be a JSON object in base64url",
+  );
 }

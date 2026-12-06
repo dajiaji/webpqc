@@ -4,7 +4,8 @@
   "exports": {
     ".": "./mod.ts",
     "./jwk": "./jwk.ts",
-    "./jws": "./jws.ts"
+    "./jws": "./jws.ts",
+    "./jwt": "./jwt.ts"
   },
   "publish": {
     "exclude": [
@@ -17,7 +18,7 @@
   },
   "tasks": {
     "sync:sha3": "deno run --allow-read --allow-write ../../scripts/sync_sha3.ts",
-    "test": "deno task sync:sha3 && deno test ./test ./src mod.ts jwk.ts jws.ts README.md --ignore=test/runtimes/ --fail-fast --doc --coverage=coverage --parallel --allow-read --allow-run=deno",
+    "test": "deno task sync:sha3 && deno test ./test ./src mod.ts jwk.ts jws.ts jwt.ts README.md --ignore=test/runtimes/ --fail-fast --doc --coverage=coverage --parallel --allow-read --allow-run=deno",
     "cov": "deno coverage ./coverage --lcov --include='/packages/jose/' --exclude='/test/'",
     "dnt": "deno task dnt:webpqc-jose",
     "dnt:webpqc-jose": "deno run -A dnt.ts @webpqc/jose"

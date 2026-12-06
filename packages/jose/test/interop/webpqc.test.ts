@@ -72,6 +72,7 @@ import {
   ML_KEM_512,
   ML_KEM_768,
   signJws,
+  signJwt,
   SLH_DSA_SHAKE_128F,
   SLH_DSA_SHAKE_128S,
   SLH_DSA_SHAKE_192F,
@@ -79,6 +80,7 @@ import {
   SLH_DSA_SHAKE_256F,
   SLH_DSA_SHAKE_256S,
   verifyJws,
+  verifyJwt,
 } from "../../mod.ts";
 import {
   ALGORITHMS,
@@ -795,6 +797,55 @@ describe("The keys of the packages of webpqc", () => {
           sig,
         );
       }
+    });
+  });
+
+  describe("JWT", () => {
+    it("should sign and verify the claims with the keys of a JWK of ML-DSA", async () => {
+      const [pk, sk] = await generateMlDsa65KeyPair();
+      const jwk = exportPrivateJwk(ML_DSA_65, pk, sk);
+      const signer = await createMlDsa65Signer(
+        importPrivateJwk(ML_DSA_65, jwk),
+      );
+      const now = Math.floor(Date.now() / 1000);
+      const claims = { sub: "alice", aud: "app", iat: now, exp: now + 60 };
+      const jwt = await signJwt(signer, claims, { header: { typ: "JWT" } });
+      signer.destroy();
+
+      const verifier = await createMlDsa65Verifier(
+        importPublicJwk(ML_DSA_65, exportPublicJwk(ML_DSA_65, pk)),
+      );
+      assertEquals(
+        await verifyJwt(verifier, jwt, {
+          typ: "JWT",
+          audience: "app",
+          requiredClaims: ["exp"],
+        }),
+        { header: { alg: "ML-DSA-65", typ: "JWT" }, claims },
+      );
+      // Another key of the algorithm verifies no signature of the JWT.
+      const [otherPk] = await generateMlDsa65KeyPair();
+      await assertRejects(
+        async () =>
+          verifyJwt(await createMlDsa65Verifier(otherPk), jwt, {
+            audience: "app",
+          }),
+        JoseError,
+        "the signature is not valid",
+      );
+    });
+
+    it("should sign and verify the claims with SLH-DSA", async () => {
+      const [pk, sk] = await generateSlhDsaShake128fKeyPair();
+      const signer = await createSlhDsaShake128fSigner(sk);
+      const jwt = await signJwt(signer, { sub: "alice" });
+      signer.destroy();
+      const { header, claims } = await verifyJwt(
+        await createSlhDsaShake128fVerifier(pk),
+        jwt,
+      );
+      assertEquals(header, { alg: "SLH-DSA-SHAKE-128f" });
+      assertEquals(claims, { sub: "alice" });
     });
   });
 });

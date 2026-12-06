@@ -50,6 +50,7 @@ await build({
     "./mod.ts",
     { name: "./jwk", path: "./jwk.ts" },
     { name: "./jws", path: "./jws.ts" },
+    { name: "./jwt", path: "./jwt.ts" },
   ],
   outDir: "../../npm/" + dirName,
   typeCheck: "both",
@@ -72,7 +73,7 @@ await build({
     name: pkgName,
     version: denoPkg.version,
     description:
-      "JOSE for post-quantum cryptography: JWK (AKP, RFC 9964) for ML-DSA, ML-KEM and SLH-DSA, and JWS with ML-DSA and SLH-DSA, written in TypeScript for various JavaScript runtimes",
+      "JOSE for post-quantum cryptography: JWK (AKP, RFC 9964) for ML-DSA, ML-KEM and SLH-DSA, and JWS and JWT with ML-DSA and SLH-DSA, written in TypeScript for various JavaScript runtimes",
     repository: {
       type: "git",
       url: "git+https://github.com/dajiaji/webpqc.git",
@@ -101,12 +102,17 @@ await build({
         "types": "./esm/jws.d.ts",
         "default": "./esm/jws.js",
       },
+      "./jwt": {
+        "types": "./esm/jwt.d.ts",
+        "default": "./esm/jwt.js",
+      },
       "./package.json": "./package.json",
     },
     keywords: [
       "jose",
       "jwk",
       "jws",
+      "jwt",
       "akp",
       "rfc9964",
       "ml-dsa",
