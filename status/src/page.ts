@@ -7,7 +7,7 @@
 // build.ts).
 import { GROUPS, NOT_TAKEN, runProbe, UNSPECIFIED } from "./runner.ts";
 import type { BundleData, BundleRow, Sizes } from "./bundle.ts";
-import type { PerfData, PerfRow, Speed } from "./perf.ts";
+import type { PerfData, PerfFile, PerfRow, Speed } from "./perf.ts";
 import type { WorkerMessage } from "./probe-worker.ts";
 import type {
   Check,
@@ -146,7 +146,6 @@ const TEXT = {
       (s.rme === null ? "" : `, ±${s.rme.toFixed(1)}%`),
     keygenNotNative: "webpqc generates key pairs by itself",
     notDelegated: "Not measured: webpqc did not delegate it in this run",
-    notNativeNode: "Not in the Web Cryptography API of Node.js",
     noPerf:
       "No performance: the performance benchmark has not been run for this page.",
   },
@@ -239,7 +238,6 @@ const TEXT = {
       (s.rme === null ? "" : `、±${s.rme.toFixed(1)}%`),
     keygenNotNative: "webpqc は鍵ペアを自分で生成します",
     notDelegated: "測定なし: この実行では webpqc が委譲しませんでした",
-    notNativeNode: "Node.js の Web Cryptography API にありません",
     noPerf:
       "測定なし: このページのためにパフォーマンスのベンチマークが実行されていません。",
   },
@@ -1014,13 +1012,12 @@ function renderPerf(data: PerfData | undefined): void {
           );
         }
         // Why there is no native number: webpqc generates key pairs itself,
-        // and delegates ML-KEM and ML-DSA only, where Node.js has them.
+        // and delegates ML-KEM, ML-DSA and SLH-DSA only, where the runtime
+        // has them.
         const notNative = row.op === "keygen"
           ? t().keygenNotNative
-          : prefix === "mlkem" || prefix === "mldsa"
+          : prefix === "mlkem" || prefix === "mldsa" || prefix === "slhdsa"
           ? t().notDelegated
-          : prefix === "slhdsa"
-          ? t().notNativeNode
           : t().notInApi;
         tr.append(
           el("td", { class: "first role" }, t().ops[row.op] ?? row.op),
@@ -1045,13 +1042,37 @@ function renderPerf(data: PerfData | undefined): void {
   table.append(body);
 }
 
-let perfData: PerfData | undefined;
+// The runtime whose performance is shown, of those which the benchmark ran
+// on: Node.js until another is chosen, if it ran on Node.js.
+let perfFile: PerfFile | undefined;
 let perfLoaded = false;
+let perfRuntime = "node";
+const runtimeSwitches = [
+  ...document.querySelectorAll<HTMLButtonElement>("[data-runtime]"),
+];
 function renderPerfTab(): void {
+  const runs = perfFile?.runs ?? [];
+  if (perfLoaded && !runs.some((run) => run.runtime.id === perfRuntime)) {
+    perfRuntime = runs.find((run) => run.runtime.id === "node")?.runtime.id ??
+      runs[0]?.runtime.id ?? perfRuntime;
+  }
+  const perfData = runs.find((run) => run.runtime.id === perfRuntime);
+  for (const button of runtimeSwitches) {
+    const id = button.dataset.runtime;
+    button.setAttribute("aria-pressed", String(id === perfRuntime));
+    // A runtime which the benchmark did not run on, once that is known.
+    button.disabled = perfLoaded && !runs.some((run) => run.runtime.id === id);
+  }
   if (perfLoaded) renderPerf(perfData);
   else byId("perf-speeds").replaceChildren();
   for (const node of document.querySelectorAll<HTMLElement>("[data-perf]")) {
     node.hidden = perfData === undefined;
+  }
+  // The switch, if there is more than the one runtime.
+  for (
+    const node of document.querySelectorAll<HTMLElement>("[data-perf-switch]")
+  ) {
+    node.hidden = perfLoaded && runs.length < 2;
   }
   // The machine, and the runner of GitHub Actions, which may not be known.
   const { cores, memory, runner } = perfData ?? {};
@@ -1071,7 +1092,7 @@ function renderPerfTab(): void {
   const fields: Record<string, string | undefined> = {
     measuredAt: perfData.measuredAt,
     revision: perfData.revision,
-    node: perfData.node,
+    runtime: `${perfData.runtime.name} ${perfData.runtime.version}`,
     platform: perfData.platform,
     cpu: perfData.cpu,
     liboqsVersion: perfData.liboqsVersion,
@@ -1088,9 +1109,15 @@ function renderPerfTab(): void {
     if (runner) node.setAttribute("href", runner.url);
   }
 }
+for (const button of runtimeSwitches) {
+  button.addEventListener("click", () => {
+    perfRuntime = button.dataset.runtime ?? perfRuntime;
+    renderPerfTab();
+  });
+}
 renderPerfTab();
-void load<PerfData>("./perf.json").then((data) => {
-  perfData = data;
+void load<PerfFile>("./perf.json").then((data) => {
+  perfFile = data;
   perfLoaded = true;
   renderPerfTab();
 });

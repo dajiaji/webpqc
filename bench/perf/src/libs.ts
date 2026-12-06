@@ -210,11 +210,13 @@ export function dispose() {
   subtle.verify = verify;
 }
 const failure = await (async () => {
-  const [pk, seed] = await ${w.generateKeyPair}();
+  // The private key of ML-DSA is the seed, and that of SLH-DSA the whole
+  // key: the package imports either as it is.
+  const [pk, priv] = await ${w.generateKeyPair}();
   const msg = new Uint8Array(32);
   try {
     const sk = await crypto.subtle.importKey(
-      "raw-seed", seed, { name: NAME }, false, ["sign"]);
+      "${w.nativePrivateFormat}", priv, { name: NAME }, false, ["sign"]);
     const sig = await crypto.subtle.sign({ name: NAME }, sk, msg);
     const vk = await crypto.subtle.importKey(
       "raw-public", pk, { name: NAME }, false, ["verify"]);
@@ -287,8 +289,8 @@ const webpqc: Lib = {
 };
 
 /**
- * `@webpqc/mlkem` and `@webpqc/mldsa` delegating to the Web Cryptography
- * API; no keygen.
+ * `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` delegating to the
+ * Web Cryptography API; no keygen.
  */
 const webpqcWebCrypto: Lib = {
   id: "@webpqc/webcrypto",

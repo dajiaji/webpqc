@@ -66,3 +66,22 @@ export async function bundle(source: string): Promise<Uint8Array> {
   });
   return result.outputFiles[0].contents;
 }
+
+/**
+ * Bundles a module of this tool, which uses only what the runtimes have in
+ * common, for the runtimes which do not run TypeScript from the tool.
+ */
+export async function bundleFile(path: string): Promise<Uint8Array> {
+  const result = await esbuild.build({
+    entryPoints: [path],
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    target: "esnext",
+    minify: false,
+    write: false,
+    legalComments: "none",
+    logLevel: "silent",
+  });
+  return result.outputFiles[0].contents;
+}

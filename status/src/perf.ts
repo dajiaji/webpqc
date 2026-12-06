@@ -1,8 +1,9 @@
 /**
  * The performance which the page shows, taken from the results of the
- * performance benchmark (bench/perf) on Node.js: that of `@webpqc/*` in
- * TypeScript, of `@webpqc/*` delegating to the Web Cryptography API of
- * Node.js, and of `@oqs/liboqs-js` (liboqs compiled to WebAssembly).
+ * performance benchmark (bench/perf) on each runtime which it ran in
+ * (Chrome, Node.js and Deno): that of `@webpqc/*` in TypeScript, of
+ * `@webpqc/*` delegating to the Web Cryptography API of the runtime, and of
+ * `@oqs/liboqs-js` (liboqs compiled to WebAssembly).
  */
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -46,8 +47,26 @@ export interface Runner {
   url: string;
 }
 
-/** perf.json of the page. */
+/** The runtime which ran the benchmark. */
+export interface PerfRuntime {
+  /** `chrome`, `node` or `deno`. */
+  id: string;
+  /** e.g. `Chrome`, `Node.js` and `Deno`. */
+  name: string;
+  version: string;
+}
+
+/** The order of the runtimes on the page. */
+export const PERF_RUNTIMES: readonly string[] = ["chrome", "node", "deno"];
+
+/** perf.json of the page: a run for each runtime, in that order. */
+export interface PerfFile {
+  runs: PerfData[];
+}
+
+/** The results of the benchmark on one runtime. */
 export interface PerfData {
+  runtime: PerfRuntime;
   /**
    * The date of the results, YYYY-MM-DD (UTC), which the benchmark recorded.
    * Absent for the results of an earlier benchmark, which did not.
@@ -55,7 +74,6 @@ export interface PerfData {
   measuredAt?: string;
   /** The revision of the repository which was measured. */
   revision: string;
-  node: string;
   platform: string;
   cpu: string;
   /** Logical cores, if the benchmark recorded them. */
@@ -77,6 +95,11 @@ interface BenchResults {
   meta: {
     measuredAt?: string;
     revision: string;
+    /**
+     * Absent for the results of an earlier benchmark, which ran on Node.js
+     * only.
+     */
+    runtime?: PerfRuntime;
     node: string;
     platform: string;
     cpu: string;
@@ -98,19 +121,15 @@ function speed(s: Speed): Speed {
 }
 
 /**
- * Writes the performance of the benchmark to `out`. Returns false, without
- * writing, if `path` does not exist: the page then shows no performance.
- * Results which cannot be read are an error.
+ * Reads the results of the benchmark at `path`. Returns undefined if it does
+ * not exist. Results which cannot be read are an error.
  */
-export async function writePerfData(
-  path: string,
-  out: string,
-): Promise<boolean> {
+async function readPerfData(path: string): Promise<PerfData | undefined> {
   let text: string;
   try {
     text = await readFile(path, "utf8");
   } catch (e: unknown) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw e;
   }
   const bench = JSON.parse(text) as BenchResults;
@@ -133,13 +152,18 @@ export async function writePerfData(
     });
   }
   const { meta } = bench;
-  const data: PerfData = {
+  const runtime = meta.runtime ??
+    { id: "node", name: "Node.js", version: meta.node };
+  if (!PERF_RUNTIMES.includes(runtime.id)) {
+    throw new Error(`${path} has the results of ${runtime.name}.`);
+  }
+  return {
+    runtime: { id: runtime.id, name: runtime.name, version: runtime.version },
     // Not the time of the file, which a copy changes.
     ...(meta.measuredAt === undefined
       ? {}
       : { measuredAt: meta.measuredAt.slice(0, 10) }),
     revision: meta.revision,
-    node: meta.node,
     platform: meta.platform,
     cpu: meta.cpu,
     ...(meta.cores === undefined ? {} : { cores: meta.cores }),
@@ -148,6 +172,38 @@ export async function writePerfData(
     liboqsVersion: meta.liboqsVersion,
     rows,
   };
-  await writeFile(out, JSON.stringify(data) + "\n");
-  return true;
+}
+
+/**
+ * Writes the performance of the benchmark at `paths`, on a runtime each, to
+ * `out`. A path which does not exist is left out, and returned. Without any
+ * results, it writes nothing: the page then shows no performance. Results
+ * which cannot be read, and two of the same runtime, are an error.
+ */
+export async function writePerfData(
+  paths: readonly string[],
+  out: string,
+): Promise<{ missing: string[] }> {
+  const missing: string[] = [];
+  const runs: PerfData[] = [];
+  for (const path of paths) {
+    const data = await readPerfData(path);
+    if (data === undefined) {
+      missing.push(path);
+      continue;
+    }
+    const twice = runs.find((run) => run.runtime.id === data.runtime.id);
+    if (twice !== undefined) {
+      throw new Error(`Two results of ${data.runtime.name}: ${path}`);
+    }
+    runs.push(data);
+  }
+  if (runs.length > 0) {
+    runs.sort((a, b) =>
+      PERF_RUNTIMES.indexOf(a.runtime.id) - PERF_RUNTIMES.indexOf(b.runtime.id)
+    );
+    const file: PerfFile = { runs };
+    await writeFile(out, JSON.stringify(file) + "\n");
+  }
+  return { missing };
 }
