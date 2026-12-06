@@ -22,6 +22,7 @@ import {
 } from "../mod.ts";
 import * as jwkModule from "../jwk.ts";
 import * as jwsModule from "../jws.ts";
+import * as jwtModule from "../jwt.ts";
 import * as rootModule from "../mod.ts";
 import { randomBytes, referenceEncode, SIGNATURE_ALGORITHMS } from "./utils.ts";
 
@@ -206,18 +207,24 @@ describe("JWS", () => {
       ]);
     });
 
-    it("should export from @webpqc/jose what the two modules have", () => {
+    it("should export from @webpqc/jose what the three modules have", () => {
       assertEquals(
         Object.keys(rootModule).sort(),
         [
-          ...new Set([...Object.keys(jwkModule), ...Object.keys(jwsModule)]),
+          ...new Set([
+            ...Object.keys(jwkModule),
+            ...Object.keys(jwsModule),
+            ...Object.keys(jwtModule),
+          ]),
         ].sort(),
       );
-      for (const name of Object.keys(jwsModule)) {
-        assertEquals(
-          (rootModule as Record<string, unknown>)[name],
-          (jwsModule as Record<string, unknown>)[name],
-        );
+      for (const module of [jwsModule, jwtModule]) {
+        for (const name of Object.keys(module)) {
+          assertEquals(
+            (rootModule as Record<string, unknown>)[name],
+            (module as Record<string, unknown>)[name],
+          );
+        }
       }
     });
   });

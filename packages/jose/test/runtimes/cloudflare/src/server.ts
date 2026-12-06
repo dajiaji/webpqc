@@ -8,6 +8,8 @@ import {
   importPrivateJwk,
   importPublicJwk,
   JoseError,
+  type JwtClaims,
+  type JwtVerifyOptions,
   ML_DSA_44,
   ML_DSA_65,
   ML_DSA_87,
@@ -15,6 +17,7 @@ import {
   ML_KEM_512,
   ML_KEM_768,
   signJws,
+  signJwt,
   SLH_DSA_SHAKE_128F,
   SLH_DSA_SHAKE_128S,
   SLH_DSA_SHAKE_192F,
@@ -22,10 +25,12 @@ import {
   SLH_DSA_SHAKE_256F,
   SLH_DSA_SHAKE_256S,
   verifyJws,
+  verifyJwt,
 } from "./jose/mod.js";
 // The other entry points of the package, which have the same.
 import { exportPublicJwk as exportPublicJwkOfJwkModule } from "./jose/jwk.js";
 import { signJws as signJwsOfJwsModule } from "./jose/jws.js";
+import { signJwt as signJwtOfJwtModule } from "./jose/jwt.js";
 
 const SUITES: Record<string, AkpAlgorithm[]> = {
   "/mldsa": [ML_DSA_44, ML_DSA_65, ML_DSA_87],
@@ -392,6 +397,67 @@ async function testJws(
   throw new Error("The header of what is not a JWS was decoded.");
 }
 
+async function testJwt(alg: ToyAlgorithm): Promise<void> {
+  const signer = {
+    alg: alg.alg,
+    sign: (msg: Uint8Array) => toySignature(msg, alg.sigSize),
+  };
+  const verifier = {
+    alg: alg.alg,
+    verify: async (sig: Uint8Array, msg: Uint8Array) =>
+      isEqual(sig, await toySignature(msg, alg.sigSize)),
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const claims = { sub: "鍵", aud: "app", iat: now, exp: now + 60 };
+
+  // signJwt and verifyJwt
+  const jwt = await signJwt(signer, claims, { header: { typ: "JWT" } });
+  const verified = await verifyJwt(verifier, jwt, {
+    typ: "JWT",
+    audience: "app",
+    requiredClaims: ["exp"],
+  });
+  if (
+    verified.header.alg !== alg.alg || verified.header.typ !== "JWT" ||
+    JSON.stringify(verified.claims) !== JSON.stringify(claims)
+  ) {
+    throw new Error("The JWT which is verified is wrong.");
+  }
+
+  // what is not a valid JWT
+  const verifyClaims = async (c: JwtClaims, opts?: JwtVerifyOptions) =>
+    verifyJwt(verifier, await signJwt(signer, c), opts);
+  const rejected: [string, () => Promise<unknown>][] = [
+    ["An expired JWT", () => verifyClaims({ exp: now - 60 })],
+    ["A JWT issued in the future", () => verifyClaims({ iat: now + 600 })],
+    [
+      "A JWT for another audience",
+      () => verifyJwt(verifier, jwt, { audience: "other" }),
+    ],
+    ["A JWT for an audience", () => verifyJwt(verifier, jwt)],
+    [
+      "A JWT without a required claim",
+      () =>
+        verifyJwt(verifier, jwt, { audience: "app", requiredClaims: ["jti"] }),
+    ],
+    [
+      "A JWT whose payload is not an object",
+      async () => verifyJwt(verifier, await signJws(signer, utf8("[]"))),
+    ],
+    [
+      "Claims which are not an object",
+      () => signJwt(signer, [] as unknown as JwtClaims),
+    ],
+    [
+      "Claims with exp which is not a number",
+      () => signJwt(signer, { exp: "1" } as unknown as JwtClaims),
+    ],
+  ];
+  for (const [what, fn] of rejected) {
+    await mustReject(fn, what);
+  }
+}
+
 export async function testServer(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
@@ -402,11 +468,14 @@ export async function testServer(request: Request): Promise<Response> {
   try {
     if (suite === undefined) {
       // the other entry point
-      if (signJwsOfJwsModule !== signJws) {
+      if (
+        signJwsOfJwsModule !== signJws || signJwtOfJwtModule !== signJwt
+      ) {
         throw new Error("The entry points do not have the same function.");
       }
       for (const alg of JWS_ALGORITHMS) {
         await testJws(alg);
+        await testJwt(alg);
       }
     }
     for (const alg of suite ?? []) {

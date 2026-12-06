@@ -13,6 +13,7 @@ import {
   importPublicJwk,
   exportPublicJwk,
   signJws,
+  signJwt,
   SLH_DSA_SHAKE_128F,
   SLH_DSA_SHAKE_128S,
   SLH_DSA_SHAKE_192F,
@@ -20,6 +21,7 @@ import {
   SLH_DSA_SHAKE_256F,
   SLH_DSA_SHAKE_256S,
   verifyJws,
+  verifyJwt,
 } from "./jose.js";
 
 const SUITES = {
@@ -371,6 +373,60 @@ async function testJws(
   throw new Error("The header of what is not a JWS was decoded.");
 }
 
+async function testJwt(alg) {
+  const signer = {
+    alg: alg.alg,
+    sign: (msg) => toySignature(msg, alg.sigSize),
+  };
+  const verifier = {
+    alg: alg.alg,
+    verify: async (sig, msg) =>
+      isEqual(sig, await toySignature(msg, alg.sigSize)),
+  };
+  const now = Math.floor(Date.now() / 1000);
+  const claims = { sub: "鍵", aud: "app", iat: now, exp: now + 60 };
+
+  // signJwt and verifyJwt
+  const jwt = await signJwt(signer, claims, { header: { typ: "JWT" } });
+  const verified = await verifyJwt(verifier, jwt, {
+    typ: "JWT",
+    audience: "app",
+    requiredClaims: ["exp"],
+  });
+  if (
+    verified.header.alg !== alg.alg || verified.header.typ !== "JWT" ||
+    JSON.stringify(verified.claims) !== JSON.stringify(claims)
+  ) {
+    throw new Error("The JWT which is verified is wrong.");
+  }
+
+  // what is not a valid JWT
+  const verifyClaims = async (c, opts) =>
+    verifyJwt(verifier, await signJwt(signer, c), opts);
+  const rejected = [
+    ["An expired JWT", () => verifyClaims({ exp: now - 60 })],
+    ["A JWT issued in the future", () => verifyClaims({ iat: now + 600 })],
+    [
+      "A JWT for another audience",
+      () => verifyJwt(verifier, jwt, { audience: "other" }),
+    ],
+    ["A JWT for an audience", () => verifyJwt(verifier, jwt)],
+    [
+      "A JWT without a required claim",
+      () => verifyJwt(verifier, jwt, { audience: "app", requiredClaims: ["jti"] }),
+    ],
+    [
+      "A JWT whose payload is not an object",
+      async () => verifyJwt(verifier, await signJws(signer, utf8("[]"))),
+    ],
+    ["Claims which are not an object", () => signJwt(signer, [])],
+    ["Claims with exp which is not a number", () => signJwt(signer, { exp: "1" })],
+  ];
+  for (const [what, fn] of rejected) {
+    await mustReject(fn, what);
+  }
+}
+
 export async function testServer(request) {
   const url = new URL(request.url);
 
@@ -382,6 +438,7 @@ export async function testServer(request) {
     if (suite === undefined) {
       for (const alg of JWS_ALGORITHMS) {
         await testJws(alg);
+        await testJwt(alg);
       }
     }
     for (const alg of suite ?? []) {

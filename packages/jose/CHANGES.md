@@ -1,5 +1,21 @@
 # Changes
 
+## Unreleased
+
+- Add JWT (RFC 7519) as `@webpqc/jose/jwt`, which `@webpqc/jose` also exports:
+  `signJwt`, which is `signJws` of claims, and `verifyJwt`, which is `verifyJws`
+  whose payload has to be a JSON object of claims, which are checked once the
+  signature is verified. The registered claims have to be of their types. "exp",
+  "nbf" and "iat" are checked against the current time, or the option `now`,
+  allowed the option `clockTolerance`: a JWT issued in the future is rejected.
+  "iss", "sub" and "aud" have to be the options `issuer`, `subject` and
+  `audience`, if they are given, and a JWT which has "aud" is rejected without
+  `audience` (RFC 7519, Section 4.1.3). No claim is required unless the option
+  `requiredClaims` names it, and the option `maxTokenAge` limits the age from
+  "iat". The claims are read as the JWS header is: one which has, at any depth,
+  a member named `"__proto__"`, a lone surrogate, or two members of one name is
+  rejected.
+
 ## Version 0.1.0
 
 Released 2026-12-06

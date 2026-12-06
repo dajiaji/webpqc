@@ -1,8 +1,8 @@
 import { encodeBase64Url } from "../base64url/encode.ts";
 import { sizeOfBytes } from "../bytes.ts";
 import { JoseError } from "../errors.ts";
+import { stringifyObject } from "../json/stringify.ts";
 import { checkB64 } from "./b64.ts";
-import { checkMember } from "./member.ts";
 import type { JwsSigner, JwsSignOptions } from "./types.ts";
 
 /**
@@ -98,26 +98,11 @@ export async function signJws(
   if (header.crit !== undefined) {
     throw new JoseError('"crit" is not supported');
   }
-  let json: string | undefined;
-  try {
-    // Not a header which has "toJSON": JSON.stringify would write what it
-    // gives in place of the header which is checked above, with any "alg"
-    // and "b64".
-    if (header.toJSON === undefined) {
-      json = JSON.stringify(header);
-    }
-  } catch {
-    // e.g. a bigint, or an object which refers to itself.
-  }
-  if (json === undefined) {
-    throw new JoseError("header must be what JSON can represent");
-  }
-  // What is written is checked, as verifyJws checks it: "__proto__" and a
-  // lone surrogate are rejected at any depth. Not what is given to a replacer,
-  // which may be e.g. a String object, which JSON.stringify writes as the
-  // string which it has only after the replacer. An object has no two members
-  // of one name.
-  JSON.parse(json, checkMember);
+  // Not a header which has "toJSON", which JSON.stringify would write in
+  // place of the header which is checked above, with any "alg" and "b64".
+  // What is checked above are the values which the header has itself, which
+  // nothing else refers to, and are not objects: they are as it is written.
+  const json = stringifyObject(header, "header");
   const utf8 = new TextEncoder().encode(json);
   // The JWS Signing Input (RFC 7515, Section 5.1), which is ASCII. The
   // payload is read here, before anything is awaited.
