@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.1.0
+
+Released 2026-12-06
 
 - Fix a parameter of a JWK or of a JWS header being read from its prototype:
   `importPublicJwk` and `importPrivateJwk` took "kty", "alg", "pub" and "priv",
