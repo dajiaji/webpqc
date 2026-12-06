@@ -6,6 +6,7 @@ import { OP_DESCRIPTIONS } from "./bench.ts";
 import type { Stats } from "./bench.ts";
 import { LIBS } from "./libs.ts";
 import type { Lib, LibId } from "./libs.ts";
+import type { RuntimeInfo } from "./runtimes.ts";
 import type { Op } from "./suites.ts";
 
 /** A value for each library which implements the algorithm of a suite. */
@@ -36,6 +37,9 @@ export interface Meta {
   build: string;
   nobleVersion: string;
   liboqsVersion: string;
+  /** The runtime which ran the measurement. */
+  runtime: RuntimeInfo;
+  /** The Node.js which ran the tool, and the measurement if `runtime` is it. */
   node: string;
   platform: string;
   cpu: string;
@@ -111,11 +115,11 @@ export function toMarkdown(
   const lines = [
     "# Performance benchmark",
     "",
-    `- webpqc (JS): \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`; ML-KEM and ML-DSA with \`useWebCrypto: false\``,
-    "- webpqc (WebCrypto): `@webpqc/mlkem` and `@webpqc/mldsa` with `useWebCrypto: true`, which delegate encapsulation and decapsulation, and signing and verification, to the Web Cryptography API of Node.js; ML-KEM and ML-DSA only, and not `keygen`",
+    `- webpqc (JS): \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`; ML-KEM, ML-DSA and SLH-DSA with \`useWebCrypto: false\``,
+    "- webpqc (WebCrypto): `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` with `useWebCrypto: true`, which delegate encapsulation and decapsulation, and signing and verification, to the Web Cryptography API of the runtime; ML-KEM, ML-DSA and SLH-DSA only, and not `keygen`",
     `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
     `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
-    `- Runtime: Node.js ${meta.node} (${meta.platform}), ${meta.cpu}, ${meta.cores} logical cores, ${
+    `- Runtime: ${meta.runtime.name} ${meta.runtime.version} (${meta.platform}), ${meta.cpu}, ${meta.cores} logical cores, ${
       (meta.memory / 2 ** 30).toFixed(1)
     } GiB memory`,
     ...(meta.runner === undefined ? [] : [
@@ -123,7 +127,11 @@ export function toMarkdown(
         meta.runner.image === undefined ? "" : `, image ${meta.runner.image}`
       }), ${meta.runner.url}`,
     ]),
-    `- Build: ${meta.build}; \`@oqs/liboqs-js\` is loaded from \`node_modules\``,
+    `- Build: ${meta.build}; \`@oqs/liboqs-js\` is loaded from \`node_modules\`${
+      meta.runtime.id === "node"
+        ? ""
+        : `; the tool runs on Node.js ${meta.node}`
+    }`,
     `- ${meta.time} ms per library, in ${meta.rounds} alternating round(s) of ${
       +(meta.time / meta.rounds).toFixed(1)
     } ms, after ${meta.warmup} ms warm-up; a warm-up and a round have at least one iteration each; message ${meta.message} bytes`,

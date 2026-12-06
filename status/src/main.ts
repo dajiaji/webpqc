@@ -8,7 +8,8 @@
  * results are written to results.json, and the page which shows them to
  * dist/site. The page also shows the sizes of the bundles which the bundle
  * size benchmark (bench/bundle) measured, and the performance which the
- * performance benchmark (bench/perf) measured, if they have been run.
+ * performance benchmark (bench/perf) measured on Chrome, Node.js and Deno, if
+ * they have been run.
  */
 
 import { execFileSync } from "node:child_process";
@@ -44,9 +45,11 @@ Options:
   --bundle <path> The results of the bundle size benchmark, which the page
                   shows (default: bench/bundle/results.json); the page shows
                   no sizes if there are none
-  --perf <path>   The results of the performance benchmark, which the page
-                  shows (default: bench/perf/results.json); the page shows
-                  no performance if there are none
+  --perf <path>   The results of the performance benchmark on a runtime
+                  (Chrome, Node.js or Deno), which the page shows; repeatable
+                  (default: bench/perf/results.json, results.chrome.json and
+                  results.deno.json); the page shows no performance of a
+                  runtime which has none
   -h, --help      Show this help
 
 Exit status: 0 on success, 2 if the page was built but a runtime could not be
@@ -142,7 +145,7 @@ async function main(): Promise<number> {
       node: { type: "string", multiple: true },
       "build-only": { type: "boolean", default: false },
       bundle: { type: "string", default: BUNDLE_RESULTS },
-      perf: { type: "string", default: PERF_RESULTS },
+      perf: { type: "string", multiple: true, default: [...PERF_RESULTS] },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -157,7 +160,7 @@ async function main(): Promise<number> {
       values.node ?? [],
       values["build-only"],
       resolve(values.bundle),
-      resolve(values.perf),
+      values.perf.map((path) => resolve(path)),
     );
   } catch (e: unknown) {
     // No page is left which lacks a part, and could be published.
@@ -170,14 +173,14 @@ async function main(): Promise<number> {
  * Builds the page, after probing the runtimes unless `buildOnly`. `nodes` are
  * the paths of the Node.js to probe besides the one which runs this tool,
  * `bundle` the results of the bundle size benchmark, and `perf` those of the
- * performance benchmark.
+ * performance benchmark, on a runtime each.
  */
 async function collect(
   only: string[] | undefined,
   nodes: string[],
   buildOnly: boolean,
   bundle: string,
-  perf: string,
+  perf: string[],
 ): Promise<number> {
   // Before the build, which takes longer.
   const results = await readResults();
@@ -206,9 +209,10 @@ async function collect(
     // opens it.
     if (!isNotFound(e)) throw e;
   }
-  if (!await writePerfData(perf, join(SITE, "perf.json"))) {
+  const { missing } = await writePerfData(perf, join(SITE, "perf.json"));
+  for (const path of missing) {
     console.log(
-      `No performance: ${relative(process.cwd(), perf)} does not exist`,
+      `No performance: ${relative(process.cwd(), path)} does not exist`,
     );
   }
   if (!await writeBundleData(bundle, join(SITE, "bundle.json"))) {

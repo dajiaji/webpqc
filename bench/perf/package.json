@@ -17,6 +17,7 @@
     "@oqs/liboqs-js": "0.15.1",
     "@types/node": "24.19.2",
     "esbuild": "0.28.2",
+    "playwright": "1.65.2",
     "typescript": "7.0.2"
   }
 }

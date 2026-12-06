@@ -4,7 +4,8 @@
  * Each library side names what its adapter imports.
  *
  * - `webpqc`: the packages of this repository, bundled from their sources.
- *   ML-KEM and ML-DSA are measured with `useWebCrypto: false` and `true`.
+ *   ML-KEM, ML-DSA and SLH-DSA are measured with `useWebCrypto: false` and
+ *   `true`.
  * - `noble`: `@noble/post-quantum`, the pure JavaScript implementation which
  *   is most widely used.
  * - `wasm`: `@oqs/liboqs-js`, liboqs compiled to WebAssembly.
@@ -72,6 +73,12 @@ export interface WebpqcSpec {
   readonly expandPrivateKey?: string;
   /** The Web Cryptography API name, if the package can delegate to it. */
   readonly native?: string;
+  /**
+   * The format in which the package imports a private key to the Web
+   * Cryptography API, if it delegates signing: the seed of ML-DSA
+   * (`raw-seed`), and the whole private key of SLH-DSA (`raw-private`).
+   */
+  readonly nativePrivateFormat?: "raw-seed" | "raw-private";
 }
 
 /** `[module, exportName]` */
@@ -125,6 +132,7 @@ const mlDsa = (size: number): Suite => ({
     createVerifier: `createMlDsa${size}Verifier`,
     expandPrivateKey: `expandMlDsa${size}PrivateKey`,
     native: `ML-DSA-${size}`,
+    nativePrivateFormat: "raw-seed",
   },
   noble: [NOBLE_ML_DSA, `ml_dsa${size}`],
   wasm: [LIBOQS_SIG, `createMLDSA${size}`],
@@ -153,6 +161,8 @@ const slhDsa = (name: string): Suite => ({
     generateKeyPair: `generateSlhDsaShake${name}KeyPair`,
     createSigner: `createSlhDsaShake${name}Signer`,
     createVerifier: `createSlhDsaShake${name}Verifier`,
+    native: `SLH-DSA-SHAKE-${name}`,
+    nativePrivateFormat: "raw-private",
   },
   noble: [NOBLE_SLH_DSA, `slh_dsa_shake_${name}`],
   wasm: [LIBOQS_SIG, `createSlhDsaShake${name}`],
