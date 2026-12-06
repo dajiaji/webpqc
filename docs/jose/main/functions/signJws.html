@@ -23,9 +23,12 @@ the signer, which has the private key and the name of its algorithm, e.g.
 the one which <code>createMlDsa65Signer</code> of <code>@webpqc/mldsa</code> creates.</p>
 <p>&quot;alg&quot; is always the one of the signer: one in the option <code>header</code> is
 replaced. The other parameters are not checked, except &quot;b64&quot;, which must
-not tell that the payload is not encoded (RFC 7797), as it always is. Nor
-may the option have &quot;toJSON&quot;, which <code>JSON.stringify</code> would call, to write
-what it gives in place of this header.</p>
+not tell that the payload is not encoded (RFC 7797), as it always is, and
+&quot;crit&quot;, which must not be present, as <a href="verifyJws.html" class="tsd-kind-function">verifyJws</a> understands no
+extension. Nor may the option have &quot;toJSON&quot;, which <code>JSON.stringify</code> would
+call, to write what it gives in place of this header, nor, at any depth, a
+member named &quot;<strong>proto</strong>&quot; or a lone surrogate, which <a href="verifyJws.html" class="tsd-kind-function">verifyJws</a>
+rejects.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -43,9 +46,11 @@ what it gives in place of this header.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>if the signer has no &quot;alg&quot;, if the payload is not a
-Uint8Array, if the header is not an object which JSON can represent or
-has &quot;toJSON&quot;, or if the signer does not give a Uint8Array. What the
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>if the signer has no &quot;alg&quot; which is a string other
+than &quot;&quot; and &quot;none&quot;, if the payload is not a Uint8Array, if the header is
+not an object which JSON can represent, has &quot;toJSON&quot;, &quot;crit&quot;,
+&quot;<strong>proto</strong>&quot; or a lone surrogate, or if the signer does not give a
+Uint8Array. What the
 signer throws is thrown as it is.</p>
 </div>
 <div class="tsd-tag-example">
@@ -54,7 +59,7 @@ signer throws is thrown as it is.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/cf63091899e2310f1a9d3f971aadbaa5f9767513/packages/jose/src/jws/sign.ts#L47">packages/jose/src/jws/sign.ts:47</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/5448ec0fed1ed01686c77928021fa26f49eadb93/packages/jose/src/jws/sign.ts#L53">packages/jose/src/jws/sign.ts:53</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

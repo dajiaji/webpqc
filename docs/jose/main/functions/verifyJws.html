@@ -13,7 +13,7 @@
 <section class="tsd-panel">
 <ul class="tsd-signatures">
 <li class="">
-<div class="tsd-signature tsd-anchor-link" id="verifyjws"><span class="tsd-kind-call-signature">verifyJws</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">verifier</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/JwsVerifier.html" class="tsd-signature-type tsd-kind-interface">JwsVerifier</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">jws</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/JwsVerifyResult.html" class="tsd-signature-type tsd-kind-interface">JwsVerifyResult</a><span class="tsd-signature-symbol">&gt;</span><a href="#verifyjws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-signature tsd-anchor-link" id="verifyjws"><span class="tsd-kind-call-signature">verifyJws</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">verifier</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/JwsVerifier.html" class="tsd-signature-type tsd-kind-interface">JwsVerifier</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">jws</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">opts</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/JwsVerifyOptions.html" class="tsd-signature-type tsd-kind-interface">JwsVerifyOptions</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/JwsVerifyResult.html" class="tsd-signature-type tsd-kind-interface">JwsVerifyResult</a><span class="tsd-signature-symbol">&gt;</span><a href="#verifyjws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>Verifies a JWS in the JWS Compact Serialization (RFC 7515), and gives its
 header and its payload.</p>
@@ -27,7 +27,13 @@ encoding of a JSON object in UTF-8 whose &quot;alg&quot; is the one of the verif
 and that the payload and the signature are in base64url, each with no
 padding and no other character. A JWS whose header has &quot;crit&quot; is
 rejected, as the function understands no extension, and so is one whose
-&quot;b64&quot; is not true (RFC 7797). The other header parameters, such as &quot;kid&quot;
+&quot;b64&quot; is not true (RFC 7797). So is one whose header has, at any depth, a
+member named &quot;<strong>proto</strong>&quot;, which would pollute what the header is copied to
+with assignment, a lone surrogate, or two members of one name, which
+another implementation might read otherwise. A parameter of the header is
+the one which it has itself: nothing of <code>Object.prototype</code> is taken for
+one. A JWS, or a header, which is longer than the limit of the options is
+rejected before it is decoded. The other header parameters, such as &quot;kid&quot;
 and &quot;typ&quot;, are not checked, and the size of the signature is the
 verifier's to check.</p>
 </div>
@@ -40,14 +46,18 @@ verifier's to check.</p>
 </div></li>
 <li><span><span class="tsd-kind-parameter">jws</span>: <span class="tsd-signature-type">string</span></span>
 <div class="tsd-comment tsd-typography"><p>The JWS.</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">opts</span>: <a href="../interfaces/JwsVerifyOptions.html" class="tsd-signature-type tsd-kind-interface">JwsVerifyOptions</a></span>
+<div class="tsd-comment tsd-typography"><p>Options: see <a href="../interfaces/JwsVerifyOptions.html" class="tsd-kind-interface">JwsVerifyOptions</a>.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/JwsVerifyResult.html" class="tsd-signature-type tsd-kind-interface">JwsVerifyResult</a><span class="tsd-signature-symbol">&gt;</span></h4><p>A promise that resolves to the header and the payload of the JWS.</p>
 
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>if the JWS is not one of the algorithm of the
-verifier, which one of a verifier without &quot;alg&quot; is not either, or if its
-signature is not valid. What the verifier throws is thrown as it is.</p>
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>if the verifier has no &quot;alg&quot; which is a string other
+than &quot;&quot; and &quot;none&quot;, if a limit is not valid, if the JWS is not one of the
+algorithm of the verifier or is longer than a limit, or if its signature
+is not valid. What the verifier throws is thrown as it is.</p>
 </div>
 <div class="tsd-tag-example">
 <h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="ts"><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">ML_DSA_65</span><span class="hl-1">, </span><span class="hl-2">importPublicJwk</span><span class="hl-1">, </span><span class="hl-2">verifyJws</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@webpqc/jose&quot;</span><span class="hl-1">;</span><br/><span class="hl-0">import</span><span class="hl-1"> { </span><span class="hl-2">createMlDsa65Verifier</span><span class="hl-1"> } </span><span class="hl-0">from</span><span class="hl-1"> </span><span class="hl-3">&quot;@webpqc/mldsa&quot;</span><span class="hl-1">;</span><br/><br/><span class="hl-4">async</span><span class="hl-1"> </span><span class="hl-4">function</span><span class="hl-1"> </span><span class="hl-8">verify</span><span class="hl-1">(</span><span class="hl-2">jwk</span><span class="hl-1">: </span><span class="hl-6">unknown</span><span class="hl-1">, </span><span class="hl-2">jws</span><span class="hl-1">: </span><span class="hl-6">string</span><span class="hl-1">) {</span><br/><span class="hl-1">  </span><span class="hl-4">const</span><span class="hl-1"> </span><span class="hl-5">verifier</span><span class="hl-1"> = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-8">createMlDsa65Verifier</span><span class="hl-1">(</span><br/><span class="hl-1">    </span><span class="hl-8">importPublicJwk</span><span class="hl-1">(</span><span class="hl-5">ML_DSA_65</span><span class="hl-1">, </span><span class="hl-2">jwk</span><span class="hl-1">),</span><br/><span class="hl-1">  );</span><br/><span class="hl-1">  </span><span class="hl-4">const</span><span class="hl-1"> { </span><span class="hl-5">header</span><span class="hl-1">, </span><span class="hl-5">payload</span><span class="hl-1"> } = </span><span class="hl-0">await</span><span class="hl-1"> </span><span class="hl-8">verifyJws</span><span class="hl-1">(</span><span class="hl-2">verifier</span><span class="hl-1">, </span><span class="hl-2">jws</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-0">return</span><span class="hl-1"> { </span><span class="hl-2">kid:</span><span class="hl-1"> </span><span class="hl-2">header</span><span class="hl-1">.</span><span class="hl-2">kid</span><span class="hl-1">, </span><span class="hl-2">text:</span><span class="hl-1"> </span><span class="hl-4">new</span><span class="hl-1"> </span><span class="hl-8">TextDecoder</span><span class="hl-1">().</span><span class="hl-8">decode</span><span class="hl-1">(</span><span class="hl-2">payload</span><span class="hl-1">) };</span><br/><span class="hl-1">}</span>
@@ -55,7 +65,7 @@ signature is not valid. What the verifier throws is thrown as it is.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/cf63091899e2310f1a9d3f971aadbaa5f9767513/packages/jose/src/jws/verify.ts#L50">packages/jose/src/jws/verify.ts:50</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/5448ec0fed1ed01686c77928021fa26f49eadb93/packages/jose/src/jws/verify.ts#L70">packages/jose/src/jws/verify.ts:70</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
