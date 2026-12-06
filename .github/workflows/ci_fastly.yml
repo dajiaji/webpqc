@@ -1,0 +1,66 @@
+name: Fastly Compute CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        include:
+          - viceroy-version: v0.23.0
+            # The SHA-256 of viceroy_<version>_linux-amd64.tar.gz of the
+            # release.
+            viceroy-sha256: d2e3e304958c5157cc3a06cc16318ca6f263d0573f37de4ddf3955636d3f96b6
+
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
+        with:
+          deno-version: 2.x
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 22.x
+      - name: Run dnt
+        run: deno task dnt
+      # esbuild, and js-compute-runtime of @fastly/js-compute, which compiles
+      # the tests to WebAssembly for Fastly Compute.
+      - name: Install build tools
+        working-directory: ./npm
+        run: npm ci
+      - name: Add npm binaries to PATH
+        run: echo "${GITHUB_WORKSPACE}/npm/node_modules/.bin" >> "$GITHUB_PATH"
+      # Viceroy, the local runtime of Fastly Compute.
+      - name: Install Viceroy
+        env:
+          VICEROY_VERSION: ${{ matrix.viceroy-version }}
+          VICEROY_SHA256: ${{ matrix.viceroy-sha256 }}
+        run: |
+          curl -fsSL -o "${RUNNER_TEMP}/viceroy.tar.gz" "https://github.com/fastly/Viceroy/releases/download/${VICEROY_VERSION}/viceroy_${VICEROY_VERSION}_linux-amd64.tar.gz"
+          echo "${VICEROY_SHA256}  ${RUNNER_TEMP}/viceroy.tar.gz" | sha256sum --check
+          mkdir -p "${RUNNER_TEMP}/viceroy"
+          tar -xzf "${RUNNER_TEMP}/viceroy.tar.gz" -C "${RUNNER_TEMP}/viceroy"
+          # The directory of the binary in the archive.
+          bin=$(find "${RUNNER_TEMP}/viceroy" -type f -name viceroy | head -n 1)
+          test -x "${bin}"
+          dirname "${bin}" >> "$GITHUB_PATH"
+      - name: Show the versions
+        run: |
+          viceroy --version
+          js-compute-runtime --version
+      - name: Run test
+        run: deno task test:fastly

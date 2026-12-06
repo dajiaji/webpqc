@@ -2,6 +2,7 @@
   "name": "webpqc-ci",
   "private": true,
   "devDependencies": {
+    "@fastly/js-compute": "4.4.2",
     "esbuild": "0.28.2",
     "typedoc": "0.28.20",
     "typescript": "5.9.3"

@@ -70,9 +70,14 @@ async function bundle(
   });
 }
 
-/** The bundles which the command-line runtimes and workerd run. */
+/**
+ * The bundles which the command-line runtimes, workerd and Fastly Compute
+ * run. The one of Fastly Compute is compiled to WebAssembly when it is
+ * probed.
+ */
 export const CLI: string = join(DIST, "cli.js");
 export const WORKER = "worker.js";
+export const FASTLY: string = join(DIST, "fastly.js");
 
 /**
  * Builds the bundles in {@link DIST}, and the page in {@link SITE}. If it
@@ -86,6 +91,7 @@ export async function build(): Promise<void> {
   const outcomes = await Promise.allSettled([
     bundle("cli.ts", CLI),
     bundle("worker.ts", join(DIST, WORKER)),
+    bundle("fastly.ts", FASTLY),
     // What the browsers run: the probe, and the page which imports it.
     bundle("runner.ts", join(SITE, "probe.js")),
     bundle("page.ts", join(SITE, "page.js"), [sharedProbe]),

@@ -221,6 +221,33 @@ jobs:
           unzip -q "${RUNNER_TEMP}/llrt.zip" -d "${RUNNER_TEMP}/llrt"
           "${RUNNER_TEMP}/llrt/llrt" --version
           echo "${RUNNER_TEMP}/llrt" >> "$GITHUB_PATH"
+      - name: Find the latest Viceroy
+        # A step of its own with the token, as the one of LLRT.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/fastly/Viceroy/releases/latest > "${RUNNER_TEMP}/viceroy.json"
+      - name: Install the latest Viceroy
+        # The local runtime of Fastly Compute, which runs the probe compiled
+        # with @fastly/js-compute (a dependency of the tool, as workerd). The
+        # latest release, checked against the digest which GitHub records for
+        # the asset, as LLRT is. Fastly Compute is left out of the page if
+        # this fails.
+        continue-on-error: true
+        run: |
+          tag=$(jq -er '.tag_name' "${RUNNER_TEMP}/viceroy.json")
+          echo "${tag}"
+          name="viceroy_${tag}_linux-amd64.tar.gz"
+          url=$(jq -er --arg name "${name}" '.assets[] | select(.name == $name) | .browser_download_url' "${RUNNER_TEMP}/viceroy.json")
+          digest=$(jq -er --arg name "${name}" '.assets[] | select(.name == $name) | .digest' "${RUNNER_TEMP}/viceroy.json")
+          curl -fsSL -o "${RUNNER_TEMP}/viceroy.tar.gz" "${url}"
+          echo "${digest#sha256:}  ${RUNNER_TEMP}/viceroy.tar.gz" | sha256sum --check
+          mkdir -p "${RUNNER_TEMP}/viceroy"
+          tar -xzf "${RUNNER_TEMP}/viceroy.tar.gz" -C "${RUNNER_TEMP}/viceroy"
+          # The directory of the binary in the archive.
+          bin=$(find "${RUNNER_TEMP}/viceroy" -type f -name viceroy | head -n 1)
+          "${bin}" --version
+          dirname "${bin}" >> "$GITHUB_PATH"
       - name: Find the latest Servo
         # A step of its own with the token, as the one of LLRT.
         continue-on-error: true
