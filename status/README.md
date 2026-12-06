@@ -24,8 +24,9 @@ back to TypeScript, and why.
 
 `@webpqc/slhdsa` is run with every parameter set. The ones for small signatures
 (`s`) take seconds in TypeScript and minutes without a JIT compiler, so they use
-fixed test key pairs. The page probes the browser which opens it in a worker; if
-it cannot, it probes in the main thread without the `s` parameter sets.
+fixed test key pairs. The page probes the browser which opens it when its
+**check** button is pressed, in a worker; if it cannot, it probes in the main
+thread without the `s` parameter sets.
 
 FN-DSA (`@webpqc/fndsa`) and HQC (`@webpqc/hqc`) are shown in gray: they are not
 in the Web Cryptography API, so only `@webpqc/*` in TypeScript is checked.

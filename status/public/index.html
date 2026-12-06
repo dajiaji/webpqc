@@ -623,6 +623,38 @@
     .nowrap {
       white-space: nowrap;
     }
+    /* What checks this browser, which is not done until it is pressed: no
+       taller than a line of the small text, as the dates of the others. */
+    thead th small button.check {
+      background: var(--accent-soft);
+      border: 0;
+      border-radius: 999px;
+      color: var(--accent);
+      cursor: pointer;
+      display: block;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 12px;
+      margin: 1px auto 0;
+      padding: 0 7px;
+    }
+    thead th small button.check:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    thead th small button.check:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    thead th small button.check:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+    thead th small button.check:disabled:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
     th[scope="row"],
     thead tr:first-child th:first-child {
       background: var(--bg-elev);
@@ -741,6 +773,10 @@
       min-height: 48px;
       padding: 12px 16px;
     }
+    /* Nothing until a cell is selected. */
+    .detail:empty {
+      display: none;
+    }
     .detail h3 {
       font-size: 14px;
       margin: 0 0 6px;
@@ -784,7 +820,7 @@
         <a class="brand" href="#" aria-hidden="true">
           <img src="./webpqc-logo.png" alt="webpqc" width="48" height="36" />
           <span data-l="en">State of PQC in Web Runtimes</span>
-          <span data-l="ja">Web ランタイムの<wbr /><span class="nobr">耐量子暗号 (PQC)</span> 対応状況</span>
+          <span data-l="ja"><span class="nobr">Web ランタイムの</span><wbr /><span class="nobr">耐量子暗号 (PQC)</span> <span class="nobr">サポート状況</span></span>
         </a>
         <div class="actions">
         <div class="lang-menu">
@@ -871,39 +907,34 @@
         <div class="hero-text">
         <h1>
           <span data-l="en">State of PQC in Web Runtimes</span>
-          <span data-l="ja">Web ランタイムの<wbr /><span class="nobr">耐量子暗号 (PQC)</span> 対応状況</span>
+          <span data-l="ja"><span class="nobr">Web ランタイムの</span><wbr /><span class="nobr">耐量子暗号 (PQC)</span> <span class="nobr">サポート状況</span></span>
         </h1>
         <p class="lead" data-l="en">
-          This page tracks the
-          <a href="https://wicg.github.io/webcrypto-modern-algos/">post-quantum cryptography
-            support in the Web Cryptography API</a>
-          of JavaScript runtimes, including web browsers. It
-          also sums up how
-          <a href="https://github.com/dajiaji/webpqc">webpqc</a> works on each
-          of them: whether it uses the Web Cryptography API or falls back to its
-          TypeScript implementation.
-        </p>
-        <p class="lead" data-l="ja">
-          Webブラウザを含む JavaScript ランタイムの
-          <a href="https://wicg.github.io/webcrypto-modern-algos/"
-          >Web Cryptography API の耐量子暗号対応</a>状況をトラッキングしているページです。あわせて、<a
-            href="https://github.com/dajiaji/webpqc"
-          >webpqc</a>
-          が各ランタイム上でどう動くか（Web Cryptography API を使うか、TypeScript
-          実装にフォールバックするか）についてもまとめています。
+          This page tracks the state of post-quantum cryptography (PQC) across
+          web runtimes, including browsers, server-side and edge JavaScript
+          runtimes. It provides an overview of
+          <a href="https://wicg.github.io/webcrypto-modern-algos/">native PQC support in the Web Cryptography API</a>,
+          how <a href="https://github.com/dajiaji/webpqc">webpqc</a> leverages native implementations and
+          falls back to pure TypeScript, as well as comparisons of
+          cryptographic performance and application bundle sizes.
         </p>
         <p class="meta" data-l="en">
-          The data on this page is measured by
-          <a
-            href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/ci_browsers.yml"
-          >the CI of webpqc</a>, and is updated weekly.
+          All data is collected through automated testing and benchmarking in
+          <a href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/ci_browsers.yml">webpqc's CI</a> and updated weekly.
+        </p>
+        <p class="lead" data-l="ja">
+          Web ブラウザやサーバーサイド、エッジの JavaScript
+          ランタイムを横断して、耐量子暗号（PQC）の対応状況をトラッキングしています。<a
+            href="https://wicg.github.io/webcrypto-modern-algos/">Web Cryptography API におけるネイティブの PQC 対応状況</a>、<a
+            href="https://github.com/dajiaji/webpqc"
+          >webpqc</a>
+          によるネイティブ実装の利用と TypeScript
+          実装へのフォールバック状況に加え、暗号処理のパフォーマンスやアプリケーションのバンドルサイズの比較も掲載しています。
         </p>
         <p class="meta" data-l="ja">
-          <a
-            href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/ci_browsers.yml"
-          >webpqc の CI</a>
-          で調査した実測データを掲載しています。<span class="nobr"
-          >データは毎週更新されます。</span>
+          掲載データは <a href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/ci_browsers.yml">webpqc の CI</a>
+          による自動テストおよびベンチマークで得られた実測値で、<span class="nobr"
+          >毎週更新されます。</span>
         </p>
         </div>
       </section>
@@ -956,12 +987,11 @@
 
       <section id="webcrypto" role="tabpanel" aria-labelledby="tab-webcrypto">
         <p data-l="en">
-          Whether each runtime has ML-KEM, ML-DSA and SLH-DSA natively in its
-          Web Cryptography API, and whether they pass the checks of the probe.
+          Whether each runtime supports post-quantum algorithms natively in its
+          Web Cryptography API, as checked by actually running them.
         </p>
         <p data-l="ja">
-          各ランタイムの Web Cryptography API が ML-KEM・ML-DSA・SLH-DSA
-          をネイティブに備えているか、またプローブのチェックに合格するかを示します。
+          各ランタイムの Web Cryptography API が耐量子暗号アルゴリズムにネイティブで対応しているかを、実際に動かして確認した結果です。
         </p>
         <p class="legend" data-l="en">
           <span><span class="cell yes">✓ yes</span> every check passed</span>
@@ -970,86 +1000,25 @@
           <span><span class="cell no">✕ no</span> no check passed</span>
           <span><span class="cell none">—</span> not in the API yet (the
             names in gray)</span>
-          <span>Select a cell for the details.</span>
         </p>
         <p class="legend" data-l="ja">
           <span><span class="cell yes">✓ yes</span> すべてのチェックに合格</span>
           <span><span class="cell partial">◐ partial</span> 一部のチェックだけ合格</span>
           <span><span class="cell no">✕ no</span> 合格したチェックなし</span>
           <span><span class="cell none">—</span> まだ API にない（名前が灰色のもの）</span>
-          <span>セルを選ぶと詳細を表示します。</span>
-        </p>
-        <p class="meta note" data-l="en">
-          An algorithm has the same checks on every runtime, one for each
-          method of <code>crypto.subtle</code> which it is called with:
-          <code>generateKey</code>, <code>exportKey</code> and
-          <code>importKey</code> in the raw formats, and
-          <code>encapsulateBits</code> and <code>decapsulateBits</code> (the
-          KEMs), or <code>sign</code> and <code>verify</code>, without and with
-          a context (the signature algorithms). The exported keys are imported
-          again, and the operations are checked with the imported keys as well
-          as with the generated ones, so that a key which a runtime exports or
-          imports is seen to be the right one, and one which works. A check
-          does not depend on the ones before it where it need not: on a
-          runtime which does not generate a key pair, the keys of webpqc are
-          imported, and the operations are checked with them. A check which
-          has nothing to call its method with is not run (–).
-        </p>
-        <p class="meta note" data-l="ja">
-          アルゴリズムのチェックはどのランタイムでも同じで、呼び出す
-          <code>crypto.subtle</code> のメソッドごとに一つあります。<code>generateKey</code>、raw
-          形式での <code>exportKey</code> と <code>importKey</code>、そして KEM なら
-          <code>encapsulateBits</code> と
-          <code>decapsulateBits</code>、署名アルゴリズムなら <code>sign</code> と
-          <code>verify</code>（コンテキストなし・あり）です。エクスポートした鍵は再びインポートし、各操作は生成した鍵とインポートした鍵の両方で調べます。ランタイムがエクスポート・インポートする鍵が正しく、実際に使えることを確かめるためです。チェックは、必要がない限り前のチェックに依存しません。鍵ペアを生成できないランタイムでは
-          webpqc
-          の鍵をインポートし、それで各操作を調べます。メソッドに渡すものがないチェックは実行しません（–）。
         </p>
 
         <h2>Browsers</h2>
         <div class="scroll">
           <table id="native-browsers"></table>
         </div>
-        <div id="detail-browsers" class="detail" aria-live="polite">
-          <span class="meta" data-l="en">Select a cell to see the checks behind
-            it.</span>
-          <span class="meta" data-l="ja">セルを選ぶと、その根拠となったチェックを表示します。</span>
-        </div>
-        <p class="meta note" data-l="en">
-          Chrome and Edge are their stable releases, Safari is the one of the
-          macOS runner of GitHub Actions, and Chromium, Firefox and WebKit are
-          the builds for Linux which Playwright installs. Servo and Ladybird
-          are their latest releases. All of them run with their default
-          settings.
-        </p>
-        <p class="meta note" data-l="ja">
-          Chrome と Edge は安定版、Safari は GitHub Actions の macOS
-          ランナーに入っているもの、Chromium・Firefox・WebKit は Playwright
-          がインストールする Linux 用のビルド、Servo と Ladybird
-          は最新のリリースです。どれもデフォルト設定で動かしています。
-        </p>
+        <div id="detail-browsers" class="detail" aria-live="polite"></div>
 
         <h2>Server Runtimes</h2>
         <div class="scroll">
           <table id="native-servers"></table>
         </div>
-        <div id="detail-servers" class="detail" aria-live="polite">
-          <span class="meta" data-l="en">Select a cell to see the checks behind
-            it.</span>
-          <span class="meta" data-l="ja">セルを選ぶと、その根拠となったチェックを表示します。</span>
-        </div>
-        <p class="meta note" data-l="en">
-          Electron is the Node.js of its main process, not its windows, which
-          are Chromium. All the runtimes run with their default settings,
-          except † Cloudflare Workers with the compatibility flag
-          <code>webcrypto_modern_algorithms</code>.
-        </p>
-        <p class="meta note" data-l="ja">
-          Electron はメインプロセスの Node.js
-          を調査したもので、ウィンドウ側（Chromium）ではありません。どのランタイムもデフォルト設定で動かしています。ただし
-          † の Cloudflare Workers は互換性フラグ
-          <code>webcrypto_modern_algorithms</code> を付けています。
-        </p>
+        <div id="detail-servers" class="detail" aria-live="polite"></div>
       </section>
 
       <section
@@ -1059,99 +1028,43 @@
         hidden
       >
         <p data-l="en">
-          webpqc works on every runtime below. It uses the native implementation
-          of the runtime where there is one which it can use, and its own
-          TypeScript implementation otherwise, with the same API and the same
-          results. The tables show which of them does the encapsulation and the
-          decapsulation (the KEMs), and the signing and the verification,
-          without and with a context (the signature algorithms). They do not
-          count the key generation, which webpqc always does in TypeScript.
+          Whether webpqc works on each runtime, and whether it uses the native
+          Web Cryptography API or its own TypeScript implementation there.
         </p>
         <p data-l="ja">
-          webpqc は下のすべてのランタイムで動きます。使えるネイティブ実装があればそれを使い、なければ自前の
-          TypeScript 実装を使います。どちらでも API
-          と結果は同じです。表は、カプセル化と脱カプセル化（KEM）、署名と検証（署名アルゴリズム。コンテキストなし・あり）をどちらの実装が行ったかを示します。鍵生成は対象外で、webpqc
-          は常に TypeScript で行います。
+          webpqc が各ランタイムで動くか、またネイティブの Web Cryptography API と自前の TypeScript 実装のどちらを使うかを、実際に動かして確認した結果です。
         </p>
         <p class="legend" data-l="en">
-          <span><span class="cell yes">native</span> all of them in Web
-            Crypto</span>
-          <span><span class="cell partial">partly native</span> only some of
-            them</span>
-          <span><span class="cell ts">TypeScript</span> all in its own
-            implementation</span>
-          <span><span class="cell fail">failed</span> did not work</span>
-          <span><span class="cell none">not supported</span> not in
-            webpqc</span>
-          <span><span class="cell unknown">not run ‡</span> see below</span>
-          <span>Select a cell for the details.</span>
+          <span><span class="cell yes">✓ supported</span> supported (all via Web Crypto)</span>
+          <span><span class="cell partial">✓ supported</span>
+            supported (partly via Web Crypto)</span>
+          <span><span class="cell ts">✓ supported</span>
+            supported (via the TypeScript implementation)</span>
+          <span><span class="cell none">✕ not supported</span> not
+            supported</span>
+          <span><span class="cell fail">failed</span> error</span>
+          <span><span class="cell unknown">not run</span> not run</span>
         </p>
         <p class="legend" data-l="ja">
-          <span><span class="cell yes">native</span> すべて Web Crypto で実行</span>
-          <span><span class="cell partial">partly native</span> 一部だけ Web Crypto
-            で実行</span>
-          <span><span class="cell ts">TypeScript</span> すべて自前の実装で実行</span>
-          <span><span class="cell fail">failed</span> 動作せず</span>
-          <span><span class="cell none">not supported</span> webpqc にない</span>
-          <span><span class="cell unknown">not run ‡</span> 下記参照</span>
-          <span>セルを選ぶと詳細を表示します。</span>
+          <span><span class="cell yes">✓ supported</span> サポート (全て Web Crypto 利用)</span>
+          <span><span class="cell partial">✓ supported</span> サポート (一部 Web Crypto 利用)</span>
+          <span><span class="cell ts">✓ supported</span> サポート (TypeScript 実装利用)</span>
+          <span><span class="cell none">✕ not supported</span> 未サポート</span>
+          <span><span class="cell fail">failed</span> エラー</span>
+          <span><span class="cell unknown">not run</span> 未実行</span>
         </p>
 
         <h2>Browsers</h2>
         <div class="scroll">
           <table id="webpqc-browsers"></table>
         </div>
-        <div id="webpqc-detail-browsers" class="detail" aria-live="polite">
-          <span class="meta" data-l="en">Select a cell to see what did each
-            operation.</span>
-          <span class="meta" data-l="ja">セルを選ぶと、各操作をどちらの実装が行ったかを表示します。</span>
-        </div>
+        <div id="webpqc-detail-browsers" class="detail" aria-live="polite"></div>
 
         <h2>Server Runtimes</h2>
         <div class="scroll">
           <table id="webpqc-servers"></table>
         </div>
-        <div id="webpqc-detail-servers" class="detail" aria-live="polite">
-          <span class="meta" data-l="en">Select a cell to see what did each
-            operation.</span>
-          <span class="meta" data-l="ja">セルを選ぶと、各操作をどちらの実装が行ったかを表示します。</span>
-        </div>
-        <p class="meta note" data-l="en">
-          Observed with the default options of webpqc, by watching the calls of
-          <code>crypto.subtle</code> which
-          webpqc makes: a call counts only if it gives a result which webpqc
-          takes, as webpqc falls back to TypeScript otherwise. It falls back
-          for each operation by itself, so some of them can be native while the
-          others are not: the details of a cell tell which, and what the
-          method did if webpqc called it. FN-DSA
-          (<code>@webpqc/fndsa</code>) and HQC (<code>@webpqc/hqc</code>),
-          whose names are in gray, always run in TypeScript, as they are not in
-          the Web Cryptography API yet. webpqc does not implement the hybrid
-          KEMs. A runtime with a native implementation
-          can still show TypeScript, as webpqc does not use a native
-          implementation which prints a warning. ‡ webpqc was not run with the
-          parameter sets of SLH-DSA for small signatures (<code>s</code>), as
-          signing with them takes seconds in TypeScript: in your browser if it
-          cannot probe in a worker, where it would stop the page, and in an
-          earlier probe of the runtime.
-        </p>
-        <p class="meta note" data-l="ja">
-          webpqc のデフォルトのオプションで調べています。webpqc が行う
-          <code>crypto.subtle</code>
-          の呼び出しを監視して判定しており、webpqc
-          が受け入れる結果を返した呼び出しだけを数えます（それ以外では webpqc は
-          TypeScript
-          にフォールバックするため）。フォールバックは操作ごとに行われるので、一部の操作だけがネイティブになることがあります。どの操作がそうか、また
-          webpqc がメソッドを呼んだ場合にその結果がどうだったかは、セルの詳細に表示します。名前が灰色の
-          FN-DSA（<code>@webpqc/fndsa</code>）と
-          HQC（<code>@webpqc/hqc</code>）は、まだ Web Cryptography API
-          にないため、常に TypeScript で動きます。ハイブリッド KEM は webpqc
-          にはありません。ネイティブ実装のあるランタイムでも
-          TypeScript と表示されることがあります。webpqc
-          は警告を出すネイティブ実装を使わないためです。‡ 小さい署名向けの
-          SLH-DSA のパラメータセット（<code>s</code>）では webpqc
-          を実行していません。TypeScript での署名に数秒かかるためで、ワーカーで調査できないブラウザ（ページが止まってしまうため）と、そのランタイムの以前の調査結果がこれに当たります。
-        </p>
+        <div id="webpqc-detail-servers" class="detail" aria-live="polite"></div>
       </section>
 
       <section
@@ -1161,35 +1074,15 @@
         hidden
       >
         <p data-l="en">
-          The size of a minimal application which does one operation with one
-          parameter set, with webpqc, with the Web Cryptography API alone, and
-          with
+          The size of a minimal application doing one operation, bundled and
+          minified with esbuild: with webpqc, with the Web Cryptography API
+          alone, and with
           <a href="https://github.com/open-quantum-safe/liboqs-js"
-          ><code>@oqs/liboqs-js</code></a>
-          (<a href="https://github.com/open-quantum-safe/liboqs">liboqs</a>
-          compiled to WebAssembly), bundled and minified with esbuild. The
-          bundle of liboqs embeds its WebAssembly binary, so each size is what
-          a browser downloads for the application.
-        </p>
-        <p data-l="en">
-          An application with the Web Cryptography API alone runs only where
-          the runtime has the algorithm. What webpqc adds to it is what it
-          takes to run everywhere else: its TypeScript implementation.
+          ><code>@oqs/liboqs-js</code></a> (WebAssembly).
         </p>
         <p data-l="ja">
-          一つのパラメータセットで一つの操作だけを行う最小のアプリケーションを、webpqc、Web
-          Cryptography API のみ、
-          <a href="https://github.com/open-quantum-safe/liboqs-js"
-          ><code>@oqs/liboqs-js</code></a>（<a
-            href="https://github.com/open-quantum-safe/liboqs"
-          >liboqs</a> を WebAssembly にコンパイルしたもの）で作り、esbuild
-          でバンドル・minify したサイズです。liboqs のバンドルは WebAssembly
-          のバイナリを埋め込んでいるため、いずれもブラウザがそのアプリケーションのためにダウンロードするサイズです。
-        </p>
-        <p data-l="ja">
-          Web Cryptography API のみのアプリケーションは、そのアルゴリズムを持つランタイムでしか動きません。webpqc
-          がそれに加えるサイズは、それ以外のランタイムでも動かすためのもの、つまり TypeScript
-          実装の分です。
+          一つの操作だけを行う最小のアプリケーションを esbuild でバンドル・minify したサイズを、webpqc・Web Cryptography API のみ・<a href="https://github.com/open-quantum-safe/liboqs-js"
+          ><code>@oqs/liboqs-js</code></a>（WebAssembly）で比べたものです。
         </p>
         <div class="switch" role="group" aria-label="Compression">
           <button type="button" data-compression="min">
@@ -1205,56 +1098,6 @@
         <div class="scroll">
           <table id="bundle-sizes" class="sizes"></table>
         </div>
-        <p class="meta note" data-l="en">
-          A bundle of webpqc has only the code of its operation: an application
-          which only verifies signatures does not have the code for signing.
-          Those of the encapsulation, the decapsulation, the signing and the
-          verification also have the code which delegates to the Web
-          Cryptography API. The application with the Web Cryptography API alone
-          imports the private key from the seed, which is the form that the API
-          imports, and is measured for ML-KEM and ML-DSA only: SLH-DSA is in
-          the API, but not in Node.js, which checks the bundles. The ratio is
-          the size of webpqc divided by that of liboqs. liboqs cannot derive a key pair from a seed, so its bundle of
-          the key generation generates a random one. FN-DSA is compared with
-          the padded Falcon of liboqs, whose signatures have the format of
-          webpqc. HQC is not compared, as liboqs implements an earlier version
-          of it, whose keys and ciphertexts differ.
-          <span data-bundle hidden>Measured<span data-bundle-if hidden> on
-              <span data-bundle-field="measuredAt"></span></span> at
-            <code data-bundle-field="revision"></code>, with
-            <code>@oqs/liboqs-js</code>
-            <span data-bundle-field="liboqsVersion"></span>.</span>
-          <span data-bundle-verified="true" hidden>The bundles are checked by running
-            them against each other.</span>
-          <span data-bundle-verified="false" hidden>These bundles were not checked
-            by running them (<code>--no-verify</code>).</span>
-          See
-          <a
-            href="https://github.com/dajiaji/webpqc/tree/main/bench/bundle"
-          ><code>bench/bundle</code></a>.
-        </p>
-        <p class="meta note" data-l="ja">
-          webpqc のバンドルには、その操作のコードだけが入ります。署名を検証するだけのアプリケーションには署名のコードが入りません。カプセル化・脱カプセル化・署名・検証のバンドルには、Web
-          Cryptography API に委譲するコードも入っています。Web Cryptography API
-          のみのアプリケーションは、API が受け付ける形式であるシードから秘密鍵をインポートします。測定しているのは
-          ML-KEM と ML-DSA だけです。SLH-DSA も API にはありますが、バンドルを検証する
-          Node.js にはないためです。比は webpqc
-          のサイズを liboqs のサイズで割ったものです。liboqs はシードから鍵ペアを導出できないため、その鍵生成のバンドルはランダムな鍵ペアを生成します。FN-DSA
-          は、署名の形式が webpqc と同じ liboqs の padded Falcon と比べています。HQC
-          は比べていません。liboqs が実装しているのは以前の版で、鍵と暗号文が異なるためです。
-          <span data-bundle hidden><span data-bundle-if hidden
-            ><span data-bundle-field="measuredAt"></span> に、</span><code
-              data-bundle-field="revision"
-            ></code>、<code>@oqs/liboqs-js</code>
-            <span data-bundle-field="liboqsVersion"></span> で測定しました。</span>
-          <span data-bundle-verified="true" hidden>バンドルは互いに組み合わせて実行し、検証しています。</span>
-          <span data-bundle-verified="false" hidden>これらのバンドルは実行による検証をしていません（<code
-            >--no-verify</code>）。</span>
-          詳しくは
-          <a
-            href="https://github.com/dajiaji/webpqc/tree/main/bench/bundle"
-          ><code>bench/bundle</code></a> を参照してください。
-        </p>
       </section>
 
       <section
@@ -1264,26 +1107,15 @@
         hidden
       >
         <p data-l="en">
-          How many times a second each operation runs on Chrome, Node.js and
-          Deno, which you can choose below: with the TypeScript implementation
-          of webpqc, with webpqc delegating to the native implementation of the
-          Web Cryptography API of the runtime, and with
+          Operations per second of webpqc, in TypeScript and delegating to the
+          Web Cryptography API, and of
           <a href="https://github.com/open-quantum-safe/liboqs-js"
-          ><code>@oqs/liboqs-js</code></a>
-          (<a href="https://github.com/open-quantum-safe/liboqs">liboqs</a>
-          compiled to WebAssembly). The ratios are the operations per second of
-          TypeScript divided by those of the other: above 1, TypeScript is
-          faster.
+          ><code>@oqs/liboqs-js</code></a> (WebAssembly), on the runtime chosen
+          below.
         </p>
         <p data-l="ja">
-          Chrome・Node.js・Deno（下で切り替えられます）上で各操作が 1 秒に何回実行できるかを示します。webpqc
-          の TypeScript 実装、そのランタイムの Web Cryptography API
-          のネイティブ実装に委譲した webpqc、<a href="https://github.com/open-quantum-safe/liboqs-js"
-          ><code>@oqs/liboqs-js</code></a>（<a
-            href="https://github.com/open-quantum-safe/liboqs"
-          >liboqs</a> を WebAssembly にコンパイルしたもの）を比べています。比は
-          TypeScript の ops/s を相手の ops/s で割ったもので、1 より大きければ TypeScript
-          のほうが速いことを示します。
+          下で選んだランタイムでの、webpqc（TypeScript 実装と Web Cryptography API への委譲）と <a href="https://github.com/open-quantum-safe/liboqs-js"
+          ><code>@oqs/liboqs-js</code></a>（WebAssembly）の 1 秒あたりの処理回数です。
         </p>
         <div class="switch" role="group" aria-label="Runtime" data-perf-switch>
           <button type="button" data-runtime="chrome">
@@ -1299,81 +1131,17 @@
         <div class="scroll">
           <table id="perf-speeds" class="sizes"></table>
         </div>
-        <p class="meta note" data-l="en">
-          Web Crypto (native) is webpqc with <code>useWebCrypto: true</code>,
-          which delegates the encapsulation, the decapsulation, the signing and
-          the verification of ML-KEM, ML-DSA and SLH-DSA, and generates key
-          pairs by itself. An operation counts only if the Web Cryptography API did all
-          of it. The operations with an import create what holds the key (an
-          encapsulator, a decapsulator, a signer or a verifier) each time, as an
-          application which uses a key once does; the others create it once.
-          liboqs takes a key with each call. Hover over a number for its mean
-          time and margin of error. The numbers depend on the machine:
-          <span data-perf hidden>measured<span data-perf-if="date" hidden> on
-              <span data-perf-field="measuredAt"></span></span> with
-            <span data-perf-field="runtime"></span> on
-            <span data-perf-field="cpu"></span>
-            (<span data-perf-field="platform"></span><span
-              data-perf-if="machine"
-              hidden
-            >, <span data-perf-field="cores"></span> logical cores,
-              <span data-perf-field="memory"></span> GiB of memory</span>)<span
-              data-perf-if="runner"
-              hidden
-            >, on a runner of GitHub Actions<span data-perf-if="image" hidden>
-                (image <span data-perf-field="image"></span>)</span>, in
-              <a data-perf-run>this run</a></span>, at
-            <code data-perf-field="revision"></code>, with
-            <code>@oqs/liboqs-js</code>
-            <span data-perf-field="liboqsVersion"></span>.</span>
-          See
-          <a href="https://github.com/dajiaji/webpqc/tree/main/bench/perf"
-          ><code>bench/perf</code></a>.
-        </p>
-        <p class="meta note" data-l="ja">
-          Web Crypto (ネイティブ) は <code>useWebCrypto: true</code> の webpqc
-          で、ML-KEM・ML-DSA・SLH-DSA のカプセル化・脱カプセル化・署名・検証を委譲し、鍵ペアは自分で生成します。Web
-          Cryptography API がすべてを行った操作だけを数えています。インポートを含む操作は、鍵を一度だけ使うアプリケーションのように、鍵を保持するもの（カプセル化器・脱カプセル化器・署名器・検証器）を毎回作ります。それ以外は一度だけ作ります。liboqs
-          は呼び出しのたびに鍵を受け取ります。数値にカーソルを合わせると平均時間と誤差を表示します。数値はマシンによって変わります。<span
-            data-perf
-            hidden
-          ><span data-perf-if="date" hidden
-            ><span data-perf-field="measuredAt"></span> に、</span><span
-              data-perf-field="runtime"
-            ></span>、<span
-              data-perf-field="cpu"
-            ></span>（<span data-perf-field="platform"></span><span
-              data-perf-if="machine"
-              hidden
-            >、論理コア <span data-perf-field="cores"></span>、メモリ
-              <span data-perf-field="memory"></span> GiB</span>）<span
-              data-perf-if="runner"
-              hidden
-            >、GitHub Actions のランナー（<span data-perf-if="image" hidden
-              >イメージ <span data-perf-field="image"></span>、</span><a
-                data-perf-run
-              >この実行</a>）</span>、<code
-              data-perf-field="revision"
-            ></code>、<code>@oqs/liboqs-js</code>
-            <span data-perf-field="liboqsVersion"></span> で測定しました。</span>
-          詳しくは
-          <a href="https://github.com/dajiaji/webpqc/tree/main/bench/perf"
-          ><code>bench/perf</code></a> を参照してください。
-        </p>
       </section>
 
       <footer>
         <p data-l="en">
-          Part of <a href="https://github.com/dajiaji/webpqc">webpqc</a>. The
-          probe and this page are in
-          <a href="https://github.com/dajiaji/webpqc/tree/main/status"
-          ><code>status/</code></a>.
+          The source of this page is in
+          <a href="https://github.com/dajiaji/webpqc">webpqc/status</a>.
         </p>
         <p data-l="ja">
-          <a href="https://github.com/dajiaji/webpqc">webpqc</a>
-          の一部です。プローブとこのページは
-          <a href="https://github.com/dajiaji/webpqc/tree/main/status"
-          ><code>status/</code></a> にあります。
+          本ページのソースは
+          <a href="https://github.com/dajiaji/webpqc">webpqc/status</a>
+          にあります。
         </p>
         <p>
           © 2026 AJITOMI Daisuke (<a href="https://github.com/dajiaji"
@@ -1400,11 +1168,11 @@
             runtime: "Runtime",
           },
           ja: {
-            title: "Web ランタイムの耐量子暗号 (PQC) 対応状況 | webpqc",
+            title: "Web ランタイムの耐量子暗号 (PQC) サポート状況 | webpqc",
             light: "ライトテーマに切り替え",
             dark: "ダークテーマに切り替え",
             lang: "言語",
-            tabs: "対応状況",
+            tabs: "サポート状況",
             compression: "圧縮",
             runtime: "ランタイム",
           },

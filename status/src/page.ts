@@ -56,6 +56,21 @@ interface Group {
 type Lang = "en" | "ja";
 
 /**
+ * The operations of the performance, in English in both languages.
+ */
+const PERF_OPS: Record<string, string> = {
+  keygen: "key generation",
+  encap: "encapsulation",
+  decap: "decapsulation",
+  "import+encap": "import + encapsulation",
+  "import+decap": "import + decapsulation",
+  sign: "signing",
+  verify: "verification",
+  "import+sign": "import + signing",
+  "import+verify": "import + verification",
+};
+
+/**
  * The texts of the tables. The rest of the page is in index.html. The
  * statuses are in English in both languages, as the title is.
  */
@@ -67,7 +82,8 @@ const TEXT = {
     thisBrowser: "this browser",
     yourBrowser: "Your browser",
     probing: "probing…",
-    withFlag: "with the flag †",
+    check: "check",
+    withFlag: "with a flag",
     probeDate: "The date of the probe",
     feature: "Feature",
     algorithm: "Algorithm",
@@ -93,15 +109,19 @@ const TEXT = {
     opNotRunWhy: "an operation before it failed",
     opUnknown: "crypto.subtle cannot be watched on this runtime",
     opEarlier: "No operations: probed by an earlier version of the probe.",
-    notRun: "not run ‡",
+    notRun: "not run",
     notRunTitle: "Not run: signing with it takes long in TypeScript",
     notInSpec: "—",
     notInSpecTitle: "Not in the Web Cryptography API yet",
-    unsupported: "not supported",
+    unsupported: "✕ not supported",
     unsupportedTitle: "webpqc does not implement it",
     failed: "failed",
     native: "native",
     partlyNative: "partly native",
+    supported: "✓ supported",
+    supportedNative: "Supported (all via Web Crypto)",
+    supportedPartly: "Supported (partly via Web Crypto)",
+    supportedTs: "Supported (via the TypeScript implementation)",
     works: "works",
     groups: {} as Record<string, string>,
     parameterSet: "Parameter set",
@@ -125,17 +145,6 @@ const TEXT = {
     notInResults: "Not measured in these results",
     noBundle:
       "No sizes: the bundle size benchmark has not been run for this page.",
-    ops: {
-      keygen: "key generation",
-      encap: "encapsulation",
-      decap: "decapsulation",
-      "import+encap": "import + encapsulation",
-      "import+decap": "import + decapsulation",
-      sign: "signing",
-      verify: "verification",
-      "import+sign": "import + signing",
-      "import+verify": "import + verification",
-    } as Record<string, string>,
     ts: "webpqc (TypeScript)",
     webCrypto: "Web Crypto (native)",
     opsPerSec: "ops/s",
@@ -156,7 +165,8 @@ const TEXT = {
     thisBrowser: "このブラウザ",
     yourBrowser: "このブラウザ",
     probing: "調査中…",
-    withFlag: "フラグ付き †",
+    check: "check",
+    withFlag: "フラグ付き",
     probeDate: "調査日",
     feature: "機能",
     algorithm: "アルゴリズム",
@@ -181,16 +191,20 @@ const TEXT = {
     opNotRun: "not run",
     opNotRunWhy: "前の操作が失敗したため",
     opUnknown: "このランタイムでは crypto.subtle を監視できません",
-    opEarlier: "操作の記録なし: 以前のバージョンのプローブによる結果です。",
-    notRun: "not run ‡",
+    opEarlier: "操作の記録なし: 以前のバージョンの調査による結果です。",
+    notRun: "not run",
     notRunTitle: "未実行: TypeScript での署名に時間がかかるため",
     notInSpec: "—",
     notInSpecTitle: "Web Cryptography API にはまだありません",
-    unsupported: "not supported",
+    unsupported: "✕ not supported",
     unsupportedTitle: "webpqc は実装していません",
     failed: "failed",
     native: "native",
     partlyNative: "partly native",
+    supported: "✓ supported",
+    supportedNative: "サポート (全て Web Crypto 利用)",
+    supportedPartly: "サポート (一部 Web Crypto 利用)",
+    supportedTs: "サポート (TypeScript 実装利用)",
     works: "works",
     groups: {
       "Hybrid KEMs": "ハイブリッド KEM",
@@ -202,7 +216,7 @@ const TEXT = {
     ratio: "webpqc / WASM",
     nativeOnly: "Web Crypto のみ",
     added: "webpqc − Web Crypto",
-    bytes: "バイト",
+    bytes: "bytes",
     roles: {
       keygen: "鍵生成",
       encap: "カプセル化",
@@ -217,17 +231,6 @@ const TEXT = {
     notInResults: "この結果では未測定",
     noBundle:
       "サイズなし: このページのためにバンドルサイズのベンチマークが実行されていません。",
-    ops: {
-      keygen: "鍵生成",
-      encap: "カプセル化",
-      decap: "脱カプセル化",
-      "import+encap": "インポート + カプセル化",
-      "import+decap": "インポート + 脱カプセル化",
-      sign: "署名",
-      verify: "検証",
-      "import+sign": "インポート + 署名",
-      "import+verify": "インポート + 検証",
-    } as Record<string, string>,
     ts: "webpqc (TypeScript)",
     webCrypto: "Web Crypto (ネイティブ)",
     opsPerSec: "ops/s",
@@ -383,6 +386,15 @@ function classesOf(index: number, kind: Kind): string {
  */
 const onYou: (() => void)[] = [];
 
+/**
+ * Whether this browser is probed: not until the check button is pressed, as
+ * the probe takes the processor for a while.
+ */
+let youState: "idle" | "probing" | "done" = "idle";
+
+/** Probes this browser: set below, as it needs the columns. */
+let checkYou: () => void = () => {};
+
 function headerCell(column: Column, index: number): HTMLElement {
   const [id, data, kind] = column;
   const r = data?.runtime;
@@ -390,9 +402,20 @@ function headerCell(column: Column, index: number): HTMLElement {
   let sub = r?.version ?? "";
   if (kind === "you") {
     name = t().yourBrowser;
-    sub = data ? browserName(r?.userAgent) : t().probing;
+    sub = browserName(r?.userAgent ?? navigator.userAgent);
   }
   const small = el("small", {}, sub);
+  // Still there, disabled, once checked: the header keeps its height.
+  if (kind === "you") {
+    const button = el(
+      "button",
+      { type: "button", class: "check" },
+      youState === "probing" ? t().probing : t().check,
+    );
+    if (youState !== "idle") button.setAttribute("disabled", "");
+    button.addEventListener("click", () => checkYou());
+    small.append(button);
+  }
   if (r?.flags) {
     small.append(
       el("br"),
@@ -695,14 +718,24 @@ function webpqcStatus(r: WebpqcResult): HTMLElement {
   if (!r.works) {
     return el("span", { class: "cell fail", title: r.error }, t().failed);
   }
+  // Supported, whatever does it: the color and the title tell which.
   if (r.native === true) {
-    return el("span", { class: "cell yes" }, t().native);
+    return el("span", {
+      class: "cell yes",
+      title: t().supportedNative,
+    }, t().supported);
   }
   if (r.native === "partial") {
-    return el("span", { class: "cell partial" }, t().partlyNative);
+    return el("span", {
+      class: "cell partial",
+      title: t().supportedPartly,
+    }, t().supported);
   }
   if (r.native === false) {
-    return el("span", { class: "cell ts" }, "TypeScript");
+    return el("span", {
+      class: "cell ts",
+      title: t().supportedTs,
+    }, t().supported);
   }
   return el("span", { class: "cell unknown" }, t().works);
 }
@@ -788,6 +821,12 @@ type Compression = keyof Sizes;
 
 const bytes = (n: number) => n.toLocaleString("en-US");
 
+/**
+ * An empty line where a header has no unit, so that the names of the
+ * columns are at the same height.
+ */
+const blankUnit = () => el("small", { "aria-hidden": "true" }, "\u00a0");
+
 function renderBundle(data: BundleData | undefined, by: Compression): void {
   const table = byId("bundle-sizes");
   if (data === undefined) {
@@ -803,8 +842,13 @@ function renderBundle(data: BundleData | undefined, by: Compression): void {
       el(
         "tr",
         {},
-        el("th", { scope: "col" }, t().parameterSet),
-        el("th", { scope: "col", class: "first role" }, t().operation),
+        el("th", { scope: "col" }, t().parameterSet, blankUnit()),
+        el(
+          "th",
+          { scope: "col", class: "first role" },
+          t().operation,
+          blankUnit(),
+        ),
         el(
           "th",
           { scope: "col", class: "num" },
@@ -829,7 +873,7 @@ function renderBundle(data: BundleData | undefined, by: Compression): void {
           t().wasm,
           el("small", {}, t().bytes),
         ),
-        el("th", { scope: "col", class: "num" }, t().ratio),
+        el("th", { scope: "col", class: "num" }, t().ratio, blankUnit()),
       ),
     ),
   );
@@ -960,12 +1004,12 @@ function renderPerf(data: PerfData | undefined): void {
     );
     return;
   }
-  const head = (text: string, cls: string, unit?: string) =>
+  const head = (text: string, cls?: string, unit?: string) =>
     el(
       "th",
       { scope: "col", class: cls },
       text,
-      unit === undefined ? undefined : el("small", {}, unit),
+      unit === undefined ? blankUnit() : el("small", {}, unit),
     );
   table.replaceChildren(
     el(
@@ -974,7 +1018,7 @@ function renderPerf(data: PerfData | undefined): void {
       el(
         "tr",
         {},
-        el("th", { scope: "col" }, t().parameterSet),
+        head(t().parameterSet),
         head(t().operation, "first role"),
         head(t().ts, "num", t().opsPerSec),
         head(t().webCrypto, "num first", t().opsPerSec),
@@ -1020,7 +1064,11 @@ function renderPerf(data: PerfData | undefined): void {
           ? t().notDelegated
           : t().notInApi;
         tr.append(
-          el("td", { class: "first role" }, t().ops[row.op] ?? row.op),
+          el(
+            "td",
+            { class: "first role" },
+            PERF_OPS[row.op] ?? row.op,
+          ),
           speed(row.ts, "num strong"),
           row.native === undefined
             ? none(notNative, true)
@@ -1174,20 +1222,28 @@ function probeInWorker(): Promise<ProbeResult> {
   });
 }
 
-// Probe this browser.
-try {
-  let you: ProbeResult;
-  try {
-    you = await probeInWorker();
-  } catch {
-    // A browser without module workers: in this thread.
-    // Without the slow parameter sets, which would stop the page.
-    you = await runProbe({ slow: false });
-  }
-  // The first column is the one of this browser.
-  const column = cols.browsers[0];
-  if (column[2] === "you") column[1] = you;
+// Probe this browser, once the check button is pressed.
+checkYou = async () => {
+  if (youState !== "idle") return;
+  youState = "probing";
   for (const update of onYou) update();
-} catch (e: unknown) {
-  console.error(e);
-}
+  try {
+    let you: ProbeResult;
+    try {
+      you = await probeInWorker();
+    } catch {
+      // A browser without module workers: in this thread.
+      // Without the slow parameter sets, which would stop the page.
+      you = await runProbe({ slow: false });
+    }
+    // The first column is the one of this browser.
+    const column = cols.browsers[0];
+    if (column[2] === "you") column[1] = you;
+    youState = "done";
+  } catch (e: unknown) {
+    console.error(e);
+    // It can be checked again.
+    youState = "idle";
+  }
+  for (const update of onYou) update();
+};
