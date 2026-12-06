@@ -26,37 +26,24 @@ An HQC (Hamming Quasi-Cyclic) implementation written in TypeScript.<br>
 
 </div>
 
-- ✅ HQC ([HQC specifications v5.1](https://pqc-hqc.org/resources.html))
-  support: HQC-1, HQC-3 and HQC-5.
-- ✅ Written in TypeScript.
-- ✅ Deterministic key generation support.
-- ✅ Constant-time validation for ciphertext.
-- ✅ Follows the countermeasures of the reference implementation against timing
-  attacks: the polynomial multiplication does not take advantage of the sparsity
-  of the secret vectors, the supports of the fixed weight vectors are not used
-  as memory indices, and the decoders run the same sequence of operations for
-  any word.
-- ✅ No dependencies on other libraries.
-- ✅ Tree-shaking friendly: key generation, encapsulation and decapsulation are
-  separated.
-- ✅ The same API as [`@webpqc/mlkem`](../mlkem/): an encapsulator holds a
-  public key and a decapsulator a private key, and all the operations are
-  asynchronous.
-- ✅ Passed all the tests published by the HQC team with the
-  [reference implementation v5.1.0](https://gitlab.com/pqc-hqc/hqc):
-  - the Known Answer Test values (100 vectors for each parameter set),
-  - the examples with intermediate values,
-  - the Reed-Solomon test vectors (800 vectors for each parameter set).
+- ✅ HQC ([HQC specifications v5.1](https://pqc-hqc.org/resources.html)): HQC-1,
+  HQC-3 and HQC-5.
+- ✅ Written in TypeScript, with no dependencies.
+- ✅ Deterministic key generation, and constant-time ciphertext validation.
+- ✅ Follows the timing countermeasures of the reference implementation.
+- ✅ Tree-shaking friendly, with the same API as [`@webpqc/mlkem`](../mlkem/):
+  key generation, encapsulation and decapsulation are separated.
+- ✅ Passed all the tests published with the
+  [reference implementation v5.1.0](https://gitlab.com/pqc-hqc/hqc): the KAT
+  values, the examples with intermediate values, and the Reed-Solomon test
+  vectors.
 
 > [!WARNING]
-> HQC was selected by NIST for standardization in March 2025, but the standard
-> (FIPS 207) has not been finalized yet. This package implements the HQC
-> specifications v5.1 (2026-11-09) of the HQC team, and its outputs will change
-> if the standard differs from them. It is not compatible with the
-> implementations of the earlier versions of HQC, such as the one of the fourth
-> round of the NIST PQC standardization process.
-
-> [!WARNING]
+> HQC was selected by NIST in March 2025, but FIPS 207 has not been finalized.
+> This package implements the HQC specifications v5.1 (2026-11-09), and its
+> outputs will change if the standard differs. It is not compatible with earlier
+> versions of HQC, such as the one of the fourth round.
+>
 > This package is at an early stage. The API may change, and the implementation
 > has not been audited.
 
@@ -85,26 +72,19 @@ import {
 } from "@webpqc/hqc";
 
 // A recipient generates a key pair. The private key is a 32-octet seed.
-// The functions of HQC-1 and HQC-5 are also available.
+// The functions of HQC-1 and HQC-5 are also available, and
+// deriveHqc3KeyPair(seed) derives a key pair deterministically.
 const [pkR, skR] = await generateHqc3KeyPair();
-//// Deterministic key generation is also supported
-// import { deriveHqc3KeyPair } from "@webpqc/hqc";
-// const seed = new Uint8Array(32);
-// globalThis.crypto.getRandomValues(seed);
-// const [pkR, skR] = await deriveHqc3KeyPair(seed);
 
-// A sender creates an encapsulator which holds pkR, and generates a
-// ciphertext and a shared secret with it.
+// A sender encapsulates to pkR.
 const sender = await createHqc3Encapsulator(pkR);
 const [ct, ssS] = await sender.encap();
 
-// The recipient creates a decapsulator which holds skR, and generates the
-// same shared secret from the ciphertext.
+// The recipient decapsulates ct with skR.
 const recipient = await createHqc3Decapsulator(skR);
 const ssR = await recipient.decap(ct);
 
-// Erase the private key which the decapsulator holds, when it is no longer
-// needed.
+// Erase the private key which the decapsulator holds.
 recipient.destroy();
 
 // ssS and ssR contain the same bytes
@@ -112,27 +92,16 @@ recipient.destroy();
 
 ### Ephemeral key pairs
 
-For a key pair which is used for one exchange, `generateHqc*Decapsulator`
-generates it and resolves to the public key and a decapsulator which already
-holds the private key, so that the private key is neither derived again nor
-handed to the application.
+`generateHqc*Decapsulator` generates a key pair for one exchange, and resolves
+to the public key and a decapsulator which already holds the private key.
 
 ```ts
-import { createHqc3Encapsulator, generateHqc3Decapsulator } from "@webpqc/hqc";
-
 const [pk, recipient] = await generateHqc3Decapsulator();
-
-// The peer, which is given pk, sends ct back.
-const [ct, ssS] = await (await createHqc3Encapsulator(pk)).encap();
-
-const ssR = await recipient.decap(ct);
-recipient.destroy();
-// ssS and ssR contain the same bytes
 ```
 
 ## Parameter sets
 
-The sizes are as follows, in octets:
+Sizes are in octets:
 
 | Parameter set | NIST security category | Public key | Private key | Ciphertext | Shared secret |
 | ------------- | ---------------------- | ---------- | ----------- | ---------- | ------------- |
@@ -140,36 +109,21 @@ The sizes are as follows, in octets:
 | HQC-3         | 3                      | 4514       | 32          | 8978       | 32            |
 | HQC-5         | 5                      | 7237       | 32          | 14421      | 32            |
 
-The private key is in the compressed format, which is the default one of the
-specifications: it is the 32-octet seed which the key pair is derived from
-(`seed_kem`). `deriveHqc*KeyPair(seed)` therefore returns a copy of the seed as
-the private key.
+The private key is in the compressed format of the specifications: the 32-octet
+seed which the key pair is derived from (`seed_kem`).
 
 ## Web Cryptography API
 
-`createHqc*Encapsulator`, `createHqc*Decapsulator` and
-`generateHqc*Decapsulator` take the option `useWebCrypto` of
-[`@webpqc/mlkem`](../mlkem/#web-cryptography-api): `"auto"` (default), `true` or
-`false`.
-
-```ts
-const sender = await createHqc3Encapsulator(pk, { useWebCrypto: false });
-```
-
-It has no effect so far. HQC is not among the algorithms of
-[Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/),
-and no runtime has it, so there is nothing to delegate to and the TypeScript
-implementation always runs. The option is there so that an application need not
-change when a runtime has HQC, which is also why the operations are
-asynchronous.
+The option `useWebCrypto` is taken as in [`@webpqc/mlkem`](../mlkem/), but has
+no effect so far: no runtime has HQC in its Web Cryptography API. It is there,
+as are the asynchronous operations, so that an application need not change when
+one does.
 
 ## Performance
 
-HQC is slower than ML-KEM, and so is this implementation: its cost is dominated
-by the multiplications of polynomials of 17669 to 57637 coefficients, which are
-done without using the sparsity of the secret operand in order not to leak it.
-Run `deno task bench` in this directory to see the benchmark results. They are
-around the following on a laptop (AMD Ryzen 9 6900HX, Deno 2.9):
+HQC is slower than ML-KEM, as it multiplies polynomials of 17669 to 57637
+coefficients without using the sparsity of the secret operand. Rough times on a
+laptop (AMD Ryzen 9 6900HX, Deno 2.9, `deno task bench`):
 
 | Parameter set | `generateHqc*KeyPair` | `encap` | `decap` |
 | ------------- | --------------------- | ------- | ------- |
@@ -178,16 +132,14 @@ around the following on a laptop (AMD Ryzen 9 6900HX, Deno 2.9):
 | HQC-5         | 4.7 ms                | 9.2 ms  | 14 ms   |
 
 `createHqc*Decapsulator` takes about the time of the key generation, as it
-derives the key pair from the private key, and `createHqc*Encapsulator` about
-0.1 ms.
+derives the key pair from the private key.
 
 ## Limitations
 
 - The expanded format of the private key is not supported.
-- JavaScript gives no guarantee about the execution time. The code avoids the
-  branches, the table lookups, the divisions and the floating-point operations
-  which depend on secret values, but the resistance to side-channel attacks
-  cannot be ensured in this language.
+- JavaScript gives no guarantee about the execution time. The code avoids
+  secret-dependent branches, table lookups, divisions and floating-point
+  operations, but side-channel resistance cannot be ensured in this language.
 
 ## Contributing
 

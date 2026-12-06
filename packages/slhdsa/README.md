@@ -26,22 +26,19 @@ An SLH-DSA (NIST FIPS 205) implementation written in TypeScript.<br>
 
 </div>
 
-- ✅ SLH-DSA ([NIST FIPS 205](https://csrc.nist.gov/pubs/fips/205/final))
-  support: the six parameter sets with SHAKE, SLH-DSA-SHAKE-128s, -128f, -192s,
-  -192f, -256s and -256f.
-- ✅ Written in TypeScript.
-- ✅ Hedged and deterministic signing, with a context string.
+- ✅ SLH-DSA ([NIST FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)): the
+  six parameter sets with SHAKE (SLH-DSA-SHAKE-128s, -128f, -192s, -192f, -256s
+  and -256f).
+- ✅ Written in TypeScript, with no dependencies.
+- ✅ Hedged and deterministic signing, with a context string, and deterministic
+  key generation.
 - ✅ Uses the native SLH-DSA of the Web Cryptography API when the runtime has
   it, and falls back to the TypeScript implementation otherwise.
-- ✅ Deterministic key generation support.
-- ✅ No dependencies on other libraries.
-- ✅ Tree-shaking friendly: key generation, the signer and the verifier are
-  separated, so an application bundles only the code of the roles which it uses.
-- ✅ The same API style as [`@webpqc/mlkem`](../mlkem/) and
-  [`@webpqc/mldsa`](../mldsa/).
+- ✅ Tree-shaking friendly, with the same API style as
+  [`@webpqc/mldsa`](../mldsa/): key generation, the signer and the verifier are
+  separated.
 - ✅ Passed all the tests for the pure SLH-DSA with SHAKE published by
-  [usnistgov/ACVP-Server](https://github.com/usnistgov/ACVP-Server/tree/master/gen-val/json-files)
-  (the ACVP test vectors by NIST).
+  [usnistgov/ACVP-Server](https://github.com/usnistgov/ACVP-Server/tree/master/gen-val/json-files).
 
 > [!WARNING]
 > This package is at an early stage. The API may change, and the implementation
@@ -71,82 +68,45 @@ import {
   generateSlhDsaShake128sKeyPair,
 } from "@webpqc/slhdsa";
 
-// Generate a key pair.
-// There are the functions for each parameter set, e.g.
-// generateSlhDsaShake256fKeyPair.
+// Generate a key pair. Each parameter set has its functions, and
+// deriveSlhDsaShake128sKeyPair(seed) derives a key pair from 3n octets.
 const [pk, sk] = await generateSlhDsaShake128sKeyPair();
-//// Deterministic key generation is also supported
-// const seed = new Uint8Array(48); // 3n octets: SK.seed || SK.prf || PK.seed
-// globalThis.crypto.getRandomValues(seed);
-// const [pk, sk] = await deriveSlhDsaShake128sKeyPair(seed);
 
 // Create a signer which holds sk, and sign messages with it.
 const signer = await createSlhDsaShake128sSigner(sk);
 const msg = new TextEncoder().encode("hello world");
 const sig = await signer.sign(msg);
 
-// Erase the private key which the signer holds, when it is no longer needed.
-signer.destroy();
-
 // Create a verifier which holds pk, and verify signatures with it.
 const verifier = await createSlhDsaShake128sVerifier(pk);
 const ok = await verifier.verify(sig, msg);
 // ok === true
+
+// Erase the private key which the signer holds, when it is no longer needed.
+signer.destroy();
 ```
 
-A signer and a verifier hold a copy of the key which they are created with, and
-are used for any number of messages. All the operations return a promise.
+### Signing options
 
-### Context string
-
-A signature can be bound to a context string of at most 255 octets. The verifier
-has to pass the same one.
+A signature can be bound to a context string of at most 255 octets, which the
+verifier has to pass as well. `sign` is hedged by default; `deterministic: true`
+gives the deterministic variant of FIPS 205, and an n-octet `seed` (`addrnd`)
+makes the hedged variant reproducible.
 
 ```ts
-import {
-  createSlhDsaShake128fSigner,
-  createSlhDsaShake128fVerifier,
-  generateSlhDsaShake128fKeyPair,
-} from "@webpqc/slhdsa";
-
-const [pk, sk] = await generateSlhDsaShake128fKeyPair();
-const signer = await createSlhDsaShake128fSigner(sk);
-const verifier = await createSlhDsaShake128fVerifier(pk);
-const msg = new TextEncoder().encode("hello world");
 const context = new TextEncoder().encode("my protocol v1");
 
 const sig = await signer.sign(msg, { context });
 const ok = await verifier.verify(sig, msg, { context });
-// ok === true
-```
 
-### Deterministic signing
-
-`sign` is hedged by default: it mixes fresh randomness into each signature, as
-FIPS 205 recommends. `deterministic: true` gives the deterministic variant of
-FIPS 205, which uses no randomness. Passing an n-octet `seed` (`addrnd` in FIPS
-205) in place of it makes the hedged variant reproducible.
-
-```ts
-import {
-  createSlhDsaShake128fSigner,
-  generateSlhDsaShake128fKeyPair,
-} from "@webpqc/slhdsa";
-
-const [_pk, sk] = await generateSlhDsaShake128fKeyPair();
-const signer = await createSlhDsaShake128fSigner(sk);
-const msg = new TextEncoder().encode("hello world");
-
-const sig = await signer.sign(msg, { deterministic: true });
+const deterministicSig = await signer.sign(msg, { deterministic: true });
 ```
 
 ### Web Cryptography API
 
 A signer and a verifier delegate to the native SLH-DSA of the runtime
 ([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/))
-if it has one, and use the TypeScript implementation otherwise. Both give the
-same results. The option `useWebCrypto` of `createSlhDsaShake*Signer` and
-`createSlhDsaShake*Verifier` controls it:
+if it has one, with the same results. The option `useWebCrypto` controls it:
 
 | `useWebCrypto`     | Delegates                                               |
 | ------------------ | ------------------------------------------------------- |
@@ -158,23 +118,15 @@ same results. The option `useWebCrypto` of `createSlhDsaShake*Signer` and
 const signer = await createSlhDsaShake128fSigner(sk, { useWebCrypto: false });
 ```
 
-Deno has the native SLH-DSA, as of 2.9. Node.js has none in the Web Cryptography
-API so far, so `"auto"` does not try it there. The TypeScript implementation is
-also used for what the native one cannot do: signing with a `seed` or with
-`deterministic: true`, and a context string on a runtime which does not support
-one.
-
-The native one is not necessarily faster: on Deno 2.9 it takes about as long as
-the TypeScript implementation, but signing does not block the thread. Creating a
-signer takes longer with it, as the runtime checks the private key when it
-imports it.
+Deno has the native SLH-DSA as of 2.9; Node.js has none so far. The TypeScript
+implementation is also used for signing with a `seed` or `deterministic: true`,
+and for a context string where the runtime does not support one. The native one
+is not faster on Deno 2.9, but signing does not block the thread.
 
 ## Parameter sets
 
-The parameter sets differ in the security category, and in what they are
-optimized for: the ones with `s` have small signatures, and the ones with `f`
-are fast at key generation and signing. All the sizes are in octets, and n is
-the size of a hash value.
+`s` parameter sets have small signatures, and `f` ones are fast at key
+generation and signing. Sizes are in octets.
 
 | Parameter set      | Security category | n  | Public key | Private key | Signature |
 | ------------------ | ----------------- | -- | ---------- | ----------- | --------- |
@@ -185,14 +137,9 @@ the size of a hash value.
 | SLH-DSA-SHAKE-256s | 5                 | 32 | 64         | 128         | 29792     |
 | SLH-DSA-SHAKE-256f | 5                 | 32 | 64         | 128         | 49856     |
 
-SLH-DSA is slow by design, as a signature is made of millions of hash
-computations with the `s` parameter sets. The operations return a promise, but
-the TypeScript implementation computes them on the calling thread, so signing
-with it blocks the thread for seconds: run it in a worker where that matters.
-Verification is fast with all the parameter sets. The times below are rough ones
-of the TypeScript implementation on a laptop, to show the orders of magnitude;
-`deno task bench` measures them, next to the ones of the Web Cryptography API
-and of [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum).
+The TypeScript implementation computes on the calling thread, so signing blocks
+it for up to seconds: run it in a worker where that matters. Rough times on a
+laptop (`deno task bench`):
 
 | Parameter set      | Key generation | Signing | Verification |
 | ------------------ | -------------- | ------- | ------------ |
