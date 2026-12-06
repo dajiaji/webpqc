@@ -9,7 +9,7 @@
  * and LLRT.
  */
 
-export const PROBE_VERSION = 10;
+export const PROBE_VERSION = 11;
 
 const ML_KEM = ["ML-KEM-512", "ML-KEM-768", "ML-KEM-1024"];
 const ML_DSA = ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"];
@@ -46,21 +46,49 @@ export const UNSPECIFIED: readonly { name: string; features: string[] }[] = [
   { name: "HQC", features: ["HQC-1", "HQC-3", "HQC-5"] },
 ];
 
-/** The outcome of a check: passed, failed, or failed with an error message. */
-export type Check = boolean | string;
+/**
+ * The outcome of a check: passed, failed, failed with an error message, or
+ * not run (`null`), as it needs what a check which failed gives.
+ */
+export type Check = boolean | string | null;
 
 /**
- * "yes" if all the checks passed, "no" if the first one (the availability)
- * did not, and "partial" otherwise.
+ * "yes" if all the checks passed, "no" if none did, and "partial" otherwise.
  */
 export type Status = "yes" | "partial" | "no";
 
 /** A feature of the Web Cryptography API on a runtime. */
 export interface Feature {
   native: Status;
+  /**
+   * The checks, which are the same ones in the same order on every runtime:
+   * one for each method which the feature is called with.
+   */
   checks: Record<string, Check>;
   /** What `SubtleCrypto.supports()` says, if it can be asked. */
   supports?: boolean;
+}
+
+/** How a package of webpqc did an operation on a runtime. */
+export interface WebpqcOperation {
+  /**
+   * The method of `crypto.subtle` which the package can delegate it to. An
+   * operation without one is always done by the package: the key generation,
+   * and the ones of an algorithm which is not in the Web Cryptography API.
+   */
+  method?: string;
+  /**
+   * "native" if the method did it, "typescript" if the package did,
+   * "unknown" if it is not known which of them did, as the method cannot be
+   * watched, "failed", and "not-run" after an operation which failed.
+   */
+  by: "native" | "typescript" | "unknown" | "failed" | "not-run";
+  /**
+   * The error of an operation which failed. For one which the package did
+   * although it called the method: the error of the method, or that the
+   * package did not take its result.
+   */
+  note?: string;
 }
 
 /** How a package of webpqc behaves for an algorithm on a runtime. */
@@ -76,15 +104,24 @@ export interface WebpqcResult {
   notRun?: boolean;
   /**
    * Whether it delegated to the Web Cryptography API with its default
-   * options: `true` if all the operations were done by it, `"partial"` if
-   * only some of them were, `false` if none was, and `null` if it is unknown.
+   * options: `true` if all the operations which it can delegate were done by
+   * it, `"partial"` if only some of them were, `false` if none was, and
+   * `null` if it is unknown.
    */
   native: boolean | "partial" | null;
   /**
-   * Whether each method of the Web Cryptography API gave a result which the
-   * package took.
+   * The operations, which are the same ones in the same order on every
+   * runtime: the key generation, the encapsulation and the decapsulation of
+   * a KEM, and the key generation, the signing and the verification, without
+   * and with a context, of a signature algorithm.
+   */
+  operations?: Record<string, WebpqcOperation>;
+  /**
+   * Of a probe before the operations: whether each method of the Web
+   * Cryptography API gave a result which the package took.
    */
   delegated?: Record<string, boolean>;
+  /** The error of the first operation which failed. */
   error?: string;
 }
 
@@ -128,8 +165,9 @@ type Subtle = any;
 
 type Step = [name: string, fn: () => unknown, required?: boolean];
 
-const KEM_USAGES = ["encapsulateBits", "decapsulateBits"];
+const KEM_USAGES: [string, string] = ["encapsulateBits", "decapsulateBits"];
 const MSG = new TextEncoder().encode("hello world");
+const CONTEXT = new TextEncoder().encode("context");
 const TIMEOUT_MS = 60000;
 /**
  * For webpqc with a parameter set of SLH-DSA for small signatures: signing
@@ -154,13 +192,37 @@ function message(e: unknown): string {
     .slice(0, 200);
 }
 
+/** Thrown by a step which is not run: see need(). */
+const NOT_RUN = Symbol("not run");
+
 /**
- * Runs the steps in order. A step which returns `false` or throws fails, and
- * the steps after it are not run, if `required` is set for it.
+ * What a step needs of one before it. The step is not run if that one failed
+ * and so gave nothing.
+ */
+function need<T>(value: T | undefined): T {
+  if (value === undefined) throw NOT_RUN;
+  return value;
+}
+
+/** Fails a step with the reason, which the page shows. */
+function expect(condition: boolean, reason: string): void {
+  if (!condition) throw new Error(reason);
+}
+
+/**
+ * Runs the steps in order. A step which returns `false` or throws fails. All
+ * the steps are in the result, so that it has the same ones on every runtime:
+ * one which lacks what it needs is not run (see need()), and neither are the
+ * steps after one which failed, if `required` is set for it.
  */
 async function run(steps: Step[]): Promise<Record<string, Check>> {
   const checks: Record<string, Check> = {};
+  let stopped = false;
   for (const [name, fn, required] of steps) {
+    if (stopped) {
+      checks[name] = null;
+      continue;
+    }
     try {
       // A step may throw before it returns a promise.
       const outcome = await withTimeout(
@@ -169,16 +231,16 @@ async function run(steps: Step[]): Promise<Record<string, Check>> {
       );
       checks[name] = outcome !== false;
     } catch (e: unknown) {
-      checks[name] = message(e);
+      checks[name] = e === NOT_RUN ? null : message(e);
     }
-    if (required && checks[name] !== true) break;
+    if (required && checks[name] !== true) stopped = true;
   }
   return checks;
 }
 
 function summarize(checks: Record<string, Check>): Status {
   const values = Object.values(checks);
-  if (values.length === 0 || values[0] !== true) return "no";
+  if (!values.some((v) => v === true)) return "no";
   return values.every((v) => v === true) ? "yes" : "partial";
 }
 
@@ -197,135 +259,516 @@ function supportsSays(
   }
 }
 
-function probeMlKem(
+/** [publicKey, privateKey], in the raw formats of the API. */
+type RawKeyPair = [Uint8Array, Uint8Array];
+
+/** The key pair which a key belongs to: the generated one, or one of webpqc. */
+type Pair = "generated" | "webpqc";
+
+/** A key which the runtime gave: a generated one, or an imported one. */
+interface Held {
+  key: CryptoKey;
+  pair: Pair;
+  /** Tells an imported key in the reason of a failure. */
+  label: string;
+}
+
+const IMPORTED = "With the imported key: ";
+
+/**
+ * Added to the reason of a failure with what a key gave, a ciphertext or a
+ * signature, to tell the key if it is not a generated one.
+ */
+const OF_IMPORTED = " It is one of the imported key.";
+const OF_WEBPQC = " It is one of webpqc.";
+const noteOf = (label: string) => label === "" ? "" : OF_IMPORTED;
+
+/**
+ * The public key of a private key in its raw format, for an algorithm where
+ * it can be told.
+ */
+type PublicOf = (sk: Uint8Array) => Promise<Uint8Array>;
+
+/**
+ * The keys which an algorithm is checked with: the generated key pair, what
+ * was exported of it, and the imported keys. The index of a key is 0 for a
+ * public one, and 1 for a private one.
+ */
+interface Keys {
+  generated?: CryptoKeyPair;
+  /** The generated key pair in the raw formats, as the runtime exported it. */
+  exported: [Uint8Array?, Uint8Array?];
+  imported: [Held?, Held?];
+  /**
+   * The key to import, and its key pair: the exported one, so that an
+   * exported key is seen to be one which the runtime takes back. If it was
+   * not exported, the one of webpqc, so that a runtime which generates or
+   * exports no key is still seen to import one. Not run without either.
+   */
+  toImport(i: 0 | 1): Promise<[Uint8Array, Pair]>;
+  /** The keys which the runtime gave: the generated one and the imported one. */
+  held(i: 0 | 1): Held[];
+  /** A key of a key pair in its raw format, if it is known. */
+  raw(pair: Pair, i: 0 | 1): Promise<Uint8Array | undefined>;
+}
+
+function keysOf(keyPair: (() => Promise<RawKeyPair>) | undefined): Keys {
+  let own: Promise<RawKeyPair> | undefined;
+  const keys: Keys = {
+    exported: [],
+    imported: [],
+    toImport: async (i) => {
+      const raw = keys.exported[i];
+      if (raw !== undefined) return [raw, "generated"];
+      return [(await (own ??= need(keyPair)()))[i], "webpqc"];
+    },
+    held: (i) => {
+      const held: Held[] = [];
+      const pair = keys.generated;
+      if (pair !== undefined) {
+        const key = i === 0 ? pair.publicKey : pair.privateKey;
+        held.push({ key, pair: "generated", label: "" });
+      }
+      const imported = keys.imported[i];
+      if (imported !== undefined) held.push(imported);
+      return held;
+    },
+    raw: async (pair, i) =>
+      pair === "generated" ? keys.exported[i] : (await own)?.[i],
+  };
+  return keys;
+}
+
+/** What a check needs at least one of: it is not run without any. */
+function atLeastOne<T>(list: T[]): T[] {
+  return need(list.length > 0 ? list : undefined);
+}
+
+/**
+ * Does `fn` with each of the keys, also after it failed with one of them, so
+ * that the checks which follow have what the other keys gave. It then fails
+ * as it first did, telling the key if it is an imported one.
+ */
+async function each(
+  keys: Held[],
+  fn: (held: Held) => Promise<void>,
+): Promise<void> {
+  let failed = false;
+  let failure: unknown;
+  for (const held of keys) {
+    try {
+      await fn(held);
+    } catch (e: unknown) {
+      if (failed) continue;
+      failed = true;
+      const error = e as { name?: string; message?: string } | undefined;
+      // The reason alone of a failed expect(), and the name of another error.
+      const reason = error?.name === "Error" && error.message !== undefined
+        ? error.message
+        : message(e);
+      failure = held.label === "" ? e : new Error(held.label + reason);
+    }
+  }
+  if (failed) throw failure;
+}
+
+/**
+ * The checks of the keys of an algorithm, which are the same ones for every
+ * algorithm, but for the raw format of the private key: one for each method
+ * which a key is generated, exported and imported with, and for each raw
+ * format.
+ *
+ * A check does not depend on the ones before it where it need not, so that a
+ * runtime which has only a part of the algorithm is seen to have it: see
+ * `Keys.toImport`. That a key which was exported or imported is the right one,
+ * and one which works, is seen by the checks of the operations, which are done
+ * with the imported keys as well as with the generated ones. An exported
+ * private key is also checked here, against the exported public key, where
+ * `publicOf` tells the public key of a private one.
+ *
+ * `usages` are the ones of a public key and of a private key.
+ */
+function keySteps(
   subtle: Subtle,
   name: string,
-  lib: Lib | undefined,
-): Promise<Record<string, Check>> {
-  const n = name.slice("ML-KEM-".length);
-  let keys: CryptoKeyPair;
-  const steps: Step[] = [
+  usages: [string, string],
+  privateFormat: "raw-seed" | "raw-private",
+  privateSize: number,
+  keys: Keys,
+  publicOf: PublicOf | undefined,
+): Step[] {
+  const formats = ["raw-public", privateFormat];
+  const exportKey = async (i: 0 | 1) => {
+    const { publicKey, privateKey } = need(keys.generated);
+    return new Uint8Array(
+      await subtle.exportKey(formats[i], i === 0 ? publicKey : privateKey),
+    );
+  };
+  const importKey = async (i: 0 | 1) => {
+    const [raw, pair] = await keys.toImport(i);
+    const key = await subtle.importKey(
+      formats[i],
+      raw,
+      { name },
+      false,
+      [usages[i]],
+    );
+    keys.imported[i] = { key, pair, label: IMPORTED };
+  };
+  return [
     ["generateKey", async () => {
-      keys = await subtle.generateKey({ name }, true, KEM_USAGES);
-    }, true],
-    ["encapsulateBits / decapsulateBits", async () => {
-      const { sharedKey, ciphertext } = await subtle.encapsulateBits(
-        { name },
-        keys.publicKey,
+      const pair = await subtle.generateKey({ name }, true, [...usages]);
+      expect(
+        pair?.publicKey !== undefined && pair?.privateKey !== undefined,
+        "It gave no key pair.",
       );
-      return equal(
-        sharedKey,
-        await subtle.decapsulateBits({ name }, keys.privateKey, ciphertext),
-      );
+      keys.generated = pair;
     }],
-    ["raw-seed", async () => {
-      const seed = await subtle.exportKey("raw-seed", keys.privateKey);
-      const seedKey = await subtle.importKey(
-        "raw-seed",
-        seed,
-        { name },
-        false,
-        ["decapsulateBits"],
-      );
-      // The imported key decapsulates what the generated one does.
-      const { sharedKey, ciphertext } = await subtle.encapsulateBits(
-        { name },
-        keys.publicKey,
-      );
-      return new Uint8Array(seed).length === 64 && equal(
-        sharedKey,
-        await subtle.decapsulateBits({ name }, seedKey, ciphertext),
-      );
+    ["exportKey (raw-public)", async () => {
+      const pk = await exportKey(0);
+      expect(pk.length > 0, "The public key is empty.");
+      keys.exported[0] = pk;
     }],
-    ["raw-public", async () => {
-      const pk = await subtle.exportKey("raw-public", keys.publicKey);
-      const publicKey = await subtle.importKey(
-        "raw-public",
-        pk,
-        { name },
-        false,
-        ["encapsulateBits"],
+    [`exportKey (${privateFormat})`, async () => {
+      const sk = await exportKey(1);
+      expect(
+        sk.length === privateSize,
+        `The private key is not ${privateSize} octets.`,
       );
-      const { sharedKey, ciphertext } = await subtle.encapsulateBits(
-        { name },
-        publicKey,
+      const pk = keys.exported[0];
+      expect(
+        pk === undefined || publicOf === undefined ||
+          equal(pk, await publicOf(sk)),
+        "The exported keys are not a key pair.",
       );
-      return equal(
-        sharedKey,
-        await subtle.decapsulateBits({ name }, keys.privateKey, ciphertext),
-      );
+      keys.exported[1] = sk;
+    }],
+    ["importKey (raw-public)", () => importKey(0)],
+    [`importKey (${privateFormat})`, () => importKey(1)],
+  ];
+}
+
+/**
+ * The TypeScript implementation of webpqc of a KEM, which a runtime is
+ * checked against.
+ */
+interface KemOfWebpqc {
+  keyPair(): Promise<RawKeyPair>;
+  /** [ciphertext, sharedSecret] */
+  encap(pk: Uint8Array): Promise<[Uint8Array, Uint8Array]>;
+  decap(sk: Uint8Array, ct: Uint8Array): Promise<Uint8Array>;
+}
+
+/** What was encapsulated to a public key, with the key pair of the key. */
+interface Encapsulated {
+  pair: Pair;
+  ct: Uint8Array;
+  ss: Uint8Array;
+  /** Whose it is, if not of a generated key: for the reason of a failure. */
+  note: string;
+}
+
+/**
+ * The checks of a KEM, which are the same ones for every KEM: the ones of
+ * its keys (see keySteps()), and one for each method which it is called
+ * with.
+ *
+ * The operations are done with every key which the runtime gave, the
+ * generated ones and the imported ones, so that a key which does not work
+ * fails them. What is encapsulated to a public key is decapsulated with each
+ * private key of its key pair: an exported key which was imported is so seen
+ * to be the one of the generated key pair.
+ */
+function probeKem(
+  subtle: Subtle,
+  name: string,
+  seedSize: number,
+  webpqc: KemOfWebpqc | undefined,
+  publicOf: PublicOf | undefined,
+): Promise<Record<string, Check>> {
+  const keys = keysOf(webpqc && (() => webpqc.keyPair()));
+  // What the runtime encapsulated.
+  const encapsulated: Encapsulated[] = [];
+  // What the runtime gave for a modified ciphertext, for each key pair.
+  const modified = new Map<Pair, { ct: Uint8Array; ss: Uint8Array }>();
+  const steps: Step[] = [
+    ...keySteps(subtle, name, KEM_USAGES, "raw-seed", seedSize, keys, publicOf),
+    [
+      "encapsulateBits",
+      () =>
+        each(atLeastOne(keys.held(0)), async ({ key, pair, label }) => {
+          const result = await subtle.encapsulateBits({ name }, key);
+          const ss = new Uint8Array(result.sharedKey);
+          expect(ss.length === 32, "The shared secret is not 32 octets.");
+          const ct = new Uint8Array(result.ciphertext);
+          encapsulated.push({ pair, ct, ss, note: noteOf(label) });
+        }),
+    ],
+    ["decapsulateBits", async () => {
+      let checked = false;
+      // What the private keys of a key pair decapsulate: what the runtime
+      // encapsulated to its public keys or, if it did not, what webpqc does,
+      // if it has the public key. It is the same for each of them, as what
+      // they give for a modified ciphertext is compared.
+      const made = new Map<Pair, Promise<Encapsulated[]>>();
+      const encapsulatedTo = (pair: Pair): Promise<Encapsulated[]> => {
+        let from = made.get(pair);
+        if (from === undefined) {
+          from = (async () => {
+            const ofRuntime = encapsulated.filter((e) => e.pair === pair);
+            if (ofRuntime.length > 0) return ofRuntime;
+            const pk = await keys.raw(pair, 0);
+            if (webpqc === undefined || pk === undefined) return [];
+            const [ct, ss] = await webpqc.encap(pk);
+            return [{ pair, ct, ss, note: OF_WEBPQC }];
+          })();
+          made.set(pair, from);
+        }
+        return from;
+      };
+      await each(atLeastOne(keys.held(1)), async ({ key, pair }) => {
+        const from = await encapsulatedTo(pair);
+        if (from.length === 0) return;
+        checked = true;
+        for (const { ct, ss, note } of from) {
+          expect(
+            equal(ss, await subtle.decapsulateBits({ name }, key, ct)),
+            "The shared secrets mismatch." + note,
+          );
+        }
+        // A ciphertext of the right length which is not one of the public
+        // key is not rejected: ML-KEM gives a shared secret for it as well,
+        // another one, which it derives from the ciphertext and from the half
+        // of the seed which nothing else tells (implicit rejection). So the
+        // private keys of a key pair give the same one for it, and a seed
+        // which was exported with another half is seen here. The first octet
+        // of a ciphertext is one of ML-KEM in the hybrid KEMs as well.
+        const ct = from[0].ct.slice();
+        ct[0] ^= 1;
+        let ss: Uint8Array;
+        try {
+          ss = new Uint8Array(await subtle.decapsulateBits({ name }, key, ct));
+        } catch (e: unknown) {
+          throw new Error("A modified ciphertext was rejected: " + message(e));
+        }
+        expect(
+          ss.length === 32,
+          "The shared secret for a modified ciphertext is not 32 octets.",
+        );
+        expect(
+          !equal(ss, from[0].ss),
+          "A modified ciphertext gave the shared secret of the ciphertext.",
+        );
+        const other = modified.get(pair);
+        if (other === undefined) {
+          modified.set(pair, { ct, ss });
+        } else {
+          expect(
+            equal(other.ss, ss),
+            "The private keys of the key pair give different shared secrets " +
+              "for a modified ciphertext.",
+          );
+        }
+      });
+      // Not run if there was nothing to decapsulate.
+      need(checked || undefined);
     }],
   ];
-  if (lib !== undefined) {
-    // The TypeScript implementation of webpqc and the native one, with the
-    // same key pair, give the same shared secrets in both directions.
+  if (webpqc !== undefined) {
+    // The TypeScript implementation of webpqc and the native one give the
+    // same shared secrets in both directions, with each key of the runtime
+    // whose key pair webpqc has: the exported one, or its own.
     steps.push(["interoperates with webpqc", async () => {
-      const seed = crypto.getRandomValues(new Uint8Array(64));
-      const [pk, sk] = await lib[`deriveMlKem${n}KeyPair`](seed);
-      const opts = { useWebCrypto: false };
-      const sender = await lib[`createMlKem${n}Encapsulator`](pk, opts);
-      const recipient = await lib[`createMlKem${n}Decapsulator`](sk, opts);
-      const nativePk = await subtle.importKey(
-        "raw-public",
-        pk,
-        { name },
-        false,
-        ["encapsulateBits"],
-      );
-      const nativeSk = await subtle.importKey(
-        "raw-seed",
-        sk,
-        { name },
-        false,
-        ["decapsulateBits"],
-      );
-      const native = await subtle.encapsulateBits({ name }, nativePk);
-      const [ct, ss] = await sender.encap();
-      return equal(
-        native.sharedKey,
-        await recipient.decap(new Uint8Array(native.ciphertext)),
-      ) && equal(ss, await subtle.decapsulateBits({ name }, nativeSk, ct));
+      let checked = false;
+      for (const { pair, ct, ss, note } of encapsulated) {
+        const sk = await keys.raw(pair, 1);
+        if (sk === undefined) continue;
+        checked = true;
+        expect(
+          equal(ss, await webpqc.decap(sk, ct)),
+          "webpqc decapsulated another shared secret." + note,
+        );
+      }
+      await each(keys.held(1), async ({ key, pair }) => {
+        const pk = await keys.raw(pair, 0);
+        if (pk === undefined) return;
+        checked = true;
+        const [ct, ss] = await webpqc.encap(pk);
+        expect(
+          equal(ss, await subtle.decapsulateBits({ name }, key, ct)),
+          "The runtime decapsulated another shared secret.",
+        );
+      });
+      // So is the shared secret for a modified ciphertext, which tells that
+      // the half of the seed which it is derived from is the one of the
+      // runtime.
+      for (const [pair, { ct, ss }] of modified) {
+        const sk = await keys.raw(pair, 1);
+        if (sk === undefined) continue;
+        checked = true;
+        expect(
+          equal(ss, await webpqc.decap(sk, ct)),
+          "webpqc decapsulated another shared secret for a modified " +
+            "ciphertext.",
+        );
+      }
+      need(checked || undefined);
     }]);
   }
   return run(steps);
 }
 
+function probeMlKem(
+  subtle: Subtle,
+  name: string,
+  lib: Lib | undefined,
+): Promise<Record<string, Check>> {
+  if (lib === undefined) {
+    return probeKem(subtle, name, 64, undefined, undefined);
+  }
+  const n = name.slice("ML-KEM-".length);
+  const opts = { useWebCrypto: false };
+  const derive = (seed: Uint8Array): Promise<RawKeyPair> =>
+    lib[`deriveMlKem${n}KeyPair`](seed);
+  return probeKem(
+    subtle,
+    name,
+    64,
+    {
+      keyPair: () => derive(crypto.getRandomValues(new Uint8Array(64))),
+      encap: async (pk) =>
+        await (await lib[`createMlKem${n}Encapsulator`](pk, opts)).encap(),
+      decap: async (sk, ct) =>
+        await (await lib[`createMlKem${n}Decapsulator`](sk, opts)).decap(ct),
+    },
+    async (seed) => (await derive(seed))[0],
+  );
+}
+
+/**
+ * The TypeScript implementation of webpqc of a signature algorithm, which a
+ * runtime is checked against.
+ */
+interface SignatureOfWebpqc {
+  keyPair(): Promise<RawKeyPair>;
+  /** Not given if signing takes long. */
+  sign?(sk: Uint8Array, context?: Uint8Array): Promise<Uint8Array>;
+  verify(pk: Uint8Array, sig: Uint8Array): Promise<boolean>;
+}
+
+/**
+ * The checks of a signature algorithm, which are the same ones for every
+ * signature algorithm, but for the raw format of the private key: the ones
+ * of its keys (see keySteps()), and one for each method which it is called
+ * with, without and with a context.
+ *
+ * As for a KEM (see probeKem()), the operations are done with every key
+ * which the runtime gave: what is signed with a private key is verified with
+ * each public key of its key pair.
+ */
 function probeSignature(
   subtle: Subtle,
   name: string,
-  formats: [format: string, key: "privateKey" | "publicKey", usage: string][],
-  interop: ((keys: CryptoKeyPair) => Promise<boolean>) | undefined,
+  privateFormat: "raw-seed" | "raw-private",
+  privateSize: number,
+  webpqc: SignatureOfWebpqc | undefined,
+  publicOf: PublicOf | undefined,
 ): Promise<Record<string, Check>> {
-  let keys: CryptoKeyPair;
-  const context = new TextEncoder().encode("context");
+  const keys = keysOf(webpqc && (() => webpqc.keyPair()));
+  const context = CONTEXT;
+  const algorithms = [{ name }, { name, context }];
+  // What the runtime signed, without and with the context, with the key pair
+  // of the private key.
+  const signed: { pair: Pair; sig: Uint8Array; note: string }[][] = [[], []];
+  const sign = (i: 0 | 1) => () =>
+    each(atLeastOne(keys.held(1)), async ({ key, pair, label }) => {
+      const sig = new Uint8Array(await subtle.sign(algorithms[i], key, MSG));
+      expect(sig.length > 0, "The signature is empty.");
+      signed[i].push({ pair, sig, note: noteOf(label) });
+    });
+  const verify = (i: 0 | 1) => async () => {
+    let checked = false;
+    await each(atLeastOne(keys.held(0)), async ({ key, pair }) => {
+      let from = signed[i].filter((s) => s.pair === pair);
+      if (from.length === 0) {
+        // The runtime did not sign with the private key of the public one:
+        // webpqc does, if it has it.
+        const sk = await keys.raw(pair, 1);
+        if (webpqc?.sign === undefined || sk === undefined) return;
+        const sig = await webpqc.sign(sk, i === 0 ? undefined : context);
+        from = [{ pair, sig, note: OF_WEBPQC }];
+      }
+      checked = true;
+      for (const { sig, note } of from) {
+        expect(
+          await subtle.verify(algorithms[i], key, sig, MSG) === true,
+          "A valid signature was rejected." + note,
+        );
+      }
+      const sig = from[0].sig;
+      if (i === 0) {
+        const other = new Uint8Array(MSG.length);
+        expect(
+          await subtle.verify(algorithms[i], key, sig, other) === false,
+          "The signature of another message was accepted.",
+        );
+      } else {
+        // The runtime did not ignore the context.
+        expect(
+          await subtle.verify({ name }, key, sig, MSG) === false,
+          "The signature was accepted without its context.",
+        );
+      }
+    });
+    // Not run if there was nothing to verify.
+    need(checked || undefined);
+  };
   const steps: Step[] = [
-    ["generateKey", async () => {
-      keys = await subtle.generateKey({ name }, true, ["sign", "verify"]);
-    }, true],
-    ["sign / verify", async () => {
-      const sig = await subtle.sign({ name }, keys.privateKey, MSG);
-      return await subtle.verify({ name }, keys.publicKey, sig, MSG) &&
-        !(await subtle.verify(
-          { name },
-          keys.publicKey,
-          sig,
-          new Uint8Array(MSG.length),
-        ));
-    }],
-    ["context", async () => {
-      const sig = await subtle.sign({ name, context }, keys.privateKey, MSG);
-      return await subtle.verify({ name, context }, keys.publicKey, sig, MSG) &&
-        !(await subtle.verify({ name }, keys.publicKey, sig, MSG));
-    }],
+    ...keySteps(
+      subtle,
+      name,
+      ["verify", "sign"],
+      privateFormat,
+      privateSize,
+      keys,
+      publicOf,
+    ),
+    ["sign", sign(0)],
+    ["verify", verify(0)],
+    ["sign (context)", sign(1)],
+    ["verify (context)", verify(1)],
   ];
-  for (const [format, key, usage] of formats) {
-    steps.push([format, async () => {
-      const raw = await subtle.exportKey(format, keys[key]);
-      await subtle.importKey(format, raw, { name }, false, [usage]);
+  if (webpqc !== undefined) {
+    // The TypeScript implementation of webpqc and the native one accept the
+    // signatures of each other, with each key of the runtime whose key pair
+    // webpqc has: the exported one, or its own.
+    steps.push(["interoperates with webpqc", async () => {
+      let checked = false;
+      for (const { pair, sig, note } of signed[0]) {
+        const pk = await keys.raw(pair, 0);
+        if (pk === undefined) continue;
+        checked = true;
+        expect(
+          await webpqc.verify(pk, sig),
+          "webpqc rejected the signature of the runtime." + note,
+        );
+      }
+      // The other direction, where signing by webpqc does not take long.
+      const signByWebpqc = webpqc.sign;
+      if (signByWebpqc !== undefined) {
+        await each(keys.held(0), async ({ key, pair }) => {
+          const sk = await keys.raw(pair, 1);
+          if (sk === undefined) return;
+          checked = true;
+          expect(
+            await subtle.verify({ name }, key, await signByWebpqc(sk), MSG) ===
+              true,
+            "The runtime rejected the signature of webpqc.",
+          );
+        });
+      }
+      need(checked || undefined);
     }]);
-  }
-  if (interop !== undefined) {
-    steps.push(["interoperates with webpqc", () => interop(keys)]);
   }
   return run(steps);
 }
@@ -335,34 +778,30 @@ function probeMlDsa(
   name: string,
   lib: Lib | undefined,
 ): Promise<Record<string, Check>> {
+  if (lib === undefined) {
+    return probeSignature(subtle, name, "raw-seed", 32, undefined, undefined);
+  }
   const n = name.slice("ML-DSA-".length);
-  // The TypeScript implementation of webpqc and the native one, with the same
-  // key pair, accept the signatures of each other.
-  const interop = lib === undefined ? undefined : async () => {
-    const seed = crypto.getRandomValues(new Uint8Array(32));
-    const [pk, sk] = await lib[`deriveMlDsa${n}KeyPair`](seed);
-    const opts = { useWebCrypto: false };
-    const signer = await lib[`createMlDsa${n}Signer`](sk, opts);
-    const verifier = await lib[`createMlDsa${n}Verifier`](pk, opts);
-    const nativePk = await subtle.importKey("raw-public", pk, { name }, false, [
-      "verify",
-    ]);
-    const nativeSk = await subtle.importKey("raw-seed", sk, { name }, false, [
-      "sign",
-    ]);
-    const sig = new Uint8Array(await subtle.sign({ name }, nativeSk, MSG));
-    return await verifier.verify(sig, MSG) as boolean &&
-      await subtle.verify(
-        { name },
-        nativePk,
-        await signer.sign(MSG),
-        MSG,
-      ) as boolean;
-  };
-  return probeSignature(subtle, name, [
-    ["raw-seed", "privateKey", "sign"],
-    ["raw-public", "publicKey", "verify"],
-  ], interop);
+  const opts = { useWebCrypto: false };
+  const derive = (seed: Uint8Array): Promise<RawKeyPair> =>
+    lib[`deriveMlDsa${n}KeyPair`](seed);
+  return probeSignature(
+    subtle,
+    name,
+    "raw-seed",
+    32,
+    {
+      keyPair: () => derive(crypto.getRandomValues(new Uint8Array(32))),
+      sign: async (sk, context) =>
+        await (await lib[`createMlDsa${n}Signer`](sk, opts)).sign(
+          MSG,
+          context === undefined ? undefined : { context },
+        ),
+      verify: async (pk, sig) =>
+        await (await lib[`createMlDsa${n}Verifier`](pk, opts)).verify(sig, MSG),
+    },
+    async (seed) => (await derive(seed))[0],
+  );
 }
 
 function probeSlhDsa(
@@ -373,43 +812,23 @@ function probeSlhDsa(
   // webpqc has the SHAKE parameter sets. Only the verification is done by its
   // TypeScript implementation, as its signing takes seconds.
   const [, hash, set] = /^SLH-DSA-(SHA2|SHAKE)-(.+)$/.exec(name)!;
-  const interop = lib === undefined || hash !== "SHAKE"
-    ? undefined
-    : async (keys: CryptoKeyPair) => {
-      const pk = await subtle.exportKey("raw-public", keys.publicKey);
-      const sig = await subtle.sign({ name }, keys.privateKey, MSG);
-      // By the TypeScript implementation, not by the native one again.
-      const verifier = await lib[`createSlhDsaShake${set}Verifier`](
-        new Uint8Array(pk),
-        { useWebCrypto: false },
-      );
-      return await verifier.verify(new Uint8Array(sig), MSG) as boolean;
-    };
-  return probeSignature(subtle, name, [
-    ["raw-public", "publicKey", "verify"],
-  ], interop);
-}
-
-function probeHybridKem(
-  subtle: Subtle,
-  name: string,
-): Promise<Record<string, Check>> {
-  let keys: CryptoKeyPair;
-  return run([
-    ["generateKey", async () => {
-      keys = await subtle.generateKey({ name }, true, KEM_USAGES);
-    }, true],
-    ["encapsulateBits / decapsulateBits", async () => {
-      const { sharedKey, ciphertext } = await subtle.encapsulateBits(
-        { name },
-        keys.publicKey,
-      );
-      return equal(
-        sharedKey,
-        await subtle.decapsulateBits({ name }, keys.privateKey, ciphertext),
-      );
-    }],
-  ]);
+  // 4n octets
+  const privateSize = parseInt(set, 10) / 2;
+  return probeSignature(
+    subtle,
+    name,
+    "raw-private",
+    privateSize,
+    lib === undefined || hash !== "SHAKE" ? undefined : {
+      keyPair: () => slhDsaKeyPair(lib, set),
+      verify: async (pk, sig) =>
+        await (await lib[`createSlhDsaShake${set}Verifier`](pk, {
+          useWebCrypto: false,
+        })).verify(sig, MSG),
+    },
+    // The private key ends with the public key: PK.seed || PK.root.
+    (sk) => Promise.resolve(sk.slice(sk.length / 2)),
+  );
 }
 
 /**
@@ -564,7 +983,7 @@ function takenOfMlKem(name: string): Record<string, Taken> {
  * Under the conditions on which `@webpqc/mldsa` and `@webpqc/slhdsa` take a
  * result: a verification which says `true`, as they do one which says `false`
  * again, and a signature. `@webpqc/slhdsa` does not take every signature,
- * which is seen by comparing the one which it gave (see watchCalls).
+ * which is seen by comparing the one which it gave (see watchCall).
  */
 const TAKEN_OF_SIGNATURE: Record<string, Taken> = {
   sign: (value) => new Uint8Array(value).slice(),
@@ -572,87 +991,100 @@ const TAKEN_OF_SIGNATURE: Record<string, Taken> = {
 };
 
 /**
- * Watches the methods of `subtle` while `fn` runs, to see whether webpqc
- * delegates to them. Returns which of them gave a result which webpqc took.
- * That a method was called, or even that it gave a result, does not tell
- * that: webpqc falls back to its TypeScript implementation if the call
- * fails, and if it does not take the result. So a result counts only:
+ * The note of an operation which webpqc did, although the method which it
+ * can delegate it to gave a result: webpqc did not take it.
+ */
+export const NOT_TAKEN = "its result was not taken";
+
+/**
+ * Watches a method of `subtle` while `fn`, an operation of webpqc, runs, to
+ * see whether webpqc delegates the operation to it. Returns whether it gave a
+ * result which webpqc took. That the method was called, or even that it gave
+ * a result, does not tell that: webpqc falls back to its TypeScript
+ * implementation if the call fails, and if it does not take the result. So a
+ * result counts only:
  *
  * - if it is one which webpqc takes (`taken`), and
- * - for what `fn` returns for a method, which is what webpqc gave for the
- *   operation and is not deterministic (a ciphertext and a signature), if it
- *   is the result of the method. The TypeScript implementation does not give
- *   the same one.
+ * - if it is what `fn` returns, which is what webpqc gave for the operation,
+ *   where that is not deterministic (a ciphertext and a signature). The
+ *   TypeScript implementation does not give the same one.
  *
- * Only the calls for the algorithm `name` count.
+ * If the method was called, but did not do the operation, `note` tells why:
+ * its error, or that its result was not taken. Only the calls for the
+ * algorithm `name` count.
  *
- * Returns undefined if the methods cannot be watched.
+ * Returns undefined if the method cannot be watched.
  */
-async function watchCalls(
+async function watchCall(
   subtle: Subtle,
   name: string,
-  taken: Record<string, Taken>,
-  fn: () => Promise<Record<string, Uint8Array>>,
-  timeout = TIMEOUT_MS,
-): Promise<Record<string, boolean> | undefined> {
-  const results: Record<string, Uint8Array[]> = {};
-  const originals: [method: string, original: unknown, own: boolean][] = [];
-  const restore = () => {
-    for (const [m, original, own] of originals) {
-      if (own) subtle[m] = original;
-      else delete subtle[m];
-    }
-  };
-  let watched = true;
-  try {
-    for (const m of Object.keys(taken)) {
-      results[m] = [];
-      const original = subtle[m];
-      if (typeof original !== "function") continue;
-      const own = Object.prototype.hasOwnProperty.call(subtle, m);
-      subtle[m] = function (this: unknown, ...args: unknown[]) {
-        const result = original.apply(this, args);
+  method: string,
+  taken: Taken,
+  fn: () => Promise<Uint8Array | void>,
+  timeout: number,
+): Promise<{ native: boolean; note?: string } | undefined> {
+  const results: Uint8Array[] = [];
+  let note: string | undefined;
+  const original = subtle[method];
+  // A runtime without the method: webpqc cannot call it.
+  let watched = typeof original !== "function";
+  let restore = () => {};
+  if (!watched) {
+    try {
+      const own = Object.prototype.hasOwnProperty.call(subtle, method);
+      subtle[method] = function (this: unknown, ...args: unknown[]) {
+        let result: unknown;
+        try {
+          result = original.apply(this, args);
+        } catch (e: unknown) {
+          if (algorithmNameOf(args[0]) === name) note = message(e);
+          throw e;
+        }
         // Only the calls for the algorithm: one which was not waited for
         // any more, as it took too long, may still call for another one.
         if (algorithmNameOf(args[0]) !== name) return result;
         // Before the handlers of webpqc, so that it is known when `fn` ends.
         Promise.resolve(result).then((value) => {
           try {
-            const bytes = taken[m](value);
-            if (bytes !== undefined) results[m].push(bytes);
+            const bytes = taken(value);
+            if (bytes !== undefined) results.push(bytes);
+            else note = NOT_TAKEN;
           } catch {
             // Not a result which webpqc takes.
+            note = NOT_TAKEN;
           }
-        }, () => {});
+        }, (e: unknown) => {
+          note = message(e);
+        });
         return result;
       };
-      if (subtle[m] === original) {
-        watched = false;
-        break;
+      if (subtle[method] !== original) {
+        watched = true;
+        restore = () => {
+          if (own) subtle[method] = original;
+          else delete subtle[method];
+        };
       }
-      originals.push([m, original, own]);
+    } catch {
+      // It cannot be replaced.
     }
-  } catch {
-    watched = false;
   }
-  if (!watched) restore();
-  let outputs: Record<string, Uint8Array>;
+  let output: Uint8Array | void;
   try {
     // So that a call of the runtime which does not settle fails this one,
     // and not the probe.
-    outputs = await withTimeout(fn(), timeout);
+    output = await withTimeout(fn(), timeout);
   } finally {
     restore();
   }
   if (!watched) return undefined;
-  return Object.fromEntries(
-    Object.entries(results).map(([m, list]) => [
-      m,
-      outputs[m] === undefined
-        ? list.length > 0
-        : list.some((bytes) => equal(bytes, outputs[m])),
-    ]),
-  );
+  const native = output === undefined
+    ? results.length > 0
+    : results.some((bytes) => equal(bytes, output as Uint8Array));
+  if (native) return { native };
+  // It gave results, but not the one which webpqc gave.
+  if (note === undefined && results.length > 0) note = NOT_TAKEN;
+  return note === undefined ? { native } : { native, note };
 }
 
 /**
@@ -706,71 +1138,215 @@ export interface ProbeOptions {
   slow?: boolean;
 }
 
-/** How webpqc behaves with its default options. */
+/**
+ * A key pair of `@webpqc/slhdsa`: [publicKey, privateKey]. The test one of a
+ * parameter set for small signatures, where generating one takes long.
+ */
+function slhDsaKeyPair(
+  lib: Lib,
+  set: string,
+): Promise<[Uint8Array, Uint8Array]> {
+  return set.endsWith("s")
+    ? Promise.resolve(slhDsaTestKeyPair(set))
+    : lib[`generateSlhDsaShake${set}KeyPair`]();
+}
+
+/**
+ * An operation of webpqc: its name, the method of `subtle` which webpqc can
+ * delegate it to and what it takes of its result, if there is one, and what
+ * does it. That returns what webpqc gave, if it is not deterministic (see
+ * watchCall).
+ */
+type Operation = [
+  name: string,
+  method: string | undefined,
+  taken: Taken | undefined,
+  fn: () => Promise<Uint8Array | void>,
+];
+
+/**
+ * The operations of a KEM of webpqc, which are the same ones for every KEM.
+ * `taken` is given for the one which is in the Web Cryptography API.
+ */
+function kemOperations(
+  lib: Lib,
+  prefix: string,
+  taken: Record<string, Taken> | undefined,
+): Operation[] {
+  let pk: Uint8Array;
+  let sk: Uint8Array;
+  let ct: Uint8Array;
+  let ss: Uint8Array;
+  return [
+    ["keygen", undefined, undefined, async () => {
+      [pk, sk] = await lib[`generate${prefix}KeyPair`]();
+    }],
+    [
+      "encap",
+      taken && "encapsulateBits",
+      taken?.encapsulateBits,
+      async () => {
+        const sender = await lib[`create${prefix}Encapsulator`](pk);
+        [ct, ss] = await sender.encap();
+        return ct;
+      },
+    ],
+    [
+      "decap",
+      taken && "decapsulateBits",
+      taken?.decapsulateBits,
+      async () => {
+        const recipient = await lib[`create${prefix}Decapsulator`](sk);
+        if (!equal(ss, await recipient.decap(ct))) {
+          throw new Error("The shared secrets mismatch.");
+        }
+      },
+    ],
+  ];
+}
+
+/**
+ * The operations of a signature algorithm of webpqc, which are the same ones
+ * for every signature algorithm, but that the ones with a context are left
+ * out for one which has none. `native` is set for the one which is in the Web
+ * Cryptography API. A signer and a verifier do them all, as in an
+ * application. Each operation calls webpqc once, so that a call of `subtle`
+ * which is seen is one of that operation.
+ */
+function signatureOperations(
+  lib: Lib,
+  prefix: string,
+  keyPair: () => Promise<[Uint8Array, Uint8Array]>,
+  native: boolean,
+  withContext: boolean,
+): Operation[] {
+  let pk: Uint8Array;
+  let sk: Uint8Array;
+  // deno-lint-ignore no-explicit-any
+  let signer: any;
+  // deno-lint-ignore no-explicit-any
+  let verifier: any;
+  let sig: Uint8Array;
+  const taken = native ? TAKEN_OF_SIGNATURE : undefined;
+  const sign = taken && "sign";
+  const verify = taken && "verify";
+  const operations: Operation[] = [
+    ["keygen", undefined, undefined, async () => {
+      [pk, sk] = await keyPair();
+    }],
+    ["sign", sign, taken?.sign, async () => {
+      signer = await lib[`create${prefix}Signer`](sk);
+      sig = await signer.sign(MSG);
+      return sig;
+    }],
+    ["verify", verify, taken?.verify, async () => {
+      verifier = await lib[`create${prefix}Verifier`](pk);
+      if (!(await verifier.verify(sig, MSG))) {
+        throw new Error("The signature was rejected.");
+      }
+    }],
+  ];
+  if (withContext) {
+    const opts = { context: CONTEXT };
+    operations.push(
+      ["sign-context", sign, taken?.sign, async () => {
+        sig = await signer.sign(MSG, opts);
+        return sig;
+      }],
+      ["verify-context", verify, taken?.verify, async () => {
+        if (!(await verifier.verify(sig, MSG, opts))) {
+          throw new Error("The signature was rejected.");
+        }
+      }],
+    );
+  }
+  return operations;
+}
+
+/**
+ * How webpqc behaves with its default options: which of its operations it
+ * delegates to the Web Cryptography API.
+ */
 async function probeWebpqc(
   subtle: Subtle | undefined,
   libs: Libs,
   slow: boolean,
 ): Promise<Record<string, WebpqcResult>> {
   const result: Record<string, WebpqcResult> = {};
+  // Each operation by itself, so that it is seen which ones are delegated.
   const record = async (
     name: string,
-    taken: Record<string, Taken>,
-    fn: () => Promise<Record<string, Uint8Array>>,
+    list: Operation[],
     timeout = TIMEOUT_MS,
   ) => {
-    try {
-      const used = subtle === undefined
-        ? (await withTimeout(fn(), timeout),
-          Object.fromEntries(Object.keys(taken).map((m) => [m, false])))
-        : await watchCalls(subtle, name, taken, fn, timeout);
-      if (used === undefined) {
-        result[name] = { works: true, native: null };
-        return;
+    const operations: Record<string, WebpqcOperation> = {};
+    let error: string | undefined;
+    for (const [operation, method, taken, fn] of list) {
+      const of = method === undefined ? {} : { method };
+      if (error !== undefined) {
+        operations[operation] = { ...of, by: "not-run" };
+        continue;
       }
-      const values = Object.values(used);
-      result[name] = {
-        works: true,
-        native: values.every((v) => v)
-          ? true
-          : values.some((v) => v)
-          ? "partial"
-          : false,
-        delegated: used,
-      };
-    } catch (e: unknown) {
-      result[name] = { works: false, native: null, error: message(e) };
+      try {
+        if (
+          subtle === undefined || method === undefined || taken === undefined
+        ) {
+          await withTimeout(fn(), timeout);
+          operations[operation] = { ...of, by: "typescript" };
+          continue;
+        }
+        const seen = await watchCall(subtle, name, method, taken, fn, timeout);
+        operations[operation] = seen === undefined
+          ? { method, by: "unknown" }
+          : seen.native
+          ? { method, by: "native" }
+          : seen.note === undefined
+          ? { method, by: "typescript" }
+          : { method, by: "typescript", note: seen.note };
+      } catch (e: unknown) {
+        error = message(e);
+        operations[operation] = { ...of, by: "failed", note: error };
+      }
     }
+    if (error !== undefined) {
+      result[name] = { works: false, native: null, operations, error };
+      return;
+    }
+    // Of the operations which webpqc can delegate.
+    const by = Object.values(operations).filter((o) => o.method !== undefined)
+      .map((o) => o.by);
+    result[name] = {
+      works: true,
+      native: by.includes("unknown")
+        ? null
+        : by.length > 0 && by.every((v) => v === "native")
+        ? true
+        : by.includes("native")
+        ? "partial"
+        : false,
+      operations,
+    };
   };
   const { mlkem, mldsa, slhdsa, fndsa, hqc } = libs;
   if (mlkem !== undefined) {
     for (const name of ML_KEM) {
       const n = name.slice("ML-KEM-".length);
-      await record(name, takenOfMlKem(name), async () => {
-        const [pk, sk] = await mlkem[`generateMlKem${n}KeyPair`]();
-        const sender = await mlkem[`createMlKem${n}Encapsulator`](pk);
-        const recipient = await mlkem[`createMlKem${n}Decapsulator`](sk);
-        const [ct, ss] = await sender.encap();
-        if (!equal(ss, await recipient.decap(ct))) {
-          throw new Error("The shared secrets mismatch.");
-        }
-        return { encapsulateBits: ct };
-      });
+      await record(name, kemOperations(mlkem, `MlKem${n}`, takenOfMlKem(name)));
     }
   }
   if (mldsa !== undefined) {
     for (const name of ML_DSA) {
       const n = name.slice("ML-DSA-".length);
-      await record(name, TAKEN_OF_SIGNATURE, async () => {
-        const [pk, sk] = await mldsa[`generateMlDsa${n}KeyPair`]();
-        const signer = await mldsa[`createMlDsa${n}Signer`](sk);
-        const verifier = await mldsa[`createMlDsa${n}Verifier`](pk);
-        const sig = await signer.sign(MSG);
-        if (!(await verifier.verify(sig, MSG))) {
-          throw new Error("The signature was rejected.");
-        }
-        return { sign: sig };
-      });
+      await record(
+        name,
+        signatureOperations(
+          mldsa,
+          `MlDsa${n}`,
+          () => mldsa[`generateMlDsa${n}KeyPair`](),
+          true,
+          true,
+        ),
+      );
     }
   }
   if (slhdsa !== undefined) {
@@ -780,53 +1356,38 @@ async function probeWebpqc(
         result[name] = { works: null, native: null, notRun: true };
         continue;
       }
-      await record(name, TAKEN_OF_SIGNATURE, async () => {
-        // With the test key pair, where generating one takes long.
-        const [pk, sk] = set.endsWith("s")
-          ? slhDsaTestKeyPair(set)
-          : await slhdsa[`generateSlhDsaShake${set}KeyPair`]();
-        const signer = await slhdsa[`createSlhDsaShake${set}Signer`](sk);
-        const verifier = await slhdsa[`createSlhDsaShake${set}Verifier`](pk);
-        const sig = await signer.sign(MSG);
-        if (!(await verifier.verify(sig, MSG))) {
-          throw new Error("The signature was rejected.");
-        }
-        return { sign: sig };
-      }, set.endsWith("s") ? SLOW_TIMEOUT_MS : TIMEOUT_MS);
+      await record(
+        name,
+        signatureOperations(
+          slhdsa,
+          `SlhDsaShake${set}`,
+          // With the test key pair, where generating one takes long.
+          () => slhDsaKeyPair(slhdsa, set),
+          true,
+          true,
+        ),
+        set.endsWith("s") ? SLOW_TIMEOUT_MS : TIMEOUT_MS,
+      );
     }
   }
   // Not in the Web Cryptography API: webpqc has nothing to delegate to.
-  const own = async (name: string, fn: () => Promise<void>) => {
-    try {
-      await withTimeout(fn(), TIMEOUT_MS);
-      result[name] = { works: true, native: false };
-    } catch (e: unknown) {
-      result[name] = { works: false, native: null, error: message(e) };
-    }
-  };
   if (fndsa !== undefined) {
     for (const n of ["512", "1024"]) {
-      await own(`FN-DSA-${n}`, async () => {
-        const [pk, sk] = await fndsa[`generateFnDsa${n}KeyPair`]();
-        const signer = await fndsa[`createFnDsa${n}Signer`](sk);
-        const verifier = await fndsa[`createFnDsa${n}Verifier`](pk);
-        if (!(await verifier.verify(await signer.sign(MSG), MSG))) {
-          throw new Error("The signature was rejected.");
-        }
-      });
+      await record(
+        `FN-DSA-${n}`,
+        signatureOperations(
+          fndsa,
+          `FnDsa${n}`,
+          () => fndsa[`generateFnDsa${n}KeyPair`](),
+          false,
+          false,
+        ),
+      );
     }
   }
   if (hqc !== undefined) {
     for (const n of ["1", "3", "5"]) {
-      await own(`HQC-${n}`, async () => {
-        const [pk, sk] = await hqc[`generateHqc${n}KeyPair`]();
-        const sender = await hqc[`createHqc${n}Encapsulator`](pk);
-        const recipient = await hqc[`createHqc${n}Decapsulator`](sk);
-        const [ct, ss] = await sender.encap();
-        if (!equal(ss, await recipient.decap(ct))) {
-          throw new Error("The shared secrets mismatch.");
-        }
-      });
+      await record(`HQC-${n}`, kemOperations(hqc, `Hqc${n}`, undefined));
     }
   }
   return result;
@@ -895,7 +1456,11 @@ export async function probe(
       add(name, "sign", await probeSlhDsa(subtle, name, libs.slhdsa));
     }
     for (const name of HYBRID_KEM) {
-      add(name, "encapsulateBits", await probeHybridKem(subtle, name));
+      add(
+        name,
+        "encapsulateBits",
+        await probeKem(subtle, name, 32, undefined, undefined),
+      );
     }
     for (const [name, checks] of Object.entries(await probeMethods(subtle))) {
       features[name] = { native: summarize(checks), checks };

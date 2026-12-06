@@ -9,19 +9,64 @@ them.
 
 The statuses are not taken from documentation. A probe
 ([`src/probe.ts`](./src/probe.ts)) calls the API on each runtime: it generates
-keys, runs the operations, imports and exports the keys, and checks the results
-against the TypeScript implementations of `@webpqc/*`. It also watches the calls
-of `crypto.subtle` which `@webpqc/*` make, to see whether they delegated to the
-native implementation. A call counts only if it gives a result which the package
-takes, as they fall back to their TypeScript implementations otherwise: the
+keys, exports and imports them, runs the operations, and checks the results
+against the TypeScript implementations of `@webpqc/*`.
+
+An algorithm has the same checks on every runtime, which the page lists when a
+cell is selected. There is one for each method which the algorithm is called
+with:
+
+| Check                                                | KEMs   | Signature algorithms  |
+| ---------------------------------------------------- | ------ | --------------------- |
+| `generateKey`                                        | ✓      | ✓                     |
+| `exportKey (raw-public)`, `importKey (raw-public)`   | ✓      | ✓                     |
+| `exportKey (raw-seed)`, `importKey (raw-seed)`       | ✓      | ML-DSA                |
+| `exportKey (raw-private)`, `importKey (raw-private)` |        | SLH-DSA               |
+| `encapsulateBits`, `decapsulateBits`                 | ✓      |                       |
+| `sign`, `verify`                                     |        | ✓                     |
+| `sign (context)`, `verify (context)`                 |        | ✓                     |
+| `interoperates with webpqc`                          | ML-KEM | ML-DSA, SLH-DSA-SHAKE |
+
+That a key is the right one, and one which works, is seen by what is done with
+it. The keys which are imported are the exported ones, and the operations are
+checked with every key which the runtime gave, the generated ones and the
+imported ones: what one key of a key pair gives is checked with each of the
+others. So a runtime which exports another key than the one which it generated,
+or which imports a key which does not work, fails a check. A KEM also has to
+give a shared secret of 32 octets for a modified ciphertext, another one than
+for the ciphertext itself, and the same one with each private key of a key pair:
+ML-KEM does not reject such a ciphertext, but derives the shared secret for it
+from the half of the seed which shows nowhere else. `@webpqc/mlkem` has to
+derive the same one from the exported seed. Where the public key of a private
+key can be told from it, the exported keys are also checked to be a key pair.
+What cannot be seen is the part of a private key of SLH-DSA which only
+randomizes a signature (`SK.prf`).
+
+A check does not depend on the ones before it where it need not, so that a
+runtime which has only a part of an algorithm is seen to have it: if a key was
+not exported, the one of `@webpqc/*` is imported, where it implements the
+algorithm. A check which has nothing to call its method with, as the check which
+gives it failed, is not run. A feature is `yes` if all its checks passed, `no`
+if none did, and `partial` otherwise.
+
+The probe also watches the calls of `crypto.subtle` which `@webpqc/*` make, to
+see whether they delegated to the native implementation. It does so for each
+operation by itself, as a package falls back to its TypeScript implementation
+for each of them by itself: the encapsulation and the decapsulation of a KEM,
+and the signing and the verification of a signature algorithm, without and with
+a context. A call counts only if it gives a result which the package takes: the
 probe checks a result on the conditions of the package, and compares a
 ciphertext and a signature which the package gave with the ones which the native
-implementation gave.
+implementation gave. If the package called the method but did the operation by
+itself, the probe records why: the error of the method, or that the package did
+not take its result. The page lists the operations when a cell is selected, with
+the key generation, which `@webpqc/*` always do by themselves.
 
 `@webpqc/slhdsa` is run with every parameter set. Signing with the ones for
 small signatures (`s`) takes seconds in TypeScript, and minutes on a runtime
 without a JIT compiler: they are signed with fixed test key pairs, as generating
-one takes as long, and may take up to 30 minutes each.
+one takes as long, and each operation may take up to 30 minutes. They are signed
+twice, without and with a context.
 
 The page probes the browser which opens it in a worker. If it cannot, it probes
 it in its main thread, but without the parameter sets for small signatures,

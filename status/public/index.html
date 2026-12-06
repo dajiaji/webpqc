@@ -743,8 +743,17 @@
     .detail li {
       margin: 3px 0;
     }
-    .detail .error {
+    .detail .error,
+    .detail .skipped {
       color: var(--muted);
+    }
+    .detail .operations li {
+      margin: 5px 0;
+    }
+    .detail .operations .cell {
+      margin-right: 4px;
+      min-width: 86px;
+      text-align: center;
     }
     footer {
       border-top: 1px solid var(--line-soft);
@@ -946,19 +955,45 @@
         </p>
         <p class="legend" data-l="en">
           <span><span class="cell yes">✓ yes</span> every check passed</span>
-          <span><span class="cell partial">◐ partial</span> available, but a
-            check failed</span>
-          <span><span class="cell no">✕ no</span> not available</span>
+          <span><span class="cell partial">◐ partial</span> only some checks
+            passed</span>
+          <span><span class="cell no">✕ no</span> no check passed</span>
           <span><span class="cell none">—</span> not in the API yet (the
             names in gray)</span>
           <span>Select a cell for the details.</span>
         </p>
         <p class="legend" data-l="ja">
           <span><span class="cell yes">✓ yes</span> すべてのチェックに合格</span>
-          <span><span class="cell partial">◐ partial</span> 使えるが、不合格のチェックあり</span>
-          <span><span class="cell no">✕ no</span> 使えない</span>
+          <span><span class="cell partial">◐ partial</span> 一部のチェックだけ合格</span>
+          <span><span class="cell no">✕ no</span> 合格したチェックなし</span>
           <span><span class="cell none">—</span> まだ API にない（名前が灰色のもの）</span>
           <span>セルを選ぶと詳細を表示します。</span>
+        </p>
+        <p class="meta note" data-l="en">
+          An algorithm has the same checks on every runtime, one for each
+          method of <code>crypto.subtle</code> which it is called with:
+          <code>generateKey</code>, <code>exportKey</code> and
+          <code>importKey</code> in the raw formats, and
+          <code>encapsulateBits</code> and <code>decapsulateBits</code> (the
+          KEMs), or <code>sign</code> and <code>verify</code>, without and with
+          a context (the signature algorithms). The exported keys are imported
+          again, and the operations are checked with the imported keys as well
+          as with the generated ones, so that a key which a runtime exports or
+          imports is seen to be the right one, and one which works. A check
+          does not depend on the ones before it where it need not: on a
+          runtime which does not generate a key pair, the keys of webpqc are
+          imported, and the operations are checked with them. A check which
+          has nothing to call its method with is not run (–).
+        </p>
+        <p class="meta note" data-l="ja">
+          アルゴリズムのチェックはどのランタイムでも同じで、呼び出す
+          <code>crypto.subtle</code> のメソッドごとに一つあります。<code>generateKey</code>、raw
+          形式での <code>exportKey</code> と <code>importKey</code>、そして KEM なら
+          <code>encapsulateBits</code> と
+          <code>decapsulateBits</code>、署名アルゴリズムなら <code>sign</code> と
+          <code>verify</code>（コンテキストなし・あり）です。エクスポートした鍵は再びインポートし、各操作は生成した鍵とインポートした鍵の両方で調べます。ランタイムがエクスポート・インポートする鍵が正しく、実際に使えることを確かめるためです。チェックは、必要がない限り前のチェックに依存しません。鍵ペアを生成できないランタイムでは
+          webpqc
+          の鍵をインポートし、それで各操作を調べます。メソッドに渡すものがないチェックは実行しません（–）。
         </p>
 
         <h2>Browsers</h2>
@@ -1017,49 +1052,68 @@
           webpqc works on every runtime below. It uses the native implementation
           of the runtime where there is one which it can use, and its own
           TypeScript implementation otherwise, with the same API and the same
-          results.
+          results. The tables show which of them does the encapsulation and the
+          decapsulation (the KEMs), and the signing and the verification,
+          without and with a context (the signature algorithms). They do not
+          count the key generation, which webpqc always does in TypeScript.
         </p>
         <p data-l="ja">
           webpqc は下のすべてのランタイムで動きます。使えるネイティブ実装があればそれを使い、なければ自前の
-          TypeScript 実装を使います。どちらでも API と結果は同じです。
+          TypeScript 実装を使います。どちらでも API
+          と結果は同じです。表は、カプセル化と脱カプセル化（KEM）、署名と検証（署名アルゴリズム。コンテキストなし・あり）をどちらの実装が行ったかを示します。鍵生成は対象外で、webpqc
+          は常に TypeScript で行います。
         </p>
         <p class="legend" data-l="en">
-          <span><span class="cell yes">native</span> both operations in Web
+          <span><span class="cell yes">native</span> all of them in Web
             Crypto</span>
-          <span><span class="cell partial">partly native</span> one of the
-            two</span>
-          <span><span class="cell ts">TypeScript</span> own implementation</span>
+          <span><span class="cell partial">partly native</span> only some of
+            them</span>
+          <span><span class="cell ts">TypeScript</span> all in its own
+            implementation</span>
           <span><span class="cell fail">failed</span> did not work</span>
           <span><span class="cell none">not supported</span> not in
             webpqc</span>
           <span><span class="cell unknown">not run ‡</span> see below</span>
+          <span>Select a cell for the details.</span>
         </p>
         <p class="legend" data-l="ja">
-          <span><span class="cell yes">native</span> 両方の操作を Web Crypto で実行</span>
-          <span><span class="cell partial">partly native</span> 片方だけ</span>
-          <span><span class="cell ts">TypeScript</span> 自前の実装</span>
+          <span><span class="cell yes">native</span> すべて Web Crypto で実行</span>
+          <span><span class="cell partial">partly native</span> 一部だけ Web Crypto
+            で実行</span>
+          <span><span class="cell ts">TypeScript</span> すべて自前の実装で実行</span>
           <span><span class="cell fail">failed</span> 動作せず</span>
           <span><span class="cell none">not supported</span> webpqc にない</span>
           <span><span class="cell unknown">not run ‡</span> 下記参照</span>
+          <span>セルを選ぶと詳細を表示します。</span>
         </p>
 
         <h2>Browsers</h2>
         <div class="scroll">
           <table id="webpqc-browsers"></table>
         </div>
+        <div id="webpqc-detail-browsers" class="detail" aria-live="polite">
+          <span class="meta" data-l="en">Select a cell to see what did each
+            operation.</span>
+          <span class="meta" data-l="ja">セルを選ぶと、各操作をどちらの実装が行ったかを表示します。</span>
+        </div>
 
         <h2>Server Runtimes</h2>
         <div class="scroll">
           <table id="webpqc-servers"></table>
         </div>
+        <div id="webpqc-detail-servers" class="detail" aria-live="polite">
+          <span class="meta" data-l="en">Select a cell to see what did each
+            operation.</span>
+          <span class="meta" data-l="ja">セルを選ぶと、各操作をどちらの実装が行ったかを表示します。</span>
+        </div>
         <p class="meta note" data-l="en">
-          The two operations are the encapsulation and the decapsulation
-          (ML-KEM), and the signing and the verification (ML-DSA and SLH-DSA),
-          with the default options of webpqc. Observed by watching the calls of
+          Observed with the default options of webpqc, by watching the calls of
           <code>crypto.subtle</code> which
           webpqc makes: a call counts only if it gives a result which webpqc
-          takes, as webpqc falls back to TypeScript otherwise. The key generation
-          is not in the table: webpqc always does it in TypeScript. FN-DSA
+          takes, as webpqc falls back to TypeScript otherwise. It falls back
+          for each operation by itself, so some of them can be native while the
+          others are not: the details of a cell tell which, and what the
+          method did if webpqc called it. FN-DSA
           (<code>@webpqc/fndsa</code>) and HQC (<code>@webpqc/hqc</code>),
           whose names are in gray, always run in TypeScript, as they are not in
           the Web Cryptography API yet. webpqc does not implement the hybrid
@@ -1072,13 +1126,14 @@
           earlier probe of the runtime.
         </p>
         <p class="meta note" data-l="ja">
-          二つの操作とは、カプセル化と脱カプセル化（ML-KEM）、署名と検証（ML-DSA と
-          SLH-DSA）のことで、webpqc のデフォルトのオプションで調べています。webpqc
-          が行う <code>crypto.subtle</code>
+          webpqc のデフォルトのオプションで調べています。webpqc が行う
+          <code>crypto.subtle</code>
           の呼び出しを監視して判定しており、webpqc
           が受け入れる結果を返した呼び出しだけを数えます（それ以外では webpqc は
-          TypeScript にフォールバックするため）。鍵生成は表にありません。webpqc
-          は常に TypeScript で行います。名前が灰色の FN-DSA（<code>@webpqc/fndsa</code>）と
+          TypeScript
+          にフォールバックするため）。フォールバックは操作ごとに行われるので、一部の操作だけがネイティブになることがあります。どの操作がそうか、また
+          webpqc がメソッドを呼んだ場合にその結果がどうだったかは、セルの詳細に表示します。名前が灰色の
+          FN-DSA（<code>@webpqc/fndsa</code>）と
           HQC（<code>@webpqc/hqc</code>）は、まだ Web Cryptography API
           にないため、常に TypeScript で動きます。ハイブリッド KEM は webpqc
           にはありません。ネイティブ実装のあるランタイムでも

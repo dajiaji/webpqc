@@ -5,11 +5,18 @@
 
 // Resolved to ./probe.js, the bundle which the browsers are probed with (see
 // build.ts).
-import { GROUPS, runProbe, UNSPECIFIED } from "./runner.ts";
+import { GROUPS, NOT_TAKEN, runProbe, UNSPECIFIED } from "./runner.ts";
 import type { BundleData, BundleRow, Sizes } from "./bundle.ts";
 import type { PerfData, PerfRow, Speed } from "./perf.ts";
 import type { WorkerMessage } from "./probe-worker.ts";
-import type { Feature, ProbeResult, Status, WebpqcResult } from "./probe.ts";
+import type {
+  Check,
+  Feature,
+  ProbeResult,
+  Status,
+  WebpqcOperation,
+  WebpqcResult,
+} from "./probe.ts";
 
 /**
  * Who probed the runtime of a column: the page, for the browser which opens
@@ -68,6 +75,24 @@ const TEXT = {
       `${feature} on ${runtime}${flags ? ` with ${flags}` : ""}`,
     supports: (value: boolean, feature: string) =>
       `! SubtleCrypto.supports() says ${value} for ${feature}.`,
+    checkNotRun: "not run: it needs the result of a check which failed",
+    operations: {
+      keygen: "key generation",
+      encap: "encapsulation",
+      decap: "decapsulation",
+      sign: "signing",
+      verify: "verification",
+      "sign-context": "signing with a context",
+      "verify-context": "verification with a context",
+    } as Record<string, string>,
+    opKeygen: "webpqc always generates key pairs by itself",
+    opNotInApi: "not in the Web Cryptography API",
+    opNotCalled: (method: string) => `${method} was not called`,
+    opNotTaken: "webpqc did not take its result",
+    opNotRun: "not run",
+    opNotRunWhy: "an operation before it failed",
+    opUnknown: "crypto.subtle cannot be watched on this runtime",
+    opEarlier: "No operations: probed by an earlier version of the probe.",
     notRun: "not run ‡",
     notRunTitle: "Not run: signing with it takes long in TypeScript",
     notInSpec: "—",
@@ -140,6 +165,24 @@ const TEXT = {
       `${runtime}${flags ? `（${flags}）` : ""} での ${feature}`,
     supports: (value: boolean, feature: string) =>
       `! SubtleCrypto.supports() は ${feature} に ${value} を返しました。`,
+    checkNotRun: "未実行: 失敗したチェックの結果が必要なため",
+    operations: {
+      keygen: "鍵生成",
+      encap: "カプセル化",
+      decap: "脱カプセル化",
+      sign: "署名",
+      verify: "検証",
+      "sign-context": "コンテキスト付きの署名",
+      "verify-context": "コンテキスト付きの検証",
+    } as Record<string, string>,
+    opKeygen: "webpqc は常に鍵ペアを自分で生成します",
+    opNotInApi: "Web Cryptography API にありません",
+    opNotCalled: (method: string) => `${method} は呼ばれませんでした`,
+    opNotTaken: "webpqc が結果を採用しませんでした",
+    opNotRun: "not run",
+    opNotRunWhy: "前の操作が失敗したため",
+    opUnknown: "このランタイムでは crypto.subtle を監視できません",
+    opEarlier: "操作の記録なし: 以前のバージョンのプローブによる結果です。",
     notRun: "not run ‡",
     notRunTitle: "未実行: TypeScript での署名に時間がかかるため",
     notInSpec: "—",
@@ -403,40 +446,56 @@ function status(column: Column, features: string[]): Status | undefined {
   return "partial";
 }
 
-function showDetail(
-  row: Row,
-  column: Column,
-  button: HTMLElement,
-  detail: HTMLElement,
-): void {
-  // Each table has its own details: only the cells of this one.
+/**
+ * Marks the cell which the details are of, and returns their title. Each
+ * table has its own details: only the cells of this one are unmarked.
+ */
+function selectCell(row: Row, column: Column, button: HTMLElement): string {
   const table = button.closest("table") ?? document;
   for (const b of table.querySelectorAll("td [aria-pressed=true]")) {
     b.setAttribute("aria-pressed", "false");
   }
   button.setAttribute("aria-pressed", "true");
   const [, data, kind] = column;
-  if (!data) return;
-  const r = data.runtime;
+  const r = data?.runtime;
   const name = kind === "you"
-    ? browserName(r.userAgent)
-    : `${r.name} ${r.version}`.trim();
-  const title = t().on(row.label, name, r.flags?.join(", "));
+    ? browserName(r?.userAgent)
+    : `${r?.name} ${r?.version}`.trim();
+  return t().on(row.label, name, r?.flags?.join(", "));
+}
+
+/** A check: passed, failed, or not run (see Check). */
+function checkItem(name: string, result: Check): HTMLElement {
+  const note = typeof result === "string"
+    ? result
+    : result === null
+    ? t().checkNotRun
+    : undefined;
+  return el(
+    "li",
+    { class: result === null ? "skipped" : undefined },
+    `${result === true ? "✓" : result === null ? "–" : "✕"} ${name}`,
+    note === undefined
+      ? undefined
+      : el("span", { class: "error" }, ` — ${note}`),
+  );
+}
+
+function showDetail(
+  row: Row,
+  column: Column,
+  button: HTMLElement,
+  detail: HTMLElement,
+): void {
+  const title = selectCell(row, column, button);
+  const data = column[1];
+  if (!data) return;
   const list = el("ul");
   for (const f of row.features) {
     const feature: Feature | undefined = data.features[f];
     for (const [check, result] of Object.entries(feature?.checks ?? {})) {
       const prefix = row.features.length > 1 ? `${f}: ` : "";
-      list.append(
-        el(
-          "li",
-          {},
-          `${result === true ? "✓" : "✕"} ${prefix}${check}`,
-          typeof result === "string"
-            ? el("span", { class: "error" }, ` — ${result}`)
-            : undefined,
-        ),
-      );
+      list.append(checkItem(`${prefix}${check}`, result));
     }
     if (
       feature?.supports !== undefined &&
@@ -450,6 +509,85 @@ function showDetail(
         ),
       );
     }
+  }
+  detail.replaceChildren(el("h3", {}, title), list);
+}
+
+/**
+ * An operation of webpqc: what did it, and why, if that is not the method
+ * which webpqc can delegate it to.
+ */
+function operationItem(name: string, o: WebpqcOperation): HTMLElement {
+  const method = o.method === undefined
+    ? undefined
+    : `crypto.subtle.${o.method}()`;
+  let cell: [kind: string, text: string];
+  let note: string | undefined;
+  if (o.by === "native") {
+    cell = ["yes", t().native];
+    note = method;
+  } else if (o.by === "typescript") {
+    cell = ["ts", "TypeScript"];
+    note = method === undefined
+      ? name === "keygen" ? t().opKeygen : t().opNotInApi
+      : o.note === undefined
+      ? t().opNotCalled(method)
+      : `${method}: ${o.note === NOT_TAKEN ? t().opNotTaken : o.note}`;
+  } else if (o.by === "failed") {
+    cell = ["fail", t().failed];
+    note = o.note;
+  } else if (o.by === "not-run") {
+    cell = ["unknown", t().opNotRun];
+    note = t().opNotRunWhy;
+  } else {
+    cell = ["unknown", t().works];
+    note = t().opUnknown;
+  }
+  return el(
+    "li",
+    {},
+    el("span", { class: `cell ${cell[0]}` }, cell[1]),
+    ` ${t().operations[name] ?? name}`,
+    note === undefined
+      ? undefined
+      : el("span", { class: "error" }, ` — ${note}`),
+  );
+}
+
+function showWebpqcDetail(
+  row: Row,
+  column: Column,
+  button: HTMLElement,
+  detail: HTMLElement,
+): void {
+  const title = selectCell(row, column, button);
+  const r = column[1]?.webpqc[row.label];
+  if (r === undefined) return;
+  const list = el("ul", { class: "operations" });
+  if (r.notRun) {
+    list.append(el("li", {}, t().notRunTitle));
+  } else if (r.operations !== undefined) {
+    for (const [name, o] of Object.entries(r.operations)) {
+      list.append(operationItem(name, o));
+    }
+  } else {
+    // A result of a probe before the operations.
+    if (r.error !== undefined) {
+      list.append(operationItem("", { by: "failed", note: r.error }));
+    }
+    for (const [method, used] of Object.entries(r.delegated ?? {})) {
+      list.append(
+        el(
+          "li",
+          {},
+          used
+            ? el("span", { class: "cell yes" }, t().native)
+            : el("span", { class: "cell ts" }, "TypeScript"),
+          ` crypto.subtle.${method}()`,
+        ),
+      );
+    }
+    list.append(el("li", { class: "error" }, t().opEarlier));
   }
   detail.replaceChildren(el("h3", {}, title), list);
 }
@@ -544,7 +682,7 @@ function renderNative(kind: Kinds, list: Column[]): void {
   table.append(body);
 }
 
-function webpqcCell(r: WebpqcResult): HTMLElement {
+function webpqcStatus(r: WebpqcResult): HTMLElement {
   // A result of an earlier probe, which did not run every parameter set.
   // Not run, here or by an earlier probe: the reason is shown.
   if (r.notRun) {
@@ -563,11 +701,7 @@ function webpqcCell(r: WebpqcResult): HTMLElement {
     return el("span", { class: "cell yes" }, t().native);
   }
   if (r.native === "partial") {
-    // Which operations were done by which implementation.
-    const title = Object.entries(r.delegated ?? {}).map(([m, used]) =>
-      `${m}: ${used ? t().native : "TypeScript"}`
-    ).join(", ");
-    return el("span", { class: "cell partial", title }, t().partlyNative);
+    return el("span", { class: "cell partial" }, t().partlyNative);
   }
   if (r.native === false) {
     return el("span", { class: "cell ts" }, "TypeScript");
@@ -575,8 +709,37 @@ function webpqcCell(r: WebpqcResult): HTMLElement {
   return el("span", { class: "cell unknown" }, t().works);
 }
 
+/**
+ * The content of a cell of the table of webpqc: its status, which shows the
+ * operations behind it when it is selected.
+ */
+function webpqcCell(
+  row: Row,
+  column: Column,
+  r: WebpqcResult,
+  detail: HTMLElement,
+): HTMLElement {
+  const button = el(
+    "button",
+    { type: "button", "aria-pressed": "false" },
+    webpqcStatus(r),
+  );
+  button.addEventListener(
+    "click",
+    () => showWebpqcDetail(row, column, button, detail),
+  );
+  return button;
+}
+
+/** Puts the content into a cell: one which is not a button has no padding. */
+function fill(td: HTMLElement, content: HTMLElement): void {
+  td.classList.toggle("plain", content.tagName !== "BUTTON");
+  td.replaceChildren(content);
+}
+
 function renderWebpqc(kind: Kinds, list: Column[]): void {
   const table = byId(`webpqc-${kind}`);
+  const detail = byId(`webpqc-detail-${kind}`);
   table.replaceChildren();
   header(table, list, t().algorithm);
   const body = el("tbody");
@@ -599,11 +762,12 @@ function renderWebpqc(kind: Kinds, list: Column[]): void {
           const r = data?.webpqc[row.label];
           return r === undefined
             ? el("span", { class: "cell unknown" }, data ? "?" : "…")
-            : webpqcCell(r);
+            : webpqcCell(row, column, r, detail);
         };
-        const td = el("td", { class: `${classes} plain`.trim() }, content());
+        const td = el("td", { class: classes });
+        fill(td, content());
         if (column[2] === "you") {
-          onYou.push(() => td.replaceChildren(content()));
+          onYou.push(() => fill(td, content()));
         }
         tr.append(td);
       });
@@ -952,10 +1116,12 @@ render();
 
 // The tables again in the other language. The details are cleared, as they
 // were in the previous one.
-const placeholders = KINDS.map((kind) => {
-  const detail = byId(`detail-${kind}`);
-  return [detail, [...detail.childNodes]] as const;
-});
+const placeholders = KINDS.flatMap((kind) =>
+  [`detail-${kind}`, `webpqc-detail-${kind}`].map((id) => {
+    const detail = byId(id);
+    return [detail, [...detail.childNodes]] as const;
+  })
+);
 document.addEventListener("langchange", () => {
   onYou.length = 0;
   render();
