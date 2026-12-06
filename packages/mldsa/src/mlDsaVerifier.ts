@@ -40,8 +40,10 @@ import { assertBytes, byteLengthOf, copyBytes } from "./utils.ts";
  * Verification of ML-DSA.
  *
  * An instance holds a public key, which verifies any number of signatures.
- * Use one of the factory functions to create an instance:
+ * Use one of the factory functions to create a verifier:
  * `createMlDsa44Verifier`, `createMlDsa65Verifier` or `createMlDsa87Verifier`.
+ * They return a handle of an instance, and not the instance itself: see
+ * `MlDsaVerifierHandle`.
  */
 export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
   // The public key which the instance holds, decoded (FIPS 204, Algorithm
@@ -63,9 +65,14 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
   ): Promise<boolean> {
     const mu = new Uint8Array(MU_SIZE);
     try {
+      // The option is read first. A getter of it is code of the caller,
+      // which must not run between the validation of the arguments and
+      // their use: it could detach the message, which would be verified as
+      // an empty one. Nothing below runs code of the caller.
+      const context = opts?.context;
       assertBytes(sig, "sig");
       assertBytes(msg, "msg");
-      const ctx = this._checkContext(opts?.context);
+      const ctx = this._checkContext(context);
       // FIPS 204, Section 3.6.2: a signature of an incorrect length is
       // rejected, before hashing the message.
       if (byteLengthOf(sig) !== this._sigSize) {
@@ -267,4 +274,49 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
     }
     return diff === 0;
   }
+}
+
+/**
+ * What the factory functions return: a verifier of which nothing but the
+ * name of the algorithm and verify() can be reached.
+ *
+ * The implementation is in a private field of JavaScript. A verifier holds
+ * nothing secret, but its implementation has what a signer and key
+ * generation also use: the prototype which they inherit from, and the
+ * instances of the hash, whose methods are given a private key. Who could
+ * reach them through a verifier, which anyone can create, could replace
+ * such a method, and read the private key of a signer which it was only
+ * given to sign with, or the one which is generated next.
+ */
+class MlDsaVerifierHandle implements MlDsaVerifierInterface {
+  #verifier: MlDsaVerifier;
+
+  constructor(verifier: MlDsaVerifier) {
+    this.#verifier = verifier;
+  }
+
+  /** The name of the algorithm: the one of the parameter set. */
+  get alg(): string {
+    return this.#verifier.alg;
+  }
+
+  /** Verifies a signature: resolves to true if the signature is valid. */
+  verify(
+    sig: Uint8Array,
+    msg: Uint8Array,
+    opts?: MlDsaVerifyOptions,
+  ): Promise<boolean> {
+    return this.#verifier.verify(sig, msg, opts);
+  }
+}
+
+/**
+ * Creates a verifier which holds a public key, for a factory function.
+ */
+export async function createVerifierHandle(
+  params: MlDsaParams,
+  pk: Uint8Array,
+  opts?: MlDsaCreateOptions,
+): Promise<MlDsaVerifierInterface> {
+  return new MlDsaVerifierHandle(await MlDsaVerifier._create(params, pk, opts));
 }

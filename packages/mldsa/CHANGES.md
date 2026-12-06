@@ -1,5 +1,28 @@
 # Changes
 
+## Unreleased
+
+- A verifier gives access to nothing but `alg` and `verify()`. The object which
+  the functions `create*Verifier` return was the implementation, which has what
+  a signer and key generation use as well: the prototype which they inherit
+  from, and the instances of the hash. Who had a verifier, which anyone can
+  create, could replace a method of them which is given a private key, such as
+  the one which hashes it, and read the private key of a signer which it was
+  only given to sign with (signing with a `seed` is not delegated to the native
+  ML-DSA), or of a key pair which is generated afterwards. It completes what
+  0.2.0 did for a signer.
+- `sign()` and `verify()` read their options before they validate the arguments.
+  A getter of the options, which is code of the caller, ran after the
+  validation: it could destroy the signer, and `sign()` resolved to a signature
+  which was computed with the erased key, instead of rejecting, or detach the
+  message, which was then signed or verified as an empty one where it is not
+  delegated to the native ML-DSA.
+- Reject a `Uint8Array` whose buffer is detached, e.g. transferred to a worker,
+  or which is out of the bounds of a buffer which was resized. It has no octets
+  to read any more, and was handled as an empty input: a message was signed or
+  verified as an empty one where it is not delegated to the native ML-DSA, and
+  rejected where it is.
+
 ## Version 0.2.0
 
 Released 2026-12-05

@@ -319,7 +319,9 @@ describe("useWebCrypto", () => {
         const verify = stub("verify", () =>
           Promise.resolve(false));
         const signer = await p.createSigner(sk, { useWebCrypto: false });
-        const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+        const verifier = await p.createInternalVerifier(pk, {
+          useWebCrypto: true,
+        });
         const sig = await signer.sign(msg);
         const buf = msg.slice();
         const verifying = verifier.verify(sig, buf);

@@ -20,6 +20,7 @@ import {
 } from "../mod.ts";
 import { Keccak } from "../src/deps.ts";
 import { MlDsaSigner } from "../src/mlDsaSigner.ts";
+import { MlDsaVerifier } from "../src/mlDsaVerifier.ts";
 import { ML_DSA_44, ML_DSA_65, ML_DSA_87 } from "../src/params.ts";
 
 declare const Deno: undefined;
@@ -79,6 +80,14 @@ export interface MlDsaSuite {
     pk: Uint8Array,
     opts?: MlDsaCreateOptions,
   ): Promise<MlDsaVerifierInterface>;
+  /**
+   * Creates the implementation of a verifier, which createVerifier() hides
+   * as well: see createInternalSigner().
+   */
+  createInternalVerifier(
+    pk: Uint8Array,
+    opts?: MlDsaCreateOptions,
+  ): Promise<MlDsaVerifierInterface>;
 }
 
 export const SUITES: Record<ParameterSet, MlDsaSuite> = {
@@ -94,6 +103,8 @@ export const SUITES: Record<ParameterSet, MlDsaSuite> = {
     createInternalSigner: (sk, opts) =>
       MlDsaSigner._create(ML_DSA_44, sk, opts),
     createVerifier: createMlDsa44Verifier,
+    createInternalVerifier: (pk, opts) =>
+      MlDsaVerifier._create(ML_DSA_44, pk, opts),
   },
   "ML-DSA-65": {
     name: "ML-DSA-65",
@@ -107,6 +118,8 @@ export const SUITES: Record<ParameterSet, MlDsaSuite> = {
     createInternalSigner: (sk, opts) =>
       MlDsaSigner._create(ML_DSA_65, sk, opts),
     createVerifier: createMlDsa65Verifier,
+    createInternalVerifier: (pk, opts) =>
+      MlDsaVerifier._create(ML_DSA_65, pk, opts),
   },
   "ML-DSA-87": {
     name: "ML-DSA-87",
@@ -120,6 +133,8 @@ export const SUITES: Record<ParameterSet, MlDsaSuite> = {
     createInternalSigner: (sk, opts) =>
       MlDsaSigner._create(ML_DSA_87, sk, opts),
     createVerifier: createMlDsa87Verifier,
+    createInternalVerifier: (pk, opts) =>
+      MlDsaVerifier._create(ML_DSA_87, pk, opts),
   },
 };
 
@@ -169,7 +184,10 @@ export function signInternal(
   return signMu(signer, h64(h64(pk), mPrime), rnd);
 }
 
-/** ML-DSA.Verify_internal with an externally computed mu. */
+/**
+ * ML-DSA.Verify_internal with an externally computed mu. The verifier is
+ * the implementation of one: see createInternalVerifier().
+ */
 export function verifyMu(
   verifier: MlDsaVerifierInterface,
   sig: Uint8Array,

@@ -101,7 +101,9 @@ describe("ACVP", () => {
         for (const t of group.tests) {
           const label = `tgId ${group.tgId}, tcId ${t.tcId}`;
           const signer = await suite.createInternalSigner(hexToBytes(t.sk));
-          const verifier = await suite.createVerifier(hexToBytes(t.pk));
+          const verifier = await suite.createInternalVerifier(
+            hexToBytes(t.pk),
+          );
           const rnd = group.deterministic
             ? new Uint8Array(32)
             : hexToBytes(t.rnd as string);
@@ -153,14 +155,22 @@ describe("ACVP", () => {
         const suite = getSuite(group.parameterSet);
         for (const t of group.tests) {
           const label = `tgId ${group.tgId}, tcId ${t.tcId}: ${t.reason}`;
-          const verifier = await suite.createVerifier(hexToBytes(t.pk));
+          const pk = hexToBytes(t.pk);
+          const verifier = await suite.createInternalVerifier(pk);
           const sig = hexToBytes(t.signature);
           let actual: boolean;
           if (group.signatureInterface === "external") {
-            actual = await verifier.verify(
-              sig,
-              hexToBytes(t.message as string),
-              { context: hexToBytes(t.context as string) },
+            const msg = hexToBytes(t.message as string);
+            const context = hexToBytes(t.context as string);
+            actual = await verifier.verify(sig, msg, { context });
+            // This implementation by itself gives the same: where the
+            // runtime has the native ML-DSA, the one above is delegated to
+            // it, and what it accepts is not verified here.
+            const js = await suite.createVerifier(pk, { useWebCrypto: false });
+            assertEquals(
+              await js.verify(sig, msg, { context }),
+              t.testPassed,
+              `${label} (useWebCrypto: false)`,
             );
           } else if (group.externalMu) {
             actual = verifyMu(verifier, sig, hexToBytes(t.mu as string));

@@ -9,7 +9,7 @@ import {
   generateKeyPair,
 } from "./mlDsaKeyGen.ts";
 import { createSignerHandle } from "./mlDsaSigner.ts";
-import { MlDsaVerifier } from "./mlDsaVerifier.ts";
+import { createVerifierHandle } from "./mlDsaVerifier.ts";
 import { ML_DSA_44 } from "./params.ts";
 
 /**
@@ -129,5 +129,5 @@ export function createMlDsa44Verifier(
   pk: Uint8Array,
   opts?: MlDsaCreateOptions,
 ): Promise<MlDsaVerifierInterface> {
-  return MlDsaVerifier._create(ML_DSA_44, pk, opts);
+  return createVerifierHandle(ML_DSA_44, pk, opts);
 }

@@ -112,7 +112,7 @@ PARAMETER_SETS.forEach((parameterSet) =>
           }
           const sk = await getPrivateKey(group, suite);
           const signer = await suite.createInternalSigner(sk);
-          const verifier = await suite.createVerifier(
+          const verifier = await suite.createInternalVerifier(
             hexToBytes(group.publicKey as string),
           );
           if (t.msg !== undefined) {
@@ -182,26 +182,34 @@ PARAMETER_SETS.forEach((parameterSet) =>
           }
           continue;
         }
-        const verifier = await suite.createVerifier(pk);
+        // With the default options, and with this implementation by itself:
+        // where the runtime has the native ML-DSA, the former is delegated
+        // to it, and what it accepts is not verified here.
+        const verifiers = [
+          await suite.createVerifier(pk),
+          await suite.createVerifier(pk, { useWebCrypto: false }),
+        ];
         for (const t of group.tests) {
           const label = `tcId ${t.tcId}: ${t.comment}`;
           const context = t.ctx === undefined ? undefined : hexToBytes(t.ctx);
           const sig = hexToBytes(t.sig);
           const msg = hexToBytes(t.msg);
-          if (t.flags.includes("InvalidContext")) {
-            // Only a context that is too long is reported as an error.
-            assertEquals(t.result, "invalid", label);
-            await assertRejects(
-              () => verifier.verify(sig, msg, { context }),
-              MlDsaError,
-              "context must be at most 255 bytes in length",
-              label,
-            );
-          } else {
-            // Anything else, including a signature of an incorrect length,
-            // has to give false without rejecting.
-            const actual = await verifier.verify(sig, msg, { context });
-            assertEquals(actual, t.result === "valid", label);
+          for (const verifier of verifiers) {
+            if (t.flags.includes("InvalidContext")) {
+              // Only a context that is too long is reported as an error.
+              assertEquals(t.result, "invalid", label);
+              await assertRejects(
+                () => verifier.verify(sig, msg, { context }),
+                MlDsaError,
+                "context must be at most 255 bytes in length",
+                label,
+              );
+            } else {
+              // Anything else, including a signature of an incorrect
+              // length, has to give false without rejecting.
+              const actual = await verifier.verify(sig, msg, { context });
+              assertEquals(actual, t.result === "valid", label);
+            }
           }
           if (t.result === "invalid") invalid++;
           count++;
