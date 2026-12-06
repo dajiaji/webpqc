@@ -2,7 +2,7 @@
   "runtimes": {
     "safari": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T07:13:36.331Z",
+      "probedAt": "2026-12-06T07:32:48.932Z",
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -687,7 +687,7 @@
     },
     "node-24": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:08:30.560Z",
+      "probedAt": "2026-12-06T09:53:14.333Z",
       "runtime": {
         "name": "Node.js",
         "version": "24.22.3"
@@ -1393,7 +1393,7 @@
     },
     "node-22": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:09:01.565Z",
+      "probedAt": "2026-12-06T09:53:45.453Z",
       "runtime": {
         "name": "Node.js",
         "version": "22.23.5"
@@ -2078,7 +2078,7 @@
     },
     "electron": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:09:34.205Z",
+      "probedAt": "2026-12-06T09:54:18.265Z",
       "runtime": {
         "name": "Electron",
         "version": "45.6.1"
@@ -2784,7 +2784,7 @@
     },
     "deno": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:11:39.422Z",
+      "probedAt": "2026-12-06T09:56:23.462Z",
       "runtime": {
         "name": "Deno",
         "version": "2.9.8"
@@ -3496,7 +3496,7 @@
     },
     "bun": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:12:10.010Z",
+      "probedAt": "2026-12-06T09:56:54.019Z",
       "runtime": {
         "name": "Bun",
         "version": "1.4.5"
@@ -4202,7 +4202,7 @@
     },
     "llrt": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:12:45.665Z",
+      "probedAt": "2026-12-06T09:57:29.789Z",
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -4908,7 +4908,7 @@
     },
     "workerd": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:57:12.469Z",
+      "probedAt": "2026-12-06T10:42:09.013Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261201.1"
@@ -5593,7 +5593,7 @@
     },
     "workerd-flag": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:57:44.064Z",
+      "probedAt": "2026-12-06T10:42:40.635Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261201.1",
@@ -6300,9 +6300,694 @@
         }
       }
     },
+    "fastly": {
+      "probeVersion": 11,
+      "probedAt": "2026-12-06T10:43:38.782Z",
+      "runtime": {
+        "name": "Fastly Compute",
+        "version": "js-compute 4.4.2 (viceroy 0.23.0)"
+      },
+      "features": {
+        "ML-KEM-512": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-seed)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "encapsulateBits": null,
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "ML-KEM-768": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-seed)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "encapsulateBits": null,
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "ML-KEM-1024": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-seed)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "encapsulateBits": null,
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "ML-DSA-44": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-seed)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "ML-DSA-65": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-seed)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "ML-DSA-87": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-seed)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-private)": null,
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-private)": null,
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-private)": null,
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-private)": null,
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-private)": null,
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-private)": null,
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null
+          }
+        },
+        "SLH-DSA-SHAKE-128s": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "SLH-DSA-SHAKE-128f": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "SLH-DSA-SHAKE-192s": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "SLH-DSA-SHAKE-192f": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "SLH-DSA-SHAKE-256s": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "SLH-DSA-SHAKE-256f": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "sign": null,
+            "verify": null,
+            "sign (context)": null,
+            "verify (context)": null,
+            "interoperates with webpqc": null
+          }
+        },
+        "MLKEM768-X25519": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-seed)": null,
+            "encapsulateBits": null,
+            "decapsulateBits": null
+          }
+        },
+        "MLKEM768-P256": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-seed)": null,
+            "encapsulateBits": null,
+            "decapsulateBits": null
+          }
+        },
+        "MLKEM1024-P384": {
+          "native": "no",
+          "checks": {
+            "generateKey": "TypeError: e12.generateKey is not a function",
+            "exportKey (raw-public)": null,
+            "exportKey (raw-seed)": null,
+            "importKey (raw-public)": null,
+            "importKey (raw-seed)": null,
+            "encapsulateBits": null,
+            "decapsulateBits": null
+          }
+        },
+        "encapsulateBits / decapsulateBits": {
+          "native": "no",
+          "checks": {
+            "available": false,
+            "works": null
+          }
+        },
+        "encapsulateKey / decapsulateKey": {
+          "native": "no",
+          "checks": {
+            "available": false,
+            "works": null
+          }
+        },
+        "getPublicKey": {
+          "native": "no",
+          "checks": {
+            "available": false,
+            "works": null
+          }
+        },
+        "SubtleCrypto.supports": {
+          "native": "no",
+          "checks": {
+            "available": false,
+            "works": null
+          }
+        }
+      },
+      "webpqc": {
+        "ML-KEM-512": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "typescript"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "typescript"
+            }
+          }
+        },
+        "ML-KEM-768": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "typescript"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "typescript"
+            }
+          }
+        },
+        "ML-KEM-1024": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "typescript"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "typescript"
+            }
+          }
+        },
+        "ML-DSA-44": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "ML-DSA-65": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "ML-DSA-87": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHAKE-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHAKE-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHAKE-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHAKE-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHAKE-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHAKE-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "FN-DSA-512": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "by": "typescript"
+            },
+            "verify": {
+              "by": "typescript"
+            }
+          }
+        },
+        "FN-DSA-1024": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "sign": {
+              "by": "typescript"
+            },
+            "verify": {
+              "by": "typescript"
+            }
+          }
+        },
+        "HQC-1": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "encap": {
+              "by": "typescript"
+            },
+            "decap": {
+              "by": "typescript"
+            }
+          }
+        },
+        "HQC-3": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "encap": {
+              "by": "typescript"
+            },
+            "decap": {
+              "by": "typescript"
+            }
+          }
+        },
+        "HQC-5": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "by": "typescript"
+            },
+            "encap": {
+              "by": "typescript"
+            },
+            "decap": {
+              "by": "typescript"
+            }
+          }
+        }
+      }
+    },
     "chrome": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:58:15.615Z",
+      "probedAt": "2026-12-06T11:46:33.297Z",
       "runtime": {
         "name": "Chrome",
         "version": "158.0.8127.107"
@@ -7008,7 +7693,7 @@
     },
     "edge": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:58:47.021Z",
+      "probedAt": "2026-12-06T11:47:04.622Z",
       "runtime": {
         "name": "Edge",
         "version": "158.0.4370.61"
@@ -7714,7 +8399,7 @@
     },
     "chromium": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:59:18.629Z",
+      "probedAt": "2026-12-06T11:47:36.860Z",
       "runtime": {
         "name": "Chromium",
         "version": "159.0.8154.6"
@@ -8420,7 +9105,7 @@
     },
     "firefox": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T08:59:51.552Z",
+      "probedAt": "2026-12-06T11:48:09.439Z",
       "runtime": {
         "name": "Firefox",
         "version": "159.0"
@@ -9105,7 +9790,7 @@
     },
     "webkit": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T09:00:44.613Z",
+      "probedAt": "2026-12-06T11:49:09.664Z",
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -9790,7 +10475,7 @@
     },
     "servo": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T09:01:15.045Z",
+      "probedAt": "2026-12-06T11:49:40.063Z",
       "runtime": {
         "name": "Servo",
         "version": "0.8.0"
@@ -10496,7 +11181,7 @@
     },
     "ladybird": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T09:01:59.187Z",
+      "probedAt": "2026-12-06T11:50:24.565Z",
       "runtime": {
         "name": "Ladybird",
         "version": "2026.49.1"
@@ -11202,7 +11887,7 @@
     },
     "node-26": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T09:03:06.326Z",
+      "probedAt": "2026-12-06T11:51:33.748Z",
       "runtime": {
         "name": "Node.js",
         "version": "26.13.1"
