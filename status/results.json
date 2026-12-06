@@ -2,7 +2,7 @@
   "runtimes": {
     "safari": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T02:23:51.189Z",
+      "probedAt": "2026-12-06T07:13:36.331Z",
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -687,7 +687,7 @@
     },
     "node-24": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T03:26:35.876Z",
+      "probedAt": "2026-12-06T08:08:30.560Z",
       "runtime": {
         "name": "Node.js",
         "version": "24.22.3"
@@ -1393,7 +1393,7 @@
     },
     "node-22": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T03:27:16.814Z",
+      "probedAt": "2026-12-06T08:09:01.565Z",
       "runtime": {
         "name": "Node.js",
         "version": "22.23.5"
@@ -2078,7 +2078,7 @@
     },
     "electron": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T03:28:00.258Z",
+      "probedAt": "2026-12-06T08:09:34.205Z",
       "runtime": {
         "name": "Electron",
         "version": "45.6.1"
@@ -2784,7 +2784,7 @@
     },
     "deno": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T03:30:11.050Z",
+      "probedAt": "2026-12-06T08:11:39.422Z",
       "runtime": {
         "name": "Deno",
         "version": "2.9.8"
@@ -3496,7 +3496,7 @@
     },
     "bun": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T03:30:44.984Z",
+      "probedAt": "2026-12-06T08:12:10.010Z",
       "runtime": {
         "name": "Bun",
         "version": "1.4.5"
@@ -4202,7 +4202,7 @@
     },
     "llrt": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T03:31:29.831Z",
+      "probedAt": "2026-12-06T08:12:45.665Z",
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -4908,7 +4908,7 @@
     },
     "workerd": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:15:57.253Z",
+      "probedAt": "2026-12-06T08:57:12.469Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261201.1"
@@ -5593,7 +5593,7 @@
     },
     "workerd-flag": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:16:40.304Z",
+      "probedAt": "2026-12-06T08:57:44.064Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261201.1",
@@ -6302,7 +6302,7 @@
     },
     "chrome": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:17:23.475Z",
+      "probedAt": "2026-12-06T08:58:15.615Z",
       "runtime": {
         "name": "Chrome",
         "version": "158.0.8127.107"
@@ -7008,7 +7008,7 @@
     },
     "edge": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:18:05.854Z",
+      "probedAt": "2026-12-06T08:58:47.021Z",
       "runtime": {
         "name": "Edge",
         "version": "158.0.4370.61"
@@ -7714,7 +7714,7 @@
     },
     "chromium": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:18:48.618Z",
+      "probedAt": "2026-12-06T08:59:18.629Z",
       "runtime": {
         "name": "Chromium",
         "version": "159.0.8154.6"
@@ -8420,7 +8420,7 @@
     },
     "firefox": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:19:32.386Z",
+      "probedAt": "2026-12-06T08:59:51.552Z",
       "runtime": {
         "name": "Firefox",
         "version": "159.0"
@@ -9105,7 +9105,7 @@
     },
     "webkit": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:20:43.494Z",
+      "probedAt": "2026-12-06T09:00:44.613Z",
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -9790,7 +9790,7 @@
     },
     "servo": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:21:22.166Z",
+      "probedAt": "2026-12-06T09:01:15.045Z",
       "runtime": {
         "name": "Servo",
         "version": "0.8.0"
@@ -10496,7 +10496,7 @@
     },
     "ladybird": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:22:25.318Z",
+      "probedAt": "2026-12-06T09:01:59.187Z",
       "runtime": {
         "name": "Ladybird",
         "version": "2026.49.1"
@@ -11202,7 +11202,7 @@
     },
     "node-26": {
       "probeVersion": 11,
-      "probedAt": "2026-12-06T04:24:17.904Z",
+      "probedAt": "2026-12-06T09:03:06.326Z",
       "runtime": {
         "name": "Node.js",
         "version": "26.13.1"
