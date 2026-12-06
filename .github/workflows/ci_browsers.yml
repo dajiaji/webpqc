@@ -131,6 +131,14 @@ jobs:
     # Whether or not Safari was probed.
     if: ${{ !cancelled() && needs.playwright-test.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    # One deployment at a time, so that the page of an older commit never
+    # replaces the one of a newer: a run waits for the one which deploys, and
+    # a newer run which comes to wait replaces the one waiting. The one which
+    # deploys is not cancelled, so that the page is still published when the
+    # pushes come closer together than the job takes.
+    concurrency:
+      group: ${{ github.workflow }}-pages
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
