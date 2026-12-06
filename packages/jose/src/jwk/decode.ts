@@ -49,9 +49,10 @@ function decodeKey(value: unknown, size: number, name: string): Uint8Array {
  * It checks "kty", "alg", and that "pub" is the base64url encoding, with no
  * padding and no other character, of as many octets as the public key of the
  * algorithm has. A JWK with "priv" is rejected, as it is not a public key:
- * use {@link importPrivateJwk} for it. The other parameters, such as "use" and
- * "key_ops", are not checked, and neither is the public key itself, which is
- * left to the one which uses it, e.g. `createMlDsa65Verifier`.
+ * use {@link importPrivateJwk} for it. The other parameters are not checked:
+ * check "use" and "key_ops" with {@link checkJwkUsage}. Nor is the public
+ * key itself, which is left to the one which uses it, e.g.
+ * `createMlDsa65Verifier`.
  *
  * @param alg The algorithm which the key has to be for, such as
  *   {@link ML_DSA_65}.
@@ -91,14 +92,15 @@ export function importPublicJwk(
  *
  * It checks "kty", "alg", and that "pub" and "priv" are the base64url
  * encodings, with no padding and no other character, of as many octets as
- * the keys of the algorithm have. The other parameters, such as "use" and
- * "key_ops", are not checked.
+ * the keys of the algorithm have. The other parameters are not checked: check
+ * "use" and "key_ops" with {@link checkJwkUsage}.
  *
  * "pub" is checked because the key type requires it, but it is not returned:
  * only the algorithm itself can tell that it is the public key of the private
  * key, and a public key which is not would be of no use, or worse (RFC 9964,
  * Section 7.4). The public key of the private key is the one which the
- * algorithm derives from it, e.g. with `deriveMlDsa65KeyPair`.
+ * algorithm derives from it, e.g. with `deriveMlDsa65KeyPair`: use
+ * {@link importKeyPairJwk} to have both, checked to be a key pair.
  *
  * @param alg The algorithm which the key has to be for, such as
  *   {@link ML_DSA_65}.
@@ -126,8 +128,23 @@ export function importPrivateJwk(
   alg: AkpAlgorithm,
   jwk: unknown,
 ): Uint8Array {
+  return decodePrivateJwk(alg, jwk)[1];
+}
+
+/**
+ * Takes the keys out of a JWK which has the private key, as
+ * {@link importPrivateJwk} checks it.
+ *
+ * @returns The public key and the private key, in this order.
+ */
+export function decodePrivateJwk(
+  alg: AkpAlgorithm,
+  jwk: unknown,
+): [Uint8Array, Uint8Array] {
   const { name, pubSize, privSize } = algorithmOf(alg);
   const params = akpOf(name, jwk);
-  decodeKey(ownOf(params, "pub"), pubSize, "pub");
-  return decodeKey(ownOf(params, "priv"), privSize, "priv");
+  return [
+    decodeKey(ownOf(params, "pub"), pubSize, "pub"),
+    decodeKey(ownOf(params, "priv"), privSize, "priv"),
+  ];
 }

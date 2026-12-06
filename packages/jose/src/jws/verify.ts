@@ -3,6 +3,7 @@ import { decodeBase64Url } from "../base64url/decode.ts";
 import { JoseError } from "../errors.ts";
 import { ownOf } from "../own.ts";
 import { checkB64 } from "./b64.ts";
+import { checkTyp, typOf } from "./typ.ts";
 import {
   DEFAULT_MAX_HEADER_LENGTH,
   DEFAULT_MAX_LENGTH,
@@ -38,9 +39,9 @@ import type {
  * another implementation might read otherwise. A parameter of the header is
  * the one which it has itself: nothing of `Object.prototype` is taken for
  * one. A JWS, or a header, which is longer than the limit of the options is
- * rejected before it is decoded. The other header parameters, such as "kid"
- * and "typ", are not checked, and the size of the signature is the
- * verifier's to check.
+ * rejected before it is decoded. "typ" is checked if the option `typ` is
+ * given. The other header parameters, such as "kid", are not checked, and the
+ * size of the signature is the verifier's to check.
  *
  * @param verifier What verifies the signature with the public key: see
  *   {@link JwsVerifier}.
@@ -48,9 +49,9 @@ import type {
  * @param opts Options: see {@link JwsVerifyOptions}.
  * @returns A promise that resolves to the header and the payload of the JWS.
  * @throws {JoseError} if the verifier has no "alg" which is a string other
- *   than "" and "none", if a limit is not valid, if the JWS is not one of the
- *   algorithm of the verifier or is longer than a limit, or if its signature
- *   is not valid. What the verifier throws is thrown as it is.
+ *   than "" and "none", if an option is not valid, if the JWS is not one of
+ *   the algorithm of the verifier, is longer than a limit or does not have
+ *   "typ" of the option, or if its signature is not valid. What the verifier throws is thrown as it is.
  *
  * @example
  *
@@ -87,6 +88,8 @@ export async function verifyJws(
     "maxHeaderLength",
     DEFAULT_MAX_HEADER_LENGTH,
   );
+  // An object, if it is given, as limitOf checks.
+  const typ = typOf(opts);
   const parts = partsOf(jws, maxLength);
   const header = headerOf(parts[0], maxHeaderLength);
   // The algorithm is the one of the verifier, whatever the JWS says.
@@ -97,6 +100,12 @@ export async function verifyJws(
     throw new JoseError('"crit" is not supported');
   }
   checkB64(header);
+  // The kind of the JWS, if the application tells it, so that one of another
+  // kind, which is signed with the same key, is not taken for one of it (RFC
+  // 8725, Section 3.11).
+  if (typ !== undefined) {
+    checkTyp(header, typ);
+  }
   const payload = decodeBase64Url(parts[1]);
   // Of any size: the verifier knows the one of a signature of its algorithm.
   const sig = decodeBase64Url(parts[2]);

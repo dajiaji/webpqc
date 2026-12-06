@@ -45,6 +45,7 @@ import {
   createSlhDsaShake256fVerifier,
   createSlhDsaShake256sSigner,
   createSlhDsaShake256sVerifier,
+  deriveSlhDsaShake128fKeyPair,
   generateSlhDsaShake128fKeyPair,
   generateSlhDsaShake128sKeyPair,
   generateSlhDsaShake192fKeyPair,
@@ -59,6 +60,7 @@ import {
   decodeJwsHeader,
   exportPrivateJwk,
   exportPublicJwk,
+  importKeyPairJwk,
   importPrivateJwk,
   importPublicJwk,
   JoseError,
@@ -261,6 +263,63 @@ describe("The keys of the packages of webpqc", () => {
         const seed = importPrivateJwk(ML_KEM_768, jwk);
         assertEquals((await deriveMlKem768KeyPair(seed))[0], pk);
       }
+    });
+  });
+
+  describe("importKeyPairJwk", () => {
+    const CASES: [
+      AkpAlgorithm,
+      () => Promise<KeyPair>,
+      (sk: Uint8Array) => Promise<KeyPair>,
+    ][] = [
+      [ML_DSA_65, generateMlDsa65KeyPair, deriveMlDsa65KeyPair],
+      [ML_KEM_768, generateMlKem768KeyPair, deriveMlKem768KeyPair],
+      // The seed of SLH-DSA is the first three quarters of the private key.
+      [
+        SLH_DSA_SHAKE_128F,
+        generateSlhDsaShake128fKeyPair,
+        (sk) => deriveSlhDsaShake128fKeyPair(sk.subarray(0, 48)),
+      ],
+    ];
+
+    for (const [alg, generateKeyPair, deriveKeyPair] of CASES) {
+      it(`should give the key pair of a JWK of one (${alg.alg})`, async () => {
+        const [pk, sk] = await generateKeyPair();
+        const jwk = transfer(exportPrivateJwk(alg, pk, sk));
+        assertEquals(await importKeyPairJwk(alg, jwk, deriveKeyPair), [pk, sk]);
+      });
+
+      it(`should throw for a JWK of the public key of another key pair (${alg.alg})`, async () => {
+        const [, sk] = await generateKeyPair();
+        const [other] = await generateKeyPair();
+        const jwk = transfer(exportPrivateJwk(alg, other, sk));
+        await assertRejects(
+          () => importKeyPairJwk(alg, jwk, deriveKeyPair),
+          JoseError,
+          '"pub" must be the public key of "priv"',
+        );
+      });
+    }
+
+    it("should throw for a private key of SLH-DSA with PK.root of another one", async () => {
+      // "pub" is the half of "priv" which the seed does not tell: both are of
+      // another key pair, which the seed derives no PK.root of.
+      const [pk, sk] = await generateSlhDsaShake128fKeyPair();
+      const forged = sk.slice();
+      forged.set(pk.map((b) => b ^ 1).subarray(16), 48);
+      const pub = pk.slice();
+      pub.set(forged.subarray(48), 16);
+      const jwk = transfer(exportPrivateJwk(SLH_DSA_SHAKE_128F, pub, forged));
+      await assertRejects(
+        () =>
+          importKeyPairJwk(
+            SLH_DSA_SHAKE_128F,
+            jwk,
+            (sk) => deriveSlhDsaShake128fKeyPair(sk.subarray(0, 48)),
+          ),
+        JoseError,
+        '"pub" must be the public key of "priv"',
+      );
     });
   });
 

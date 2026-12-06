@@ -32,9 +32,12 @@ export type {
   AkpPrivateJwk,
   AkpPublicJwk,
   JwkCommonParameters,
+  JwkUsage,
 } from "./src/jwk/types.ts";
 export { exportPrivateJwk, exportPublicJwk } from "./src/jwk/encode.ts";
 export { importPrivateJwk, importPublicJwk } from "./src/jwk/decode.ts";
+export { importKeyPairJwk } from "./src/jwk/keyPair.ts";
+export { checkJwkUsage } from "./src/jwk/usage.ts";
 export { calculateJwkThumbprint } from "./src/jwk/thumbprint.ts";
 export type { JwkThumbprintOptions } from "./src/jwk/thumbprint.ts";
 export { ML_DSA_44, ML_DSA_65, ML_DSA_87 } from "./src/jwk/mlDsa.ts";

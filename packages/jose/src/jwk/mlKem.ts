@@ -9,7 +9,8 @@ import type { AkpAlgorithm } from "./types.ts";
  * key (800 octets), and "priv" is the 64-octet seed `d || z`, which is the
  * private key of `@webpqc/mlkem`.
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const ML_KEM_512: AkpAlgorithm<"ML-KEM-512"> = {
   alg: "ML-KEM-512",
@@ -23,7 +24,8 @@ export const ML_KEM_512: AkpAlgorithm<"ML-KEM-512"> = {
  * key (1184 octets), and "priv" is the 64-octet seed `d || z`, which is the
  * private key of `@webpqc/mlkem`.
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const ML_KEM_768: AkpAlgorithm<"ML-KEM-768"> = {
   alg: "ML-KEM-768",
@@ -37,7 +39,8 @@ export const ML_KEM_768: AkpAlgorithm<"ML-KEM-768"> = {
  * key (1568 octets), and "priv" is the 64-octet seed `d || z`, which is the
  * private key of `@webpqc/mlkem`.
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const ML_KEM_1024: AkpAlgorithm<"ML-KEM-1024"> = {
   alg: "ML-KEM-1024",

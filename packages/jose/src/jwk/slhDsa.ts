@@ -14,7 +14,8 @@ import type { AkpAlgorithm } from "./types.ts";
  * represent its keys: "pub" is the public key (32 octets), and "priv" is the
  * private key (64 octets).
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const SLH_DSA_SHAKE_128S: AkpAlgorithm<"SLH-DSA-SHAKE-128s"> = {
   alg: "SLH-DSA-SHAKE-128s",
@@ -27,7 +28,8 @@ export const SLH_DSA_SHAKE_128S: AkpAlgorithm<"SLH-DSA-SHAKE-128s"> = {
  * keys (Modern Algorithms in the Web Cryptography API): "pub" is the public
  * key (32 octets), and "priv" is the private key (64 octets).
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const SLH_DSA_SHAKE_128F: AkpAlgorithm<"SLH-DSA-SHAKE-128f"> = {
   alg: "SLH-DSA-SHAKE-128f",
@@ -40,7 +42,8 @@ export const SLH_DSA_SHAKE_128F: AkpAlgorithm<"SLH-DSA-SHAKE-128f"> = {
  * keys (Modern Algorithms in the Web Cryptography API): "pub" is the public
  * key (48 octets), and "priv" is the private key (96 octets).
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const SLH_DSA_SHAKE_192S: AkpAlgorithm<"SLH-DSA-SHAKE-192s"> = {
   alg: "SLH-DSA-SHAKE-192s",
@@ -53,7 +56,8 @@ export const SLH_DSA_SHAKE_192S: AkpAlgorithm<"SLH-DSA-SHAKE-192s"> = {
  * keys (Modern Algorithms in the Web Cryptography API): "pub" is the public
  * key (48 octets), and "priv" is the private key (96 octets).
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const SLH_DSA_SHAKE_192F: AkpAlgorithm<"SLH-DSA-SHAKE-192f"> = {
   alg: "SLH-DSA-SHAKE-192f",
@@ -66,7 +70,8 @@ export const SLH_DSA_SHAKE_192F: AkpAlgorithm<"SLH-DSA-SHAKE-192f"> = {
  * keys (Modern Algorithms in the Web Cryptography API): "pub" is the public
  * key (64 octets), and "priv" is the private key (128 octets).
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const SLH_DSA_SHAKE_256S: AkpAlgorithm<"SLH-DSA-SHAKE-256s"> = {
   alg: "SLH-DSA-SHAKE-256s",
@@ -79,7 +84,8 @@ export const SLH_DSA_SHAKE_256S: AkpAlgorithm<"SLH-DSA-SHAKE-256s"> = {
  * keys (Modern Algorithms in the Web Cryptography API): "pub" is the public
  * key (64 octets), and "priv" is the private key (128 octets).
  *
- * The value of "alg" is not registered for JOSE yet.
+ * The value of "alg" is not registered for JOSE yet, so it is experimental:
+ * it may change in any version before 1.0.0.
  */
 export const SLH_DSA_SHAKE_256F: AkpAlgorithm<"SLH-DSA-SHAKE-256f"> = {
   alg: "SLH-DSA-SHAKE-256f",
