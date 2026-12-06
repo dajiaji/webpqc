@@ -266,7 +266,15 @@ const BROWSER_IDS = [
   "servo",
   "ladybird",
 ];
-const SERVER_ORDER = ["node", "electron", "deno", "bun", "workerd", "llrt"];
+const SERVER_ORDER = [
+  "node",
+  "electron",
+  "deno",
+  "bun",
+  "workerd",
+  "fastly",
+  "llrt",
+];
 const UNSPECIFIED_GROUPS: Group[] = UNSPECIFIED.map((group) => ({
   name: group.name,
   rows: group.features.map((f) => ({ label: f, features: [f] })),

@@ -83,6 +83,7 @@
     "test:fndsa": "cd packages/fndsa && deno task test",
     "test:jose": "cd packages/jose && deno task test",
     "test:cloudflare": "./scripts/test_cloudflare.sh",
+    "test:fastly": "./scripts/test_fastly.sh",
     "status": "deno task status:build && deno task status:serve",
     "status:install": "cd status && npm ci && npx playwright install",
     "status:collect": "cd status && npm run collect --",

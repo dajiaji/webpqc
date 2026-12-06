@@ -6,14 +6,14 @@ import { execFile, execFileSync, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import type { IncomingMessage, Server } from "node:http";
 import { createServer as createNetServer } from "node:net";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 
-import { CLI, WORKER } from "./build.ts";
+import { CLI, FASTLY, WORKER } from "./build.ts";
 import { DIST, SITE, TOOL_ROOT } from "./paths.ts";
 import type { ProbeResult } from "./probe.ts";
 
@@ -68,6 +68,26 @@ const POSTING_BROWSERS = {
  * It downloads Electron when it is run for the first time.
  */
 const ELECTRON = join(TOOL_ROOT, "node_modules", "electron", "cli.js");
+
+/**
+ * The command of the compiler of @fastly/js-compute, of the dependencies of
+ * this tool, and Viceroy, which runs what it compiled as Fastly Compute does.
+ */
+const JS_COMPUTE = join(
+  TOOL_ROOT,
+  "node_modules",
+  "@fastly",
+  "js-compute",
+  "dist",
+  "cli",
+  "js-compute-runtime-cli.js",
+);
+const VICEROY = "viceroy";
+/**
+ * How long Viceroy may take to tell its version, and to compile the module
+ * and listen. Not for js-compute-runtime, which is given {@link TIMEOUT_MS}.
+ */
+const VICEROY_TIMEOUT_MS = 120_000;
 
 /** The driver of Safari, which macOS has. */
 const SAFARI_DRIVER = "safaridriver";
@@ -471,6 +491,126 @@ const worker :Workerd.Worker = (
   }
 }
 
+/**
+ * Runs a command to its end, within `timeout` milliseconds, and gives what it
+ * printed.
+ */
+function output(
+  command: string,
+  args: string[],
+  timeout: number,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      command,
+      args,
+      { timeout, maxBuffer: MAX_RESULT },
+      (error, stdout) => error ? reject(error) : resolve(stdout),
+    );
+  });
+}
+
+/**
+ * Gets the body of `url`, without the time limits of `fetch`: Viceroy sends
+ * the response only once the probe has ended, which takes minutes.
+ */
+function getText(url: string): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, (res) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      res.on("data", (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > MAX_RESULT) {
+          req.destroy(new Error("The result is too long."));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      res.on("end", () => {
+        resolve({
+          status: res.statusCode ?? 0,
+          body: Buffer.concat(chunks).toString(),
+        });
+      });
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+/**
+ * Runs the bundle of fastly.ts on Fastly Compute: compiles it to WebAssembly
+ * with @fastly/js-compute, and serves it with Viceroy, the local runtime of
+ * Fastly Compute, from `PATH`.
+ */
+async function runFastly(): Promise<ProbeResult> {
+  // Skipped, as a command which is not found is, before it is compiled.
+  const viceroy = (await output(VICEROY, ["--version"], VICEROY_TIMEOUT_MS))
+    .trim();
+  const version = await packageVersion("@fastly/js-compute");
+  const wasm = join(DIST, "fastly.wasm");
+  // Without a limit of its own: compiling takes longer than starting Viceroy,
+  // the more so on a slow machine.
+  await output(process.execPath, [JS_COMPUTE, FASTLY, wasm], TIMEOUT_MS);
+  const port = await freePort();
+  const child = spawn(
+    VICEROY,
+    ["serve", "--addr", `127.0.0.1:${port}`, wasm],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  // The end of what it says, which is shown only if it fails.
+  let said = "";
+  child.stderr!.on("data", (chunk: Buffer) => {
+    said = (said + chunk.toString()).slice(-4096);
+  });
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const exited = new Promise<never>((_, reject) => {
+      child.on("error", reject);
+      child.on("exit", (code, signal) => {
+        reject(new Error(`${VICEROY} exited: ${code ?? signal}`));
+      });
+    });
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(`${VICEROY} did not respond in time`));
+      }, TIMEOUT_MS);
+    });
+    const respond = async () => {
+      // Until it listens.
+      const deadline = Date.now() + VICEROY_TIMEOUT_MS;
+      for (;;) {
+        try {
+          return await getText(`http://127.0.0.1:${port}/`);
+        } catch (e: unknown) {
+          const code = (e as NodeJS.ErrnoException).code;
+          if (code !== "ECONNREFUSED" || Date.now() > deadline) throw e;
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+      }
+    };
+    const { status, body } = await Promise.race([respond(), exited, timeout]);
+    if (status !== 200) {
+      throw new Error(`${VICEROY} responded with ${status}: ${body}`);
+    }
+    const result = JSON.parse(body) as ProbeResult;
+    result.runtime = {
+      name: "Fastly Compute",
+      version: `js-compute ${version} (${viceroy})`,
+    };
+    return result;
+  } catch (e: unknown) {
+    process.stderr.write(said);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    child.kill();
+    await rm(wasm, { force: true });
+  }
+}
+
 /** The major version of the Node.js at `path`, which its result is named by. */
 function nodeMajor(path: string): string {
   let version: string;
@@ -546,6 +686,7 @@ export function targets(
         id: "workerd-flag",
         run: () => runWorkerd(["webcrypto_modern_algorithms"]),
       },
+      { id: "fastly", run: () => runFastly() },
       ...Object.keys(BROWSERS).map((id) => ({
         id,
         run: async () => runBrowser(id, await origin()),

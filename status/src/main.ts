@@ -36,9 +36,9 @@ const USAGE = `Usage: node src/main.ts [options]
 
 Options:
   --only <id>     Only probe the given runtime; repeatable
-                  (node | electron | deno | bun | llrt | workerd | chrome |
-                  edge | chromium | firefox | webkit | safari | servo |
-                  ladybird). The results of the others are kept.
+                  (node | electron | deno | bun | llrt | workerd | fastly |
+                  chrome | edge | chromium | firefox | webkit | safari |
+                  servo | ladybird). The results of the others are kept.
   --node <path>   Also probe the Node.js at <path>, of another major version
                   than the one which runs this tool; repeatable
   --build-only    Build the page with the results which exist, without probing

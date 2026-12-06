@@ -34,8 +34,11 @@ in the Web Cryptography API, so only `@webpqc/*` in TypeScript is checked.
 The probe runs on Node.js, Deno, Bun, [LLRT](https://github.com/awslabs/llrt),
 [Electron](https://www.electronjs.org/) (as Node.js), Cloudflare Workers
 ([workerd](https://github.com/cloudflare/workerd), with and without
-`webcrypto_modern_algorithms`), Chromium, Firefox, WebKit, Chrome and Edge (with
-[Playwright](https://playwright.dev/)), [Servo](https://servo.org/),
+`webcrypto_modern_algorithms`),
+[Fastly Compute](https://www.fastly.com/products/edge-compute)
+([@fastly/js-compute](https://github.com/fastly/js-compute-runtime), run by
+[Viceroy](https://github.com/fastly/Viceroy)), Chromium, Firefox, WebKit, Chrome
+and Edge (with [Playwright](https://playwright.dev/)), [Servo](https://servo.org/),
 [Ladybird](https://ladybird.org/), Safari (on macOS, with `safaridriver`), and
 the browser which opens the page. A runtime which is not installed is skipped.
 
@@ -99,8 +102,9 @@ The same can be done with `deno task` from the root of the repository:
 Each run first syncs the copies of [packages/sha3](../packages/sha3/) into the
 packages with Deno (`scripts/sync_sha3.ts`). esbuild then bundles the probe and
 `@webpqc/*` (from `packages/<name>/mod.ts`) for the runtimes: `dist/cli.js` for
-the server-side runtimes, `dist/worker.js` for workerd, and `dist/site/` for the
-browsers and the page.
+the server-side runtimes, `dist/worker.js` for workerd, `dist/fastly.js` for
+Fastly Compute (compiled to WebAssembly by `js-compute-runtime` when it is
+probed), and `dist/site/` for the browsers and the page.
 
 ## Publication
 
