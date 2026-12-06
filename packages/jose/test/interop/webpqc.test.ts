@@ -64,6 +64,7 @@ import {
   importPrivateJwk,
   importPublicJwk,
   JoseError,
+  type JwsVerifier,
   ML_DSA_44,
   ML_DSA_65,
   ML_DSA_87,
@@ -90,6 +91,8 @@ import { RFC9964_EXAMPLES, RFC9964_PAYLOAD } from "../vectors/rfc9964.ts";
 type KeyPair = [Uint8Array, Uint8Array];
 
 const msg = new TextEncoder().encode("hello world");
+
+const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 /** A JWK as another party gets it. */
 const transfer = (jwk: unknown): unknown => JSON.parse(JSON.stringify(jwk));
@@ -407,6 +410,47 @@ describe("The keys of the packages of webpqc", () => {
     const sigSizeOf = (name: string): number =>
       SIGNATURE_ALGORITHMS.find((a) => a.name === name)!.sigSize;
 
+    /**
+     * The JWS Signing Input of the payload `msg` under a header which has
+     * "alg" alone.
+     */
+    const signingInputOf = (name: string): string =>
+      `${referenceEncode(utf8(JSON.stringify({ alg: name })))}.${
+        referenceEncode(msg)
+      }`;
+
+    /**
+     * Checks that a verifier takes the signature of a JWS Signing Input, and
+     * nothing which is not one of it: no signature at all, an octet less or
+     * more at the end of it, where what reads a signature of its size would
+     * stop, or its size alone, of zeros or of ones.
+     */
+    async function assertSignatureAloneVerified(
+      verifier: JwsVerifier,
+      input: string,
+      sig: Uint8Array,
+    ): Promise<void> {
+      const jwsOf = (s: Uint8Array): string => `${input}.${referenceEncode(s)}`;
+      assertEquals((await verifyJws(verifier, jwsOf(sig))).payload, msg);
+      const longer = new Uint8Array(sig.length + 1);
+      longer.set(sig);
+      for (
+        const s of [
+          new Uint8Array(0),
+          sig.subarray(0, sig.length - 1),
+          longer,
+          new Uint8Array(sig.length),
+          new Uint8Array(sig.length).fill(0xff),
+        ]
+      ) {
+        await assertRejects(
+          () => verifyJws(verifier, jwsOf(s)),
+          JoseError,
+          "the signature is not valid",
+        );
+      }
+    }
+
     it("should have signers and verifiers of the algorithms of the JWKs", async () => {
       // "alg" of a JWS is the one of the signer, and "alg" of a JWK the one
       // of the algorithm of this package: they are the same, so the key of a
@@ -509,6 +553,25 @@ describe("The keys of the packages of webpqc", () => {
           "the signature is not valid",
         );
       });
+
+      it(`should reject what is not a signature, of its size or not (${alg.alg})`, async () => {
+        const [pk, sk] = await generateKeyPair();
+        const signer = await createSigner(sk);
+        const input = signingInputOf(alg.alg);
+        const sig = await signer.sign(utf8(input));
+        signer.destroy();
+        assertEquals(sig.length, sigSizeOf(alg.alg));
+        // By the verifier as it is by default, which may leave it to the Web
+        // Cryptography API of the runtime, and by the one which verifies by
+        // itself.
+        for (const opts of [undefined, { useWebCrypto: false }]) {
+          await assertSignatureAloneVerified(
+            await createVerifier(pk, opts),
+            input,
+            sig,
+          );
+        }
+      });
     }
 
     it("should verify the JWSs of RFC 9964", async () => {
@@ -583,6 +646,74 @@ describe("The keys of the packages of webpqc", () => {
       );
     });
 
+    it("should not take the public key for a secret of HMAC", async () => {
+      // What lets a JWS choose its algorithm verifies one of "HS256" with
+      // the key which it has, as the secret: the public key, which anyone
+      // has.
+      const [pk] = await generateMlDsa65KeyPair();
+      const verifier = await createMlDsa65Verifier(pk);
+      const key = await crypto.subtle.importKey(
+        "raw",
+        pk as Uint8Array<ArrayBuffer>,
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+      const macOf = async (name: string): Promise<string> => {
+        const input = signingInputOf(name);
+        const mac = await crypto.subtle.sign(
+          "HMAC",
+          key,
+          utf8(input) as Uint8Array<ArrayBuffer>,
+        );
+        return `${input}.${referenceEncode(new Uint8Array(mac))}`;
+      };
+      await assertRejects(
+        async () => verifyJws(verifier, await macOf("HS256")),
+        JoseError,
+        '"alg" must be "ML-DSA-65"',
+      );
+      // Nor is the MAC a signature under the name of the algorithm.
+      await assertRejects(
+        async () => verifyJws(verifier, await macOf("ML-DSA-65")),
+        JoseError,
+        "the signature is not valid",
+      );
+    });
+
+    it("should not verify with a key which the header has", async () => {
+      // The header is whatever the one who made the JWS put in it: a key
+      // of their own as "jwk", or where to get one as "jku", "x5u" and
+      // "x5c", beside "kid" of the key which they have not. They are header
+      // parameters as any other, which the function does not read: the key
+      // is the one of the verifier.
+      const [pk] = await generateMlDsa65KeyPair();
+      const verifier = await createMlDsa65Verifier(pk);
+      const [ownPk, ownSk] = await generateMlDsa65KeyPair();
+      const params = {
+        kid: await calculateJwkThumbprint(ML_DSA_65, pk),
+        jwk: transfer(exportPublicJwk(ML_DSA_65, ownPk)),
+        jku: "https://attacker.example/jwks.json",
+        x5u: "https://attacker.example/cert.pem",
+        x5c: ["MIIB"],
+      };
+      const signer = await createMlDsa65Signer(ownSk);
+      const jws = await signJws(signer, msg, { header: params });
+      signer.destroy();
+      await assertRejects(
+        () => verifyJws(verifier, jws),
+        JoseError,
+        "the signature is not valid",
+      );
+      // It is a JWS of the key which signed it, with the header as it is.
+      const verified = await verifyJws(
+        await createMlDsa65Verifier(ownPk),
+        jws,
+      );
+      assertEquals(verified.header, { alg: "ML-DSA-65", ...params });
+      assertEquals(verified.payload, msg);
+    });
+
     it("should throw what the signer throws", async () => {
       const [, sk] = await generateMlDsa65KeyPair();
       const signer = await createMlDsa65Signer(sk);
@@ -643,6 +774,27 @@ describe("The keys of the packages of webpqc", () => {
         JoseError,
         '"alg" must be "SLH-DSA-SHAKE-128s"',
       );
+    });
+
+    it("should reject what is not a signature of SLH-DSA, of its size or not", async () => {
+      // With one parameter set, which signs fast: the code is the same for
+      // all of them.
+      const alg = SLH_DSA_SHAKE_128F;
+      const [pk, sk] = await generateSlhDsaShake128fKeyPair();
+      const signer = await createSlhDsaShake128fSigner(sk);
+      const input = signingInputOf(alg.alg);
+      const sig = await signer.sign(utf8(input));
+      signer.destroy();
+      assertEquals(sig.length, sigSizeOf(alg.alg));
+      // As for ML-DSA: by the Web Cryptography API of the runtime if the
+      // verifier leaves it to it by default, and by the verifier itself.
+      for (const opts of [undefined, { useWebCrypto: false }]) {
+        await assertSignatureAloneVerified(
+          await createSlhDsaShake128fVerifier(pk, opts),
+          input,
+          sig,
+        );
+      }
     });
   });
 });

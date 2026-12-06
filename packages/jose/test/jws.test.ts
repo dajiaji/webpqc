@@ -1,4 +1,9 @@
-import { assertEquals, assertRejects, assertThrows } from "@std/assert";
+import {
+  assertEquals,
+  assertInstanceOf,
+  assertRejects,
+  assertThrows,
+} from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 import { Buffer } from "node:buffer";
 import * as vm from "node:vm";
@@ -1198,6 +1203,74 @@ describe("JWS", () => {
             .maxLength;
         }
       });
+
+      it("should throw nothing but JoseError for a header which is nested deep", async () => {
+        // Arrays in arrays, and objects in objects.
+        const NESTS: [string, string][] = [["[", "]"], ['{"a":', "}"]];
+        const nested = (
+          [open, close]: [string, string],
+          depth: number,
+          value = "1",
+        ): string =>
+          `{"alg":"ML-DSA-44","x":${open.repeat(depth)}${value}${
+            close.repeat(depth)
+          }}`;
+
+        // A depth which any engine parses: the header is taken as it is, and
+        // two members of one name are found at the bottom of it.
+        for (const nest of NESTS) {
+          const json = nested(nest, 100);
+          const { header } = await verifyJws(
+            toyVerifier(alg),
+            toyJwsOf(alg, json, payload),
+          );
+          assertEquals(header, JSON.parse(json));
+          assertEquals(decodeJwsHeader(toyJwsOf(alg, json)), JSON.parse(json));
+          await assertNotVerified(
+            toyJwsOf(alg, nested(nest, 100, '{"b":1,"b":2}'), payload),
+            "the header must have no two members of one name",
+          );
+        }
+
+        // As deep as a header of the default limit can be, which is 49,152
+        // octets of JSON: 24,563 arrays, or 8,187 objects. JSON.parse may run
+        // out of the stack for it, and throw RangeError. Whether it does is
+        // the engine's, and depends on how deep the stack is already, so
+        // such a header is either taken, or rejected as any which is not
+        // JSON: nothing else is thrown, and the verifier is not asked for
+        // one which is rejected.
+        const notJson = "the header must be a JSON object in base64url";
+        const assertTakenOrNotJson = (thrown: unknown): void => {
+          if (thrown !== undefined) {
+            assertInstanceOf(thrown, JoseError);
+            assertEquals(thrown.message, notJson);
+          }
+        };
+        const room = 49152 - nested(NESTS[0], 0).length;
+        for (const nest of NESTS) {
+          const depth = Math.floor(room / (nest[0].length + nest[1].length));
+          const jws = toyJwsOf(alg, nested(nest, depth), payload);
+          // Not longer than the limit, which would reject it otherwise.
+          assertEquals(jws.indexOf(".") > 65536 - 8, true);
+          assertEquals(jws.indexOf(".") <= 65536, true);
+
+          const verifier = countingVerifier(alg);
+          const thrown = await verifyJws(verifier, jws).then(
+            () => undefined,
+            (e: unknown) => e,
+          );
+          assertTakenOrNotJson(thrown);
+          assertEquals(verifier.calls, thrown === undefined ? 1 : 0);
+
+          let caught: unknown;
+          try {
+            decodeJwsHeader(jws);
+          } catch (e) {
+            caught = e;
+          }
+          assertTakenOrNotJson(caught);
+        }
+      });
     });
 
     it("should throw for a header with __proto__ at any depth", async () => {
@@ -1525,6 +1598,22 @@ describe("JWS", () => {
       for (const jws of NOT_STRINGS) {
         await assertNotVerified(jws, "jws must be a string of three parts");
       }
+      // Nor the JWS JSON Serialization (RFC 7515, Section 7.2) of a JWS which
+      // is valid, flattened or general, as the object which it is: one which
+      // took both might verify one part of it, and give another.
+      const [header, body, sig] = toyJwsOf(alg, '{"alg":"ML-DSA-44"}', payload)
+        .split(".");
+      for (
+        const jws of [
+          { protected: header, payload: body, signature: sig },
+          {
+            payload: body,
+            signatures: [{ protected: header, signature: sig }],
+          },
+        ]
+      ) {
+        await assertNotVerified(jws, "jws must be a string of three parts");
+      }
     });
 
     it("should throw for a string which has not three parts", async () => {
@@ -1542,6 +1631,12 @@ describe("JWS", () => {
           // A JWE has five.
           `${header}.${body}.${sig}.${body}.${sig}`,
           ".".repeat(1000),
+          // The JWS JSON Serialization as a text, flattened and general.
+          JSON.stringify({ protected: header, payload: body, signature: sig }),
+          JSON.stringify({
+            payload: body,
+            signatures: [{ protected: header, signature: sig }],
+          }),
         ]
       ) {
         await assertNotVerified(jws, "jws must be a string of three parts");
@@ -1663,6 +1758,10 @@ describe("JWS", () => {
       for (
         const name of [
           "none",
+          // "none" as what compares the name without its case takes it.
+          "None",
+          "NONE",
+          "nOnE",
           "",
           "ML-DSA-65",
           "ml-dsa-44",
@@ -1676,11 +1775,13 @@ describe("JWS", () => {
           '"alg" must be "ML-DSA-44"',
         );
       }
-      // One which is not signed, as it tells.
-      await assertNotVerified(
-        `${encodeText('{"alg":"none"}')}.${payload}.`,
-        '"alg" must be "ML-DSA-44"',
-      );
+      // One which is not signed, as it tells, however it writes "none".
+      for (const name of ["none", "None", "NONE", "nOnE"]) {
+        await assertNotVerified(
+          `${encodeText(JSON.stringify({ alg: name }))}.${payload}.`,
+          '"alg" must be "ML-DSA-44"',
+        );
+      }
     });
 
     it("should verify with the algorithm of the verifier, not the one of the JWS", async () => {
