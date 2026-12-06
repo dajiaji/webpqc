@@ -20,9 +20,10 @@ is a public key.</p>
 <p>It checks &quot;kty&quot;, &quot;alg&quot;, and that &quot;pub&quot; is the base64url encoding, with no
 padding and no other character, of as many octets as the public key of the
 algorithm has. A JWK with &quot;priv&quot; is rejected, as it is not a public key:
-use <a href="importPrivateJwk.html" class="tsd-kind-function">importPrivateJwk</a> for it. The other parameters, such as &quot;use&quot; and
-&quot;key_ops&quot;, are not checked, and neither is the public key itself, which is
-left to the one which uses it, e.g. <code>createMlDsa65Verifier</code>.</p>
+use <a href="importPrivateJwk.html" class="tsd-kind-function">importPrivateJwk</a> for it. The other parameters are not checked:
+check &quot;use&quot; and &quot;key_ops&quot; with <a href="checkJwkUsage.html" class="tsd-kind-function">checkJwkUsage</a>. Nor is the public
+key itself, which is left to the one which uses it, e.g.
+<code>createMlDsa65Verifier</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -46,7 +47,7 @@ left to the one which uses it, e.g. <code>createMlDsa65Verifier</code>.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/d2cc0f558cc309e21c9c06d292914f7d850d9f96/packages/jose/src/jwk/decode.ts#L76">packages/jose/src/jwk/decode.ts:76</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/8adeca92c89b63e99f760181353ea3fdcce6f8f8/packages/jose/src/jwk/decode.ts#L77">packages/jose/src/jwk/decode.ts:77</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
