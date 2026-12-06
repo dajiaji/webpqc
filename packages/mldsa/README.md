@@ -33,7 +33,7 @@ An ML-DSA (NIST FIPS 204) implementation written in TypeScript.<br>
 - ✅ Uses the native ML-DSA of the Web Cryptography API when the runtime has it,
   and falls back to the TypeScript implementation otherwise.
 - ✅ Tree-shaking friendly: key generation, the signer and the verifier are
-  separated, so an application bundles only the code of the roles which it uses.
+  separated.
 - ✅ Passed all the tests for the pure ML-DSA published by
   [usnistgov/ACVP-Server](https://github.com/usnistgov/ACVP-Server/tree/master/gen-val/json-files)
   and
@@ -68,29 +68,20 @@ import {
 } from "@webpqc/mldsa";
 
 // Generate a key pair. The private key is a 32-octet seed.
-// generateMlDsa44KeyPair and generateMlDsa87KeyPair are also available.
+// The functions of ML-DSA-44 and ML-DSA-87 are also available, and
+// deriveMlDsa65KeyPair(seed) derives a key pair deterministically.
 const [pk, sk] = await generateMlDsa65KeyPair();
-//// Deterministic key generation is also supported
-// const seed = new Uint8Array(32);
-// globalThis.crypto.getRandomValues(seed);
-// const [pk, sk] = await deriveMlDsa65KeyPair(seed);
 
-// Create a signer which holds the private key.
-// createMlDsa44Signer and createMlDsa87Signer are also available.
+// Create a signer which holds sk, and sign any number of messages with it.
 const signer = await createMlDsa65Signer(sk);
-
-// The signer signs any number of messages.
 const msg = new TextEncoder().encode("hello world");
 const sig = await signer.sign(msg);
 
 // Erase the private key which the signer holds, when it is no longer needed.
 signer.destroy();
 
-// Create a verifier which holds the public key.
-// createMlDsa44Verifier and createMlDsa87Verifier are also available.
+// Create a verifier which holds pk, and verify signatures with it.
 const verifier = await createMlDsa65Verifier(pk);
-
-// The verifier verifies any number of signatures.
 const ok = await verifier.verify(sig, msg);
 // ok === true
 ```
@@ -118,23 +109,20 @@ const deterministicSig = await signer.sign(msg, { seed: new Uint8Array(32) });
 
 ### Private key formats
 
-The private key is the 32-octet seed of FIPS 204 (`xi`), which is also what the
-Web Cryptography API imports and exports (`raw-seed`). For interoperability,
-`createMlDsa*Signer` also accepts a private key in the expanded form of FIPS 204
-(`skEncode`), and `expandMlDsa*PrivateKey` converts a seed to it.
+The private key is the 32-octet seed of FIPS 204 (`xi`), which the Web
+Cryptography API also uses (`raw-seed`). `createMlDsa*Signer` also accepts the
+expanded form of FIPS 204 (`skEncode`), which `expandMlDsa*PrivateKey` converts
+a seed to.
 
 ```ts
 const expanded = await expandMlDsa65PrivateKey(sk); // 4032 octets
-const signer = await createMlDsa65Signer(expanded);
 ```
 
 ### Web Cryptography API
 
 A signer and a verifier delegate to the native ML-DSA of the runtime
 ([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/))
-if it has one, and use the TypeScript implementation otherwise. Both give the
-same results. The option `useWebCrypto` of `createMlDsa*Signer` and
-`createMlDsa*Verifier` controls it:
+if it has one, with the same results. The option `useWebCrypto` controls it:
 
 | `useWebCrypto`     | Delegates                                                                |
 | ------------------ | ------------------------------------------------------------------------ |
@@ -146,11 +134,10 @@ same results. The option `useWebCrypto` of `createMlDsa*Signer` and
 const signer = await createMlDsa65Signer(sk, { useWebCrypto: false });
 ```
 
-Node.js before 24.23 and 26.12 prints an `ExperimentalWarning` when its native
-ML-DSA is used, so `"auto"` does not use it there. The TypeScript implementation
-is also used for what the native one cannot do: a private key in the expanded
-form, signing with a `seed`, and a context string on a runtime which does not
-support one (Deno 2.9).
+Node.js before 24.23 and 26.12 prints an `ExperimentalWarning` for its native
+ML-DSA. The TypeScript implementation is also used for what the native one
+cannot do: a private key in the expanded form, signing with a `seed`, and a
+context string where the runtime does not support one (Deno 2.9).
 
 See the [documentation](https://dajiaji.github.io/webpqc/docs/mldsa/main/) for
 the details of the API.

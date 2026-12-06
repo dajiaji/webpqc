@@ -6,96 +6,43 @@ with two other implementations, using the same parameter sets as
 [`bench/bundle`](../bundle/README.md):
 
 - [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), the
-  pure JavaScript implementation which is most widely used.
+  most widely used pure JavaScript implementation.
 - [`@oqs/liboqs-js`](https://github.com/open-quantum-safe/liboqs-js),
   [liboqs](https://github.com/open-quantum-safe/liboqs) compiled to WebAssembly.
 
-`@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` are measured twice, as two
-libraries:
+`@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` are measured as two
+libraries: `webpqc (JS)` (`useWebCrypto: false`) and `webpqc (WebCrypto)`
+(`useWebCrypto: true`, delegating to the Web Cryptography API of the runtime;
+`keygen` is not measured for it). As a package silently falls back to
+TypeScript, the tool checks before and during the run that the Web Cryptography
+API really did each operation, and leaves out (with a message) what it did not.
 
-- `webpqc (JS)`: with `useWebCrypto: false`, so that they encapsulate and
-  decapsulate, and sign and verify, by themselves, as `@webpqc/*` packages do
-  for the other algorithms.
-- `webpqc (WebCrypto)`: with `useWebCrypto: true`, so that they delegate those
-  operations to the Web Cryptography API of the runtime. They still generate key
-  pairs by themselves, so `keygen` is not measured for it. Where the Web
-  Cryptography API cannot do an operation, they fall back to `webpqc (JS)`
-  silently, so the tool checks that they do not:
-  - Before the run, it imports a key pair to the Web Cryptography API in the
-    formats which the package uses, and does the operations. For ML-KEM, it
-    encapsulates and decapsulates separately, each against `webpqc (JS)`, and
-    `webpqc (WebCrypto)` is left out of the operations of the one which fails,
-    with a message. For ML-DSA and SLH-DSA, it signs and verifies the signature,
-    and `webpqc (WebCrypto)` is left out of the suite if that fails, with a
-    message. The private key is imported as the package imports it: the seed of
-    ML-DSA (`raw-seed`), and the whole private key of SLH-DSA (`raw-private`).
-  - During the measurement, it counts what the Web Cryptography API returns and
-    the package takes: the results of `encapsulateBits()` and
-    `decapsulateBits()` which have the sizes of the parameter set, the
-    signatures which `sign()` returns, and the signatures which `verify()`
-    accepts. Anything else is left to `webpqc (JS)`. If an operation has fewer
-    of them than it has iterations, its numbers are left out of the report, with
-    a message.
+`@webpqc/*` packages are built from the repository sources. esbuild bundles an
+adapter for each library and suite ([`src/libs.ts`](./src/libs.ts)), so that
+all libraries go through the same measurement loop. Before measuring, the tool
+checks that the libraries interoperate.
 
-Node.js prints an `ExperimentalWarning` for ML-KEM and ML-DSA before 24.23, in
-25, and in 26 before 26.12, and for ML-KEM-512 in every version so far.
-`npm run bench` and `npm start` suppress it.
-
-`@webpqc/*` packages are built from the current repository sources, and the
-other two come from `node_modules`. esbuild bundles an adapter for each library
-and suite (`bundle`, ESM, `target=esnext`, no minification), and the runtime
-loads the results, so that the libraries go through the same measurement loop.
-Adapter sources are generated in [`src/libs.ts`](./src/libs.ts).
-
-`@oqs/liboqs-js` is left out of the bundle of its adapter, and the runtime loads
-it from `node_modules`: it loads the module of an algorithm, which has the
-WebAssembly binary, with a dynamic import which a bundler cannot follow, and
-what it ships is built and minified already.
+HQC is measured for `@webpqc/hqc` only, as neither of the other two implements
+HQC v5.1. `@webpqc/fndsa` (Falcon round 3) is compared with the padded variants
+of the other two, which have its fixed-size signature format.
 
 ## Runtimes
 
-The tool runs on Node.js, which bundles the adapters, and the measurement
-([`src/measure.ts`](./src/measure.ts)) runs in the runtime which `--runtime`
-names ([`src/runtimes.ts`](./src/runtimes.ts)):
+The tool runs on Node.js and runs the measurement
+([`src/measure.ts`](./src/measure.ts)) in the runtime which `--runtime` names:
 
-| `--runtime`      | Runtime                              | How                                                                                                                                |
-| ---------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `node` (default) | The Node.js which runs the tool      | It imports the measurement and the bundles itself                                                                                  |
-| `deno`           | The Deno in `PATH`                   | `deno run` without the configuration of the repository, reading only the tool; an import map resolves `@oqs/liboqs-js`             |
-| `chrome`         | The stable Chrome which is installed | Headless, through Playwright, with a page which the tool serves on the loopback interface; an import map resolves `@oqs/liboqs-js` |
+| `--runtime`      | Runtime                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `node` (default) | The Node.js which runs the tool                          |
+| `deno`           | The Deno in `PATH`                                       |
+| `chrome`         | The installed stable Chrome, headless through Playwright |
 
-`@oqs/liboqs-js` loads a variant of the module of an algorithm for Deno, and the
-same one as Node.js for Chrome. The page of Chrome is isolated from other
-origins (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`), so
-that `performance.now()`, which times each iteration, has a resolution of 5 µs,
-not 100 µs: still coarse for the fastest operations, which take tens of
-microseconds, but the mean is over many iterations. To install Chrome, if it is
-not installed, run `npx playwright install chrome`.
-
-The reports name the runtime and its version (`meta.runtime` of the JSON
-report), and `meta.node` is the Node.js which ran the tool.
-
-Before measuring, the tool checks each suite for interoperability, with a key
-pair generated by each library in turn. Every library decapsulates what every
-library encapsulated, and every library verifies a signature of another one. An
-operation which `webpqc (WebCrypto)` is left out of, as above, is left out of
-this check as well.
-
-Neither of the other two implements the version of HQC which `@webpqc/hqc` does
-(HQC specifications v5.1): `@noble/post-quantum` has no HQC, and liboqs has an
-earlier version, whose keys and ciphertexts differ. The HQC suites are therefore
-measured for `@webpqc/hqc` only: the report has `-` for the other sides.
-
-`@webpqc/fndsa` implements Falcon of the round 3 submission (Falcon
-specification v1.2), as FIPS 206 is not published yet. It is measured against
-the padded variants of the other two (`falcon512padded` of
-`@noble/post-quantum`, and `createFalconPadded512()` of `@oqs/liboqs-js`), which
-have its signature format, of a fixed size.
+Chrome runs on a cross-origin-isolated page, so that `performance.now()` has a
+resolution of 5 µs. To install Chrome, run `npx playwright install chrome`.
 
 ## Usage
 
-Requires Node.js >= 24, npm and Deno, and Chrome to measure on it. The sources
-are TypeScript, which Node.js runs directly.
+Requires Node.js >= 24, npm and Deno, and Chrome to measure on it.
 
 ```sh
 cd bench/perf
@@ -103,16 +50,8 @@ npm ci
 npm run bench
 ```
 
-Each run first updates the copies of [packages/sha3](../../packages/sha3/) in
-the packages, which Git does not track, with Deno (`scripts/sync_sha3.ts`), so
-that the bundles are built from the current working tree. Deno therefore has to
-be installed as well.
-
-Results are written to `results.md` and `results.json`, which are ignored by
-Git. A run of all the suites takes several minutes, most of which goes to the
-SLH-DSA parameter sets for small signatures (`s`).
-
-To select suites or operations, or change the measurement parameters:
+Results are written to `results.md` and `results.json`. A run of all the suites
+takes several minutes, mostly for the SLH-DSA `s` parameter sets.
 
 ```sh
 npm start -- --filter mlkem
@@ -122,9 +61,6 @@ npm start -- --filter mldsa --message 1024
 npm start -- --runtime deno --json results.deno.json
 npm start -- --runtime chrome --json results.chrome.json
 ```
-
-Each run writes its bundles to a directory of its own, `dist/run-*`, and removes
-it afterwards. With `--keep`, the directory is kept and its path is printed.
 
 Use `npm start -- --help` for all options and `npm run typecheck` to type-check
 the tool.
@@ -143,94 +79,41 @@ the tool.
 | `import+sign`   | ML-DSA, FN-DSA          | Importing a private key, and signing with it         |
 | `import+verify` | ML-DSA, FN-DSA          | Importing a public key, and verifying with it        |
 
-The WebAssembly module of `@oqs/liboqs-js`, the ciphertext for the decapsulation
-and the signature for the verification are prepared outside the timed loop. The
-ciphertext is one for all the libraries, which `webpqc (JS)` encapsulated. The
-message which is signed is 64 bytes by default (`--message`), and the context
-string is empty. Each library signs in its default way, which is the randomized
-(hedged) variant for `@webpqc` and `@noble/post-quantum`.
+`@webpqc/*` holds a key in an encapsulator, decapsulator, signer or verifier,
+while the other two libraries decode the key on every call. `encap`, `decap`,
+`sign` and `verify` therefore measure many operations with one key, and the
+`import+*` operations one operation per key; for the other two libraries both
+time the same calls. A private key of `@webpqc/mlkem` and `@webpqc/mldsa` is
+imported from the seed, which includes the key expansion.
 
-### Importing a key
-
-`@webpqc/mlkem` and `@webpqc/hqc` have an encapsulator, which holds a public
-key, and a decapsulator, which holds a private key. `@webpqc/mldsa`,
-`@webpqc/slhdsa` and `@webpqc/fndsa` have a signer, which holds a private key,
-and a verifier, which holds a public key. The other two libraries take a key
-with each call, and decode it each time. `encap`, `decap`, `sign` and `verify`
-therefore measure an application which uses a key for many operations, where
-what holds the key of `@webpqc` is created once, outside the timed loop.
-
-`import+encap`, `import+decap`, `import+sign` and `import+verify` measure an
-application which uses a key for one operation: what holds the key is created in
-the timed loop. For the other two libraries they time the same calls as `encap`,
-`decap`, `sign` and `verify`. They are measured for ML-KEM, HQC, ML-DSA and
-FN-DSA, where decoding a key takes a good part of an operation (a decapsulator
-of HQC derives the key pair from the private key, which is a seed, and a signer
-of FN-DSA expands the private key to the LDL tree); importing an SLH-DSA key
-only copies it.
-
-A private key of `@webpqc/mlkem` and `@webpqc/mldsa` is the seed (64 and 32
-octets), and the other two libraries have the private key in the form of FIPS
-203 and 204. Each library imports the form which it generates: the decapsulator
-and the signer of `@webpqc` are created from the seed, which includes the
-expansion of the key.
+The message is 64 bytes by default (`--message`), the context is empty, and
+each library signs in its default way (hedged for `@webpqc` and
+`@noble/post-quantum`).
 
 ## Measurement
 
-For each suite and operation, the libraries first run a warm-up (`--warmup`,
-default 300 ms). The measurement time (`--time`, default 1000 ms per library) is
-then split into `--rounds` rounds (default 4), and the library order alternates
-between rounds to reduce ordering and thermal bias. Each iteration is timed
-individually, and a warm-up or a round has at least one iteration, however long
-it takes: signing with an SLH-DSA parameter set for small signatures takes
-seconds. The reports show ops/s (1000 / mean), the mean time, and the relative
-margin of error of the mean (95% confidence, with the value of Student's
-t-distribution for the number of samples, as a slow operation has only a few).
-It is `±n/a` for a single sample.
+After a warm-up (`--warmup`, default 300 ms), the measurement time (`--time`,
+default 1000 ms per library) is split into `--rounds` rounds (default 4), with
+the library order alternating between rounds. The reports show ops/s, the mean
+time, and the 95% margin of error of the mean.
 
 `vs webpqc (WebCrypto)`, `vs noble` and `vs liboqs (wasm)` are
-`webpqc (JS) ops/s` divided by the ops/s of the library. A value above 1 means
-`webpqc (JS)` is faster; for `webpqc (WebCrypto)`, a value below 1 means that
-delegating is faster.
+`webpqc (JS) ops/s` divided by the ops/s of the library: above 1 means
+`webpqc (JS)` is faster.
 
-The signer and the verifier of `webpqc (WebCrypto)` decode the key for
-`webpqc (JS)` as well, in case they fall back, so `import+sign` and
-`import+verify` include both the decoding and the import of the key to the Web
-Cryptography API. The encapsulator and the decapsulator of `webpqc (WebCrypto)`
-decode the key for `webpqc (JS)` only when they fall back, so `import+encap` and
-`import+decap` include the import of the key to the Web Cryptography API, and
-the check of a public key, but not the decoding.
-
-Results depend on the machine, the runtime and its version, so compare runs only
-on the same environment. The Markdown and JSON reports record the revision, the
-runtime and its version, platform, CPU, the number of logical cores, the memory
-and parameters, and, on GitHub Actions, the runner: whether it is hosted, its
-image (`ImageOS` and `ImageVersion`) and the page of the workflow run. The
-version of V8 matters in particular: Node.js, Deno and Chrome each have their
-own, and the benchmarks of the packages (`deno task bench`) are not comparable
-with the ones here even on Deno, as they measure in another way.
+Results depend on the machine, the runtime and its version, which the reports
+record, so compare runs only on the same environment. They are not comparable
+with the benchmarks of the packages (`deno task bench`).
 
 ## Suites
 
-Definitions are in [`src/suites.ts`](./src/suites.ts), and the set is kept in
-sync with `bench/bundle`.
+Definitions are in [`src/suites.ts`](./src/suites.ts), kept in sync with
+`bench/bundle`.
 
-| Suite ID          | Algorithm          | `@webpqc` package | WebCrypto | `@noble/post-quantum` | `@oqs/liboqs-js` |
-| ----------------- | ------------------ | ----------------- | --------- | --------------------- | ---------------- |
-| `mlkem512`        | ML-KEM-512         | `@webpqc/mlkem`   | ✓         | ✓                     | ✓                |
-| `mlkem768`        | ML-KEM-768         | `@webpqc/mlkem`   | ✓         | ✓                     | ✓                |
-| `mlkem1024`       | ML-KEM-1024        | `@webpqc/mlkem`   | ✓         | ✓                     | ✓                |
-| `mldsa44`         | ML-DSA-44          | `@webpqc/mldsa`   | ✓         | ✓                     | ✓                |
-| `mldsa65`         | ML-DSA-65          | `@webpqc/mldsa`   | ✓         | ✓                     | ✓                |
-| `mldsa87`         | ML-DSA-87          | `@webpqc/mldsa`   | ✓         | ✓                     | ✓                |
-| `hqc1`            | HQC-1              | `@webpqc/hqc`     | -         | -                     | -                |
-| `hqc3`            | HQC-3              | `@webpqc/hqc`     | -         | -                     | -                |
-| `hqc5`            | HQC-5              | `@webpqc/hqc`     | -         | -                     | -                |
-| `slhdsashake128s` | SLH-DSA-SHAKE-128s | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
-| `slhdsashake128f` | SLH-DSA-SHAKE-128f | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
-| `slhdsashake192s` | SLH-DSA-SHAKE-192s | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
-| `slhdsashake192f` | SLH-DSA-SHAKE-192f | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
-| `slhdsashake256s` | SLH-DSA-SHAKE-256s | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
-| `slhdsashake256f` | SLH-DSA-SHAKE-256f | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
-| `fndsa512`        | FN-DSA-512         | `@webpqc/fndsa`   | -         | ✓                     | ✓                |
-| `fndsa1024`       | FN-DSA-1024        | `@webpqc/fndsa`   | -         | ✓                     | ✓                |
+| Suites                              | `@webpqc` package | WebCrypto | `@noble/post-quantum` | `@oqs/liboqs-js` |
+| ----------------------------------- | ----------------- | --------- | --------------------- | ---------------- |
+| `mlkem512`, `mlkem768`, `mlkem1024` | `@webpqc/mlkem`   | ✓         | ✓                     | ✓                |
+| `mldsa44`, `mldsa65`, `mldsa87`     | `@webpqc/mldsa`   | ✓         | ✓                     | ✓                |
+| `hqc1`, `hqc3`, `hqc5`              | `@webpqc/hqc`     | -         | -                     | -                |
+| `slhdsashake{128,192,256}{s,f}`     | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
+| `fndsa512`, `fndsa1024`             | `@webpqc/fndsa`   | -         | ✓                     | ✓                |

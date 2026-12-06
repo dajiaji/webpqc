@@ -29,38 +29,27 @@ An experimental FN-DSA (Falcon) implementation written in TypeScript.<br>
 > [!WARNING]
 > FN-DSA is not standardized yet: FIPS 206 has not been published, even as a
 > draft. This package implements **Falcon of the round 3 submission**
-> ([Falcon specification v1.2](https://falcon-sign.info/falcon.pdf)), from which
-> FN-DSA is derived, under the names which FIPS 206 is expected to use. It is
-> **not compatible with FN-DSA**: NIST has announced that FIPS 206 changes the
-> hashing of the message, and specifies key generation and signing with
-> fixed-point arithmetic. The keys and the signatures of this package will
-> change when the draft is published.
-
-> [!WARNING]
+> ([Falcon specification v1.2](https://falcon-sign.info/falcon.pdf)) under the
+> names which FIPS 206 is expected to use. It is **not compatible with FN-DSA**,
+> which changes the hashing of the message and uses fixed-point arithmetic: the
+> keys and the signatures will change when the draft is published.
+>
 > This package is at an early stage. The API may change, and the implementation
-> has not been audited. See also [Limitations](#limitations): signing uses the
-> floating-point arithmetic of JavaScript on secret values.
+> has not been audited. Signing uses the floating-point arithmetic of JavaScript
+> on secret values: see [Limitations](#limitations).
 
 - ✅ Falcon-512 and Falcon-1024 of the round 3 submission, as FN-DSA-512 and
   FN-DSA-1024.
-- ✅ Written in TypeScript.
-- ✅ Deterministic key generation support.
-- ✅ The same outputs as the reference implementation, bit for bit: only the
-  floating-point operations which IEEE 754 defines exactly are used, in the same
-  order.
-- ✅ No dependencies on other libraries.
-- ✅ Tree-shaking friendly: key generation, the signer and the verifier are
-  separated, so an application bundles only the code of the roles which it uses.
-  Verification uses only integers.
-- ✅ The same API as [`@webpqc/mldsa`](../mldsa/) and
-  [`@webpqc/slhdsa`](../slhdsa/): a signer holds a private key and a verifier a
-  public key, and all the operations are asynchronous.
-- ✅ Passed the Known Answer Test values of the round 3 submission (100 vectors
-  for each parameter set): the key pairs are the same for 200 of 200, and the
-  signatures, once converted to the format of this package, for 199 of 200. The
-  other one (`count = 82` of Falcon-1024) is of 1281 octets, which does not fit
-  in the fixed size of 1280: another signature is sampled instead, as the padded
-  format of the reference implementation does.
+- ✅ Written in TypeScript, with no dependencies.
+- ✅ The same outputs as the reference implementation, bit for bit.
+- ✅ Deterministic key generation.
+- ✅ Tree-shaking friendly, with the same API as [`@webpqc/mldsa`](../mldsa/):
+  key generation, the signer and the verifier are separated, and verification
+  uses only integers.
+- ✅ Passed the Known Answer Test values of the round 3 submission (all the key
+  pairs, and 199 of 200 signatures: the other one does not fit in the fixed
+  signature size, so another one is sampled, as the padded format of the
+  reference implementation does).
 
 ## Installation
 
@@ -86,16 +75,11 @@ import {
   generateFnDsa512KeyPair,
 } from "@webpqc/fndsa";
 
-// A signer generates a key pair.
-// The functions of FN-DSA-1024 are also available.
+// Generate a key pair. The functions of FN-DSA-1024 are also available, and
+// deriveFnDsa512KeyPair(seed) derives a key pair from a 48-octet seed.
 const [pk, sk] = await generateFnDsa512KeyPair();
-//// Deterministic key generation is also supported
-// import { deriveFnDsa512KeyPair } from "@webpqc/fndsa";
-// const seed = new Uint8Array(48);
-// globalThis.crypto.getRandomValues(seed);
-// const [pk, sk] = await deriveFnDsa512KeyPair(seed);
 
-// The signer creates a signer which holds sk, and signs a message with it.
+// Create a signer which holds sk, and sign a message with it.
 const signer = await createFnDsa512Signer(sk);
 const msg = new TextEncoder().encode("hello world");
 const sig = await signer.sign(msg);
@@ -103,7 +87,7 @@ const sig = await signer.sign(msg);
 // Erase the private key which the signer holds, when it is no longer needed.
 signer.destroy();
 
-// A verifier creates a verifier which holds pk, and verifies the signature.
+// Create a verifier which holds pk, and verify the signature.
 const verifier = await createFnDsa512Verifier(pk);
 const ok = await verifier.verify(sig, msg);
 // ok === true
@@ -111,7 +95,7 @@ const ok = await verifier.verify(sig, msg);
 
 ## Parameter sets
 
-The sizes are as follows, in octets:
+Sizes are in octets:
 
 | Parameter set | NIST security category | Public key | Private key | Signature |
 | ------------- | ---------------------- | ---------- | ----------- | --------- |
@@ -120,59 +104,41 @@ The sizes are as follows, in octets:
 
 - The keys are in the encodings of the Falcon specification (a header octet,
   then h for a public key, and f, g and F for a private key).
-- Unlike the other packages of webpqc, the private key is not the seed which the
-  key pair is derived from, as key generation takes much longer than decoding a
-  key. `deriveFnDsa*KeyPair(seed)` therefore returns an encoded private key, and
-  there is no function which expands a seed.
+- Unlike the other packages of webpqc, the private key is not a seed, as key
+  generation takes much longer than decoding a key.
 - The size of a signature is the one of the padded format of the reference
   implementation. `verify` also accepts the compressed format, which may be
   longer (752 and 1462 octets at most).
 
 ## Web Cryptography API
 
-`createFnDsa*Signer` and `createFnDsa*Verifier` take the option `useWebCrypto`
-of [`@webpqc/mldsa`](../mldsa/#web-cryptography-api): `"auto"` (default), `true`
-or `false`.
-
-```ts
-const signer = await createFnDsa512Signer(sk, { useWebCrypto: false });
-```
-
-It has no effect so far. FN-DSA is not among the algorithms of
-[Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/),
-and no runtime has it, so there is nothing to delegate to and the TypeScript
-implementation always runs. The option is there so that an application need not
-change when a runtime has FN-DSA, which is also why the operations are
-asynchronous.
+The option `useWebCrypto` is taken as in [`@webpqc/mldsa`](../mldsa/), but has
+no effect so far: no runtime has FN-DSA in its Web Cryptography API. It is
+there, as are the asynchronous operations, so that an application need not
+change when one does.
 
 ## Performance
 
-Run `deno task bench` in this directory to see the benchmark results. They are
-around the following on a laptop (AMD Ryzen 9 6900HX, Deno 2.9):
+Rough times on a laptop (AMD Ryzen 9 6900HX, Deno 2.9, `deno task bench`):
 
 | Parameter set | `generateFnDsa*KeyPair` | `createFnDsa*Signer` | `sign` | `verify` |
 | ------------- | ----------------------- | -------------------- | ------ | -------- |
 | FN-DSA-512    | 22 ms                   | 0.32 ms              | 1.2 ms | 0.04 ms  |
 | FN-DSA-1024   | 68 ms                   | 0.62 ms              | 2.3 ms | 0.07 ms  |
 
-The time of key generation varies a lot from a key pair to another, as
-candidates are generated until one is suitable. A signer expands its private key
-once, when it is created, to the form which signing uses.
+Key generation time varies a lot, as candidates are generated until one is
+suitable.
 
 ## Limitations
 
 - It is Falcon of the round 3 submission, not FN-DSA of FIPS 206: see the
   warning above.
-- Signing computes with the floating-point numbers of JavaScript (IEEE 754
-  binary64) on values which depend on the private key, as the reference
-  implementation does with the ones of the processor. The operations are
-  additions, subtractions, multiplications, divisions and square roots, of which
-  the time may depend on the operands on some processors. NIST plans to specify
-  FN-DSA with fixed-point arithmetic for this reason.
-- JavaScript gives no guarantee about the execution time. Key generation and
-  signing follow the reference implementation, which avoids the branches and the
-  table lookups which depend on secret values where its design requires it, but
-  the resistance to side-channel attacks cannot be ensured in this language.
+- Signing computes with the floating-point numbers of JavaScript on values which
+  depend on the private key, as the reference implementation does. The time of
+  some of these operations may depend on the operands on some processors, which
+  is why FIPS 206 is expected to use fixed-point arithmetic.
+- JavaScript gives no guarantee about the execution time, so side-channel
+  resistance cannot be ensured in this language.
 - The signature formats other than the padded and the compressed ones (the
   constant-time format, and the key-recovery mode) are not supported.
 
