@@ -1,9 +1,6 @@
 <p align="center">
   <img src="./assets/webpqc-logo.png" alt="webpqc logo" width="200" />
 </p>
-
-<h1 align="center">webpqc</h1>
-
 <div align="center">
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_browsers.yml/badge.svg" alt="Browser CI" />
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_node.yml/badge.svg" alt="Node.js CI" />
