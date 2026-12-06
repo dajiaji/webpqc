@@ -79,12 +79,18 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
     let generated: Uint8Array | undefined;
     const mu = new Uint8Array(MU_SIZE);
     try {
+      // The options are read first. A getter of them is code of the caller,
+      // which must not run between a check and what relies on it: it could
+      // call destroy(), and the signature would be computed with the erased
+      // key, or detach the message, which would be signed as an empty one.
+      // Nothing below runs code of the caller.
+      const context = opts?.context;
+      let rnd = opts?.seed;
       if (!this.#hasKey) {
         throw new Error("the signer has been destroyed");
       }
       assertBytes(msg, "msg");
-      const ctx = this._checkContext(opts?.context);
-      let rnd = opts?.seed;
+      const ctx = this._checkContext(context);
       // The Web Cryptography API cannot be given rnd.
       const native = rnd === undefined ? this.#nativeFor(ctx) : undefined;
       if (native !== undefined) {

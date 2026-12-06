@@ -8,7 +8,11 @@ import { describe, it } from "@std/testing/bdd";
 import * as vm from "node:vm";
 
 import { Keccak } from "../src/deps.ts";
+import * as api from "../mod.ts";
 import { MlDsaError } from "../mod.ts";
+import { MlDsaBase } from "../src/mlDsaBase.ts";
+import { MlDsaSigner } from "../src/mlDsaSigner.ts";
+import { MlDsaVerifier } from "../src/mlDsaVerifier.ts";
 import {
   internals,
   PARAMETER_SETS,
@@ -43,6 +47,18 @@ class ShortLength extends Uint8Array {
 }
 
 const msg = new TextEncoder().encode("hello world");
+
+// Detaches the buffer of a Uint8Array, as transferring it to a worker does.
+function detach(v: Uint8Array): void {
+  structuredClone(v.buffer, { transfer: [v.buffer as ArrayBuffer] });
+}
+
+// A copy of a Uint8Array whose buffer is detached.
+function detached(v: Uint8Array): Uint8Array {
+  const copy = v.slice();
+  detach(copy);
+  return copy;
+}
 
 PARAMS.forEach((p) =>
   describe(p.name, () => {
@@ -318,6 +334,31 @@ PARAMS.forEach((p) =>
           );
         }
       });
+
+      it("should not sign a message which is detached while the options are read", async () => {
+        const [_pk, sk] = await p.generateKeyPair();
+        for (const useWebCrypto of [true, false]) {
+          const signer = await p.createSigner(sk, { useWebCrypto });
+          for (const seed of [undefined, new Uint8Array(32)]) {
+            const buf = msg.slice();
+            // a getter of an option is code of the caller
+            const opts = {
+              get context() {
+                detach(buf);
+                return undefined;
+              },
+              seed,
+            };
+            // not signed as an empty message
+            await assertRejects(
+              () => signer.sign(buf, opts),
+              MlDsaError,
+              "msg is detached or out of bounds",
+            );
+          }
+          signer.destroy();
+        }
+      });
     });
 
     describe("destroy", () => {
@@ -325,10 +366,13 @@ PARAMS.forEach((p) =>
         const [_pk, sk] = await p.generateKeyPair();
         const signer = await p.createSigner(sk);
         assertEquals(Reflect.ownKeys(signer), []);
+        const proto = Object.getPrototypeOf(signer);
         assertEquals(
-          Reflect.ownKeys(Object.getPrototypeOf(signer)).sort(),
+          Reflect.ownKeys(proto).sort(),
           ["alg", "constructor", "destroy", "sign"],
         );
+        // and nothing is inherited from the implementation
+        assertEquals(Object.getPrototypeOf(proto), Object.prototype);
         signer.destroy();
       });
 
@@ -422,6 +466,35 @@ PARAMS.forEach((p) =>
         const signer2 = await p.createSigner(sk);
         assertEquals((await signer2.sign(msg)).length, p.sig);
       });
+
+      it("should make sign reject if called while sign reads its options", async () => {
+        const [_pk, sk] = await p.generateKeyPair();
+        for (const useWebCrypto of [true, false]) {
+          for (
+            const [name, value] of [
+              ["context", undefined],
+              ["context", new Uint8Array(1)],
+              ["seed", undefined],
+              ["seed", new Uint8Array(32)],
+            ] as const
+          ) {
+            const signer = await p.createSigner(sk, { useWebCrypto });
+            // a getter of an option is code of the caller
+            const opts = {
+              get [name]() {
+                signer.destroy();
+                return value;
+              },
+            };
+            // not a signature which is computed with the erased key
+            await assertRejects(
+              () => signer.sign(msg, opts),
+              MlDsaError,
+              "the signer has been destroyed",
+            );
+          }
+        }
+      });
     });
 
     describe("createVerifier", () => {
@@ -437,6 +510,20 @@ PARAMS.forEach((p) =>
           );
           assertEquals(verifier.alg, p.name);
         }
+      });
+
+      it("should give access to nothing but alg and verify", async () => {
+        const [pk, _sk] = await p.generateKeyPair();
+        const verifier = await p.createVerifier(pk);
+        assertEquals(Reflect.ownKeys(verifier), []);
+        const proto = Object.getPrototypeOf(verifier);
+        assertEquals(
+          Reflect.ownKeys(proto).sort(),
+          ["alg", "constructor", "verify"],
+        );
+        // and nothing is inherited from the implementation, which a signer
+        // has as well
+        assertEquals(Object.getPrototypeOf(proto), Object.prototype);
       });
 
       it("should validate the number of the octets which the public key has", async () => {
@@ -488,7 +575,8 @@ PARAMS.forEach((p) =>
         longer.set(sig);
         assertEquals(await verifier.verify(shorter, msg), false);
         assertEquals(await verifier.verify(longer, msg), false);
-        assertEquals(verifyMu(verifier, shorter, new Uint8Array(64)), false);
+        const internal = await p.createInternalVerifier(pk);
+        assertEquals(verifyMu(internal, shorter, new Uint8Array(64)), false);
         // the length which it reports does not matter otherwise
         const valid = new FakeLength(p.sig, 0);
         valid.set(sig);
@@ -585,6 +673,30 @@ PARAMS.forEach((p) =>
           "context must be at most 255 bytes in length",
         );
       });
+
+      it("should not verify a message which is detached while the option is read", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        const signer = await p.createSigner(sk);
+        // a signature of the empty message, which a detached one looks like
+        const sig = await signer.sign(new Uint8Array(0));
+        for (const useWebCrypto of [true, false]) {
+          const verifier = await p.createVerifier(pk, { useWebCrypto });
+          assertEquals(await verifier.verify(sig, new Uint8Array(0)), true);
+          const buf = msg.slice();
+          // a getter of an option is code of the caller
+          const opts = {
+            get context() {
+              detach(buf);
+              return undefined;
+            },
+          };
+          await assertRejects(
+            () => verifier.verify(sig, buf, opts),
+            MlDsaError,
+            "msg is detached or out of bounds",
+          );
+        }
+      });
     });
   })
 );
@@ -640,6 +752,140 @@ describe("separation of the signer and the verifier", () => {
       }
     })
   );
+});
+
+describe("the implementation", () => {
+  // What is reached from the values through properties, accessors and
+  // prototypes, up to Object.prototype and Function.prototype.
+  function reachable(roots: unknown[]): Set<unknown> {
+    const seen = new Set<unknown>([Object.prototype, Function.prototype]);
+    const queue = [...roots];
+    while (queue.length > 0) {
+      const value = queue.pop();
+      if (
+        (typeof value !== "object" && typeof value !== "function") ||
+        value === null || seen.has(value)
+      ) {
+        continue;
+      }
+      seen.add(value);
+      queue.push(Object.getPrototypeOf(value));
+      for (
+        const d of Object.values(Object.getOwnPropertyDescriptors(value))
+      ) {
+        queue.push(d.value, d.get, d.set);
+      }
+    }
+    return seen;
+  }
+
+  // What handles a private key with methods which could be replaced: the
+  // classes of the implementation and of the hash, and their prototypes.
+  const implementation = [MlDsaBase, MlDsaSigner, MlDsaVerifier, Keccak]
+    .flatMap((c) => [c, c.prototype]);
+
+  PARAMS.forEach((p) =>
+    it(`${p.name} should not be reached through what the package gives`, async () => {
+      const [pk, sk] = await p.generateKeyPair();
+      const signer = await p.createSigner(sk);
+      const verifier = await p.createVerifier(pk);
+      const sig = await signer.sign(msg);
+      const error = await p.createVerifier(sk).catch((e: unknown) => e);
+      assertEquals(error instanceof MlDsaError, true);
+      const seen = reachable([
+        api,
+        signer,
+        verifier,
+        pk,
+        sk,
+        await p.deriveKeyPair(sk),
+        await p.expandPrivateKey(sk),
+        sig,
+        error,
+      ]);
+      // the walk has what a value gives access to
+      assertEquals(seen.has(Object.getPrototypeOf(verifier)), true);
+      assertEquals(seen.has(verifier.constructor), true);
+      assertEquals(seen.has(MlDsaError.prototype), true);
+      for (const part of implementation) {
+        assertEquals(seen.has(part), false);
+      }
+      // Who reached them could replace a method which is given the private
+      // key of a signer, such as the one which hashes it: the implementation
+      // of a verifier has all of them, which is why it is not what
+      // createVerifier() returns.
+      const internal = reachable([await p.createInternalVerifier(pk)]);
+      for (const part of [MlDsaBase, MlDsaVerifier, Keccak]) {
+        assertEquals(internal.has(part.prototype), true);
+      }
+      signer.destroy();
+    })
+  );
+
+  it("should not give the private key to a method which a verifier has", async () => {
+    // What the test above asserts by the structure, as it is exploited:
+    // the hash function of the implementation is replaced, as who reached
+    // it through a verifier could do, and a signer is given a seed, which
+    // keeps signing in this implementation where the runtime has the
+    // native ML-DSA.
+    const [pk, sk] = await mlDsa65.generateKeyPair();
+    const expanded = await mlDsa65.expandPrivateKey(sk);
+    const signer = await mlDsa65.createSigner(sk);
+    const verifier = await mlDsa65.createVerifier(pk);
+    const same = (a: Uint8Array, b: Uint8Array) =>
+      a.length === b.length && a.every((x, i) => x === b[i]);
+    const secrets = [sk, expanded.subarray(32, 64)];
+    let leaked = 0;
+    let called = 0;
+    const patched: [object, string, unknown][] = [];
+    for (const target of reachable([verifier, signer, api])) {
+      if (typeof target !== "object" || target === null) continue;
+      if (target === Object.prototype || target === Function.prototype) {
+        continue;
+      }
+      for (const name of Object.getOwnPropertyNames(target)) {
+        const d = Object.getOwnPropertyDescriptor(target, name)!;
+        if (typeof d.value !== "function" || !d.writable) continue;
+        if (name === "constructor") continue;
+        const original = d.value;
+        const replacement = function (this: unknown, ...args: unknown[]) {
+          called++;
+          for (const arg of args) {
+            if (
+              arg instanceof Uint8Array && secrets.some((x) => same(x, arg))
+            ) {
+              leaked++;
+            }
+          }
+          return original.apply(this, args);
+        };
+        try {
+          // deno-lint-ignore no-explicit-any
+          (target as any)[name] = replacement;
+          patched.push([target, name, original]);
+        } catch {
+          // what the module exports cannot be replaced
+        }
+      }
+    }
+    try {
+      const sig = await signer.sign(msg, { seed: new Uint8Array(32) });
+      assertEquals(await verifier.verify(sig, msg), true);
+      const [_pk2, sk2] = await mlDsa65.generateKeyPair();
+      secrets.push(sk2);
+      await mlDsa65.deriveKeyPair(sk);
+      await mlDsa65.expandPrivateKey(sk);
+    } finally {
+      for (const [target, name, original] of patched) {
+        // deno-lint-ignore no-explicit-any
+        (target as any)[name] = original;
+      }
+    }
+    // the methods of the handles were replaced and called
+    assertEquals(called >= 2, true);
+    assertEquals(leaked, 0);
+    signer.destroy();
+  });
 });
 
 // deno-lint-ignore no-explicit-any
@@ -836,6 +1082,144 @@ describe("arguments which are not Uint8Array", () => {
   });
 });
 
+describe("arguments which have no octets to read any more", () => {
+  // A Uint8Array whose buffer is detached, e.g. transferred to a worker,
+  // reports the length of an empty one. It must not be accepted and silently
+  // handled as an empty input, with the native ML-DSA or without.
+  const context = new TextEncoder().encode("ctx");
+  const outOfBounds = "is detached or out of bounds";
+
+  it("should reject a Uint8Array whose buffer is detached", async () => {
+    const [pk, sk] = await mlDsa44.generateKeyPair();
+    const expanded = await mlDsa44.expandPrivateKey(sk);
+    assertEquals(detached(msg).length, 0);
+    for (const useWebCrypto of [true, false]) {
+      const signer = await mlDsa44.createSigner(sk, { useWebCrypto });
+      const verifier = await mlDsa44.createVerifier(pk, { useWebCrypto });
+      // a signature of the empty message, which a detached one looks like
+      const empty = new Uint8Array(0);
+      const sig = await signer.sign(empty);
+      assertEquals(await verifier.verify(sig, empty), true);
+      await assertRejects(
+        () => verifier.verify(sig, detached(msg)),
+        MlDsaError,
+        `msg ${outOfBounds}`,
+      );
+      await assertRejects(
+        () => signer.sign(detached(msg)),
+        MlDsaError,
+        `msg ${outOfBounds}`,
+      );
+      await assertRejects(
+        () => signer.sign(detached(msg), { seed: new Uint8Array(32) }),
+        MlDsaError,
+        `msg ${outOfBounds}`,
+      );
+      // a detached context is not the empty one, which is the default
+      await assertRejects(
+        () => signer.sign(empty, { context: detached(context) }),
+        MlDsaError,
+        `context ${outOfBounds}`,
+      );
+      await assertRejects(
+        () => verifier.verify(sig, empty, { context: detached(context) }),
+        MlDsaError,
+        `context ${outOfBounds}`,
+      );
+      await assertRejects(
+        () => signer.sign(msg, { seed: detached(new Uint8Array(32)) }),
+        MlDsaError,
+        `seed ${outOfBounds}`,
+      );
+      await assertRejects(
+        () => verifier.verify(detached(sig), empty),
+        MlDsaError,
+        `sig ${outOfBounds}`,
+      );
+      // an empty message and an empty context are still what they are
+      const sig2 = await signer.sign(empty, { context: empty });
+      assertEquals(
+        await verifier.verify(sig2, empty, { context: empty }),
+        true,
+      );
+      signer.destroy();
+    }
+    for (const key of [sk, expanded]) {
+      await assertRejects(
+        () => mlDsa44.createSigner(detached(key)),
+        MlDsaError,
+        `sk ${outOfBounds}`,
+      );
+    }
+    await assertRejects(
+      () => mlDsa44.createVerifier(detached(pk)),
+      MlDsaError,
+      `pk ${outOfBounds}`,
+    );
+    await assertRejects(
+      () => mlDsa44.deriveKeyPair(detached(sk)),
+      MlDsaError,
+      `seed ${outOfBounds}`,
+    );
+    await assertRejects(
+      () => mlDsa44.expandPrivateKey(detached(sk)),
+      MlDsaError,
+      `seed ${outOfBounds}`,
+    );
+  });
+
+  it("should reject a Uint8Array which is out of the bounds of its buffer", async () => {
+    // a buffer which can be resized: not in every runtime
+    type Resizable = ArrayBuffer & { resize(size: number): void };
+    const resizable = (size: number): Resizable | undefined => {
+      try {
+        const buf = new (ArrayBuffer as unknown as {
+          new (size: number, opts: { maxByteLength: number }): Resizable;
+        })(size, { maxByteLength: size });
+        return typeof buf.resize === "function" ? buf : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const buf = resizable(64);
+    const buf2 = resizable(64);
+    if (buf === undefined || buf2 === undefined) return;
+    const [pk, sk] = await mlDsa44.generateKeyPair();
+    for (const useWebCrypto of [true, false]) {
+      const signer = await mlDsa44.createSigner(sk, { useWebCrypto });
+      const verifier = await mlDsa44.createVerifier(pk, { useWebCrypto });
+      const empty = new Uint8Array(0);
+      const sig = await signer.sign(empty);
+      // a view of a fixed length, which the buffer does not have any more
+      buf.resize(64);
+      const fixed = new Uint8Array(buf, 32, 32);
+      buf.resize(16);
+      assertEquals(fixed.length, 0);
+      await assertRejects(
+        () => signer.sign(fixed),
+        MlDsaError,
+        `msg ${outOfBounds}`,
+      );
+      await assertRejects(
+        () => verifier.verify(sig, fixed),
+        MlDsaError,
+        `msg ${outOfBounds}`,
+      );
+      // a view of the whole buffer, which is empty now, is an empty input
+      buf2.resize(64);
+      const tracking = new Uint8Array(buf2);
+      buf2.resize(0);
+      assertEquals(tracking.length, 0);
+      assertEquals(await verifier.verify(sig, tracking), true);
+      assertEquals(
+        await verifier.verify(await signer.sign(tracking), empty),
+        true,
+      );
+      signer.destroy();
+    }
+  });
+});
+
 describe("zeroization of the hash states", () => {
   it("Keccak.reset should clear the state", () => {
     const h = new Keccak(136, 0x1f, 32, true);
@@ -866,7 +1250,7 @@ describe("zeroization of the hash states", () => {
         await p.expandPrivateKey(sk),
       );
       assertHashesCleared(signer2);
-      const verifier = await p.createVerifier(pk);
+      const verifier = await p.createInternalVerifier(pk);
       assertHashesCleared(verifier);
 
       const sig = await signer.sign(msg);
@@ -899,7 +1283,7 @@ describe("zeroization of the hash states", () => {
   it("should leave nothing behind after the internal interfaces", async () => {
     const [pk, sk] = await mlDsa44.generateKeyPair();
     const signer = await mlDsa44.createInternalSigner(sk);
-    const verifier = await mlDsa44.createVerifier(pk);
+    const verifier = await mlDsa44.createInternalVerifier(pk);
     const mPrime = new Uint8Array(40).fill(0x5a);
     const rnd = new Uint8Array(32);
     const mu = new Uint8Array(64).fill(0xa5);
