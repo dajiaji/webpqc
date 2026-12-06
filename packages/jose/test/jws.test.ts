@@ -1358,6 +1358,153 @@ describe("JWS", () => {
       }
     });
 
+    describe("typ", () => {
+      const jwsOf = (typ: unknown): string =>
+        toyJwsOf(alg, JSON.stringify({ alg: "ML-DSA-44", typ }), payload);
+
+      it("should take a JWS whose typ is the media type of the option", async () => {
+        for (
+          const [header, option] of [
+            ["JWT", "JWT"],
+            ["jwt", "JWT"],
+            ["JWT", "jwt"],
+            // "application/" may be omitted (RFC 7515, Section 4.1.9).
+            ["application/jwt", "JWT"],
+            ["JWT", "application/JWT"],
+            ["Application/JWT", "jwt"],
+            ["dpop+jwt", "DPoP+JWT"],
+            ["example/foo", "Example/Foo"],
+          ]
+        ) {
+          const { header: verified } = await verifyJws(
+            toyVerifier(alg),
+            jwsOf(header),
+            { typ: option },
+          );
+          // As it is.
+          assertEquals(verified.typ, header);
+        }
+      });
+
+      it("should throw for a JWS of another type, or of none", async () => {
+        for (
+          const typ of [
+            undefined,
+            null,
+            1,
+            ["JWT"],
+            "",
+            "JWS",
+            "at+jwt",
+            "JWT ",
+            "text/jwt",
+            "application/application/jwt",
+          ]
+        ) {
+          await assertNotVerified(
+            jwsOf(typ),
+            '"typ" must be "JWT"',
+            alg,
+            { typ: "JWT" },
+          );
+        }
+        // Nor one whose letter is not an ASCII one, which String#toLowerCase
+        // would lower to one: the Kelvin sign to "k".
+        assertEquals("\u212ab+jwt".toLowerCase(), "kb+jwt");
+        await assertNotVerified(
+          jwsOf("\u212ab+jwt"),
+          '"typ" must be "kb+jwt"',
+          alg,
+          { typ: "kb+jwt" },
+        );
+        // Nor one of another media type than the one of an application.
+        await assertNotVerified(
+          jwsOf("jwt"),
+          '"typ" must be "text/jwt"',
+          alg,
+          { typ: "text/jwt" },
+        );
+        // A JWS which has no typ.
+        await assertNotVerified(
+          toyJwsOf(alg, '{"alg":"ML-DSA-44"}', payload),
+          '"typ" must be "JWT"',
+          alg,
+          { typ: "JWT" },
+        );
+      });
+
+      it("should compare the parameters of the media type with their case", async () => {
+        // The values of parameters are case-sensitive (RFC 7515, Section
+        // 4.1.9), and the names are compared as they are, which are not.
+        for (
+          const [header, option] of [
+            ["application/example;profile=A", "application/example;profile=A"],
+            ["Application/Example;profile=A", "application/example;profile=A"],
+            ["example;profile=A", "example;profile=A"],
+            ['example;profile="Case"', 'EXAMPLE;profile="Case"'],
+          ]
+        ) {
+          await verifyJws(toyVerifier(alg), jwsOf(header), { typ: option });
+        }
+        for (
+          const [header, option] of [
+            ["application/example;profile=a", "application/example;profile=A"],
+            ['example;profile="case"', 'example;profile="Case"'],
+            ["example;Profile=A", "example;profile=A"],
+            ["example; profile=A", "example;profile=A"],
+            ["example", "example;profile=A"],
+            ["example;profile=A", "example"],
+          ]
+        ) {
+          await assertNotVerified(
+            jwsOf(header),
+            `"typ" must be "${option}"`,
+            alg,
+            { typ: option },
+          );
+        }
+      });
+
+      it("should not check typ without the option", async () => {
+        for (const typ of [undefined, 1, "JWS"]) {
+          await verifyJws(toyVerifier(alg), jwsOf(typ));
+          await verifyJws(toyVerifier(alg), jwsOf(typ), {});
+          await verifyJws(toyVerifier(alg), jwsOf(typ), { typ: undefined });
+        }
+      });
+
+      it("should throw for an option which is not valid", async () => {
+        for (const typ of ["", null, 1, ["JWT"], {}]) {
+          await assertNotVerified(
+            jwsOf("JWT"),
+            "typ must be a non-empty string",
+            alg,
+            { typ },
+          );
+        }
+      });
+
+      it("should not take typ of Object.prototype", async () => {
+        Object.defineProperty(Object.prototype, "typ", {
+          value: "JWT",
+          configurable: true,
+          writable: true,
+        });
+        try {
+          // Neither the option nor typ of the header.
+          await verifyJws(toyVerifier(alg), jwsOf(undefined), {});
+          await assertNotVerified(
+            toyJwsOf(alg, '{"alg":"ML-DSA-44"}', payload),
+            '"typ" must be "JWT"',
+            alg,
+            { typ: "JWT" },
+          );
+        } finally {
+          delete (Object.prototype as unknown as Record<string, unknown>).typ;
+        }
+      });
+    });
+
     /** Rejected before the verifier is asked. */
     async function assertNotVerified(
       jws: unknown,

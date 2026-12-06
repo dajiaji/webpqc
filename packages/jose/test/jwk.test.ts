@@ -13,11 +13,14 @@ import {
   type AkpPrivateJwk,
   type AkpPublicJwk,
   calculateJwkThumbprint,
+  checkJwkUsage,
   exportPrivateJwk,
   exportPublicJwk,
+  importKeyPairJwk,
   importPrivateJwk,
   importPublicJwk,
   JoseError,
+  type JwkUsage,
   ML_DSA_44,
   ML_DSA_65,
   SLH_DSA_SHAKE_128F,
@@ -91,8 +94,10 @@ describe("JWK", () => {
           "SLH_DSA_SHAKE_256F",
           "SLH_DSA_SHAKE_256S",
           "calculateJwkThumbprint",
+          "checkJwkUsage",
           "exportPrivateJwk",
           "exportPublicJwk",
+          "importKeyPairJwk",
           "importPrivateJwk",
           "importPublicJwk",
         ],
@@ -710,6 +715,421 @@ describe("JWK", () => {
         JoseError,
         '"kty" must be "AKP"',
       );
+    });
+  });
+
+  describe("checkJwkUsage", () => {
+    const jwk = exportPublicJwk(ML_DSA_44, randomBytes(ML_DSA_44.pubSize));
+    const verifying: JwkUsage = { use: "sig", keyOps: ["verify"] };
+
+    it("should take a JWK which is for what the usage tells", () => {
+      for (
+        const params of [
+          {},
+          { use: "sig" },
+          { key_ops: ["verify"] },
+          { use: "sig", key_ops: ["verify"] },
+          { key_ops: ["sign", "verify"] },
+          { key_ops: ["verify", "deriveBits"] },
+        ]
+      ) {
+        checkJwkUsage({ ...jwk, ...params }, verifying);
+      }
+      // Each member of the usage alone, and none.
+      const both = { ...jwk, use: "sig", key_ops: ["verify"] };
+      for (
+        const usage of [{}, { use: "sig" }, { keyOps: ["verify"] }, {
+          keyOps: [],
+        }, { use: undefined, keyOps: undefined }]
+      ) {
+        checkJwkUsage(both, usage);
+      }
+      // Of nothing but what the usage tells, of a JWK which is valid.
+      checkJwkUsage({ use: "enc", key_ops: ["encrypt", "decrypt"] }, {});
+      checkJwkUsage({}, verifying);
+      checkJwkUsage([], verifying);
+    });
+
+    it("should throw for a JWK which is for something else", () => {
+      for (
+        const [params, message] of [
+          [{ use: "enc" }, '"use" must be "sig"'],
+          [{ use: "SIG" }, '"use" must be "sig"'],
+          [{ use: null }, '"use" must be a string'],
+          [{ use: ["sig"] }, '"use" must be a string'],
+          [{ key_ops: ["sign"] }, '"key_ops" must have "verify"'],
+          [{ key_ops: [] }, '"key_ops" must have "verify"'],
+          [{ key_ops: ["Verify"] }, '"key_ops" must have "verify"'],
+          [{ key_ops: "verify" }, '"key_ops" must be an array'],
+          [{ key_ops: null }, '"key_ops" must be an array'],
+          [{ key_ops: [1] }, '"key_ops" must be an array'],
+          [
+            { key_ops: { 0: "verify", length: 1 } },
+            '"key_ops" must be an array',
+          ],
+          // Distinct, as RFC 7517 requires.
+          [{ key_ops: ["verify", "verify"] }, '"key_ops" must be an array'],
+          // deno-lint-ignore no-sparse-arrays
+          [{ key_ops: [, "verify"] }, '"key_ops" must be an array'],
+        ] as const
+      ) {
+        assertThrows(
+          () => checkJwkUsage({ ...jwk, ...params }, verifying),
+          JoseError,
+          message,
+        );
+      }
+      // Not a key which verifies for a key which signs.
+      assertThrows(
+        () =>
+          checkJwkUsage({ ...jwk, key_ops: ["verify"] }, {
+            keyOps: ["sign"],
+          }),
+        JoseError,
+        '"key_ops" must have "sign"',
+      );
+      assertThrows(
+        () => checkJwkUsage({ ...jwk, use: "sig" }, { use: "enc" }),
+        JoseError,
+        '"use" must be "enc"',
+      );
+    });
+
+    it("should throw for use and key_ops which are not valid, whatever the usage is", () => {
+      for (
+        const [params, message] of [
+          [{ use: 1 }, '"use" must be a string'],
+          [{ use: null }, '"use" must be a string'],
+          [{ key_ops: "verify" }, '"key_ops" must be an array'],
+          [{ key_ops: null }, '"key_ops" must be an array'],
+          [{ key_ops: [1] }, '"key_ops" must be an array'],
+          [{ key_ops: ["sign", "sign"] }, '"key_ops" must be an array'],
+        ] as const
+      ) {
+        for (const usage of [{}, { use: "sig" }, verifying]) {
+          assertThrows(
+            () => checkJwkUsage({ ...jwk, ...params }, usage),
+            JoseError,
+            message,
+          );
+        }
+      }
+    });
+
+    it("should not call anything of key_ops of the JWK", () => {
+      // An array which says it has what it does not, and that it has no two
+      // of one value.
+      const ops = ["sign", "sign"];
+      for (const name of ["includes", "indexOf", "lastIndexOf", "some"]) {
+        Object.defineProperty(ops, name, { value: () => true });
+      }
+      Object.defineProperty(ops, Symbol.iterator, {
+        value: function* () {
+          yield "verify";
+        },
+      });
+      assertThrows(
+        () => checkJwkUsage({ ...jwk, key_ops: ops }, verifying),
+        JoseError,
+        '"key_ops" must be an array of distinct strings',
+      );
+      const sign = ["sign"];
+      Object.defineProperty(sign, "includes", { value: () => true });
+      assertThrows(
+        () => checkJwkUsage({ ...jwk, key_ops: sign }, verifying),
+        JoseError,
+        '"key_ops" must have "verify"',
+      );
+      // Nor anything of keyOps of the usage.
+      const keyOps = ["verify"];
+      Object.defineProperty(keyOps, Symbol.iterator, {
+        value: function* () {},
+      });
+      assertThrows(
+        () => checkJwkUsage({ ...jwk, key_ops: ["sign"] }, { keyOps }),
+        JoseError,
+        '"key_ops" must have "verify"',
+      );
+    });
+
+    it("should read each element of key_ops once", () => {
+      let reads = 0;
+      const ops: string[] = [];
+      Object.defineProperty(ops, 0, {
+        get: () => reads++ === 0 ? "verify" : "sign",
+        enumerable: true,
+      });
+      checkJwkUsage({ ...jwk, key_ops: ops }, verifying);
+      assertEquals(reads, 1);
+    });
+
+    it("should throw for what is not a JWK, or not a usage", () => {
+      for (const value of [undefined, null, "jwk", 1]) {
+        assertThrows(
+          () => checkJwkUsage(value, verifying),
+          JoseError,
+          "jwk must be an object",
+        );
+      }
+      for (
+        const [usage, message] of [
+          [undefined, "usage must be an object"],
+          [null, "usage must be an object"],
+          ["sig", "usage must be an object"],
+          [{ use: 1 }, "use must be a string"],
+          [{ use: null }, "use must be a string"],
+          [{ keyOps: "verify" }, "keyOps must be an array of strings"],
+          [{ keyOps: [1] }, "keyOps must be an array of strings"],
+          [{ keyOps: null }, "keyOps must be an array of strings"],
+        ] as const
+      ) {
+        assertThrows(
+          () => checkJwkUsage(jwk, usage as unknown as JwkUsage),
+          JoseError,
+          message,
+        );
+      }
+    });
+
+    it("should not take the parameters of Object.prototype", () => {
+      Object.defineProperty(Object.prototype, "use", {
+        value: "enc",
+        configurable: true,
+        writable: true,
+      });
+      try {
+        // Neither "use" of the usage nor the one of the JWK.
+        checkJwkUsage({ ...jwk, use: "sig" }, {});
+        checkJwkUsage(jwk, { use: "sig" });
+      } finally {
+        delete (Object.prototype as unknown as Record<string, unknown>).use;
+      }
+    });
+
+    it("should take key_ops of another realm", () => {
+      checkJwkUsage(
+        { ...jwk, key_ops: vm.runInNewContext('["verify"]') },
+        verifying,
+      );
+    });
+  });
+
+  describe("importKeyPairJwk", () => {
+    const pk = randomBytes(ML_DSA_44.pubSize);
+    const sk = randomBytes(ML_DSA_44.privSize);
+    const jwk = exportPrivateJwk(ML_DSA_44, pk, sk);
+    /** Derives the key pair of the JWK above, as the algorithm would. */
+    const derive = (): [Uint8Array, Uint8Array] => [pk.slice(), sk.slice()];
+
+    it("should give the key pair of the JWK", async () => {
+      const [pk2, sk2] = await importKeyPairJwk(ML_DSA_44, jwk, derive);
+      assertEquals([pk2, sk2], [pk, sk]);
+      // Of its own, as the other import functions give them.
+      assertEquals(pk2.buffer.byteLength, pk.length);
+      assertEquals(sk2.buffer.byteLength, sk.length);
+      // And with a promise.
+      assertEquals(
+        await importKeyPairJwk(ML_DSA_44, jwk, () => Promise.resolve(derive())),
+        [pk, sk],
+      );
+    });
+
+    it("should give the function a copy of the private key, and erase what it gives", async () => {
+      let given: Uint8Array | undefined;
+      const derived = derive();
+      const [, sk2] = await importKeyPairJwk(ML_DSA_44, jwk, (privateKey) => {
+        given = privateKey;
+        assertEquals(privateKey, sk);
+        return derived;
+      });
+      assertEquals(sk2, sk);
+      assertEquals(given, new Uint8Array(sk.length));
+      assertEquals(derived[0], pk);
+      assertEquals(derived[1], new Uint8Array(sk.length));
+      // Even if it gives what it is given.
+      assertEquals(
+        await importKeyPairJwk(ML_DSA_44, jwk, (sk) => [pk.slice(), sk]),
+        [pk, sk],
+      );
+    });
+
+    it("should throw for a JWK whose keys are not a key pair", async () => {
+      const other = randomBytes(ML_DSA_44.pubSize);
+      const otherSk = randomBytes(ML_DSA_44.privSize);
+      for (
+        const derived of [
+          [other, sk.slice()],
+          [pk.slice(), otherSk],
+          [pk.slice(0, 100), sk.slice()],
+          [pk.slice(), sk.slice(1)],
+          [pk.slice(), sk.slice(), "extra"].slice(1),
+          [Array.from(pk), sk.slice()],
+          [pk.buffer.slice(0), sk.slice()],
+          [pk.slice()],
+          [],
+          pk,
+          undefined,
+          null,
+          "pk",
+        ]
+      ) {
+        await assertRejects(
+          () =>
+            importKeyPairJwk(
+              ML_DSA_44,
+              jwk,
+              () => derived as [Uint8Array, Uint8Array],
+            ),
+          JoseError,
+          '"pub" must be the public key of "priv"',
+        );
+      }
+    });
+
+    it("should take the keys of another realm", async () => {
+      const derived = vm.runInNewContext(
+        `[new Uint8Array([${pk.join(",")}]), new Uint8Array([${
+          sk.join(",")
+        }])]`,
+      );
+      assertEquals(
+        await importKeyPairJwk(ML_DSA_44, jwk, () => derived),
+        [pk, sk],
+      );
+    });
+
+    it("should throw what the function throws", async () => {
+      const error = new Error("derive");
+      const rejected = await assertRejects(() =>
+        importKeyPairJwk(ML_DSA_44, jwk, () => {
+          throw error;
+        })
+      );
+      assertEquals(rejected, error);
+      await assertRejects(
+        () => importKeyPairJwk(ML_DSA_44, jwk, () => Promise.reject(error)),
+        Error,
+        "derive",
+      );
+    });
+
+    it("should erase the private keys whatever is thrown after deriving", async () => {
+      const error = new Error("getter");
+      // An array whose element throws when it is read.
+      let given: Uint8Array | undefined;
+      const rejected = await assertRejects(() =>
+        importKeyPairJwk(ML_DSA_44, jwk, (privateKey) => {
+          given = privateKey;
+          const derived = [pk.slice()];
+          Object.defineProperty(derived, 1, {
+            get: () => {
+              throw error;
+            },
+          });
+          return derived as [Uint8Array, Uint8Array];
+        })
+      );
+      assertEquals(rejected, error);
+      assertEquals(given, new Uint8Array(sk.length));
+      // One whose public key throws when it is read: the private key which
+      // is derived is erased all the same.
+      const derivedSk = sk.slice();
+      given = undefined;
+      assertEquals(
+        await assertRejects(() =>
+          importKeyPairJwk(ML_DSA_44, jwk, (privateKey) => {
+            given = privateKey;
+            const derived: Uint8Array[] = [];
+            Object.defineProperty(derived, 0, {
+              get: () => {
+                throw error;
+              },
+            });
+            Object.defineProperty(derived, 1, { value: derivedSk });
+            return derived as [Uint8Array, Uint8Array];
+          })
+        ),
+        error,
+      );
+      assertEquals(given, new Uint8Array(sk.length));
+      assertEquals(derivedSk, new Uint8Array(sk.length));
+      // An array whose iterator throws, which is not used.
+      const derived = [pk.slice(), sk.slice()];
+      Object.defineProperty(derived, Symbol.iterator, {
+        value: () => {
+          throw error;
+        },
+      });
+      assertEquals(
+        await importKeyPairJwk(
+          ML_DSA_44,
+          jwk,
+          () => derived as [Uint8Array, Uint8Array],
+        ),
+        [pk, sk],
+      );
+      assertEquals(derived[1], new Uint8Array(sk.length));
+      // And the private key which is derived, of another realm too.
+      const foreign = vm.runInNewContext(
+        `[new Uint8Array([${pk.join(",")}]), new Uint8Array([${
+          sk.join(",")
+        }])]`,
+      );
+      Object.defineProperty(foreign[1], "fill", {
+        value: () => {
+          throw error;
+        },
+      });
+      await importKeyPairJwk(ML_DSA_44, jwk, () => foreign);
+      assertEquals(Array.from(foreign[1]), Array.from(new Uint8Array(32)));
+    });
+
+    it("should throw for what is not a function", async () => {
+      for (const fn of [undefined, null, "derive", {}]) {
+        await assertRejects(
+          () =>
+            importKeyPairJwk(
+              ML_DSA_44,
+              jwk,
+              fn as unknown as () => [Uint8Array, Uint8Array],
+            ),
+          JoseError,
+          "deriveKeyPair must be a function",
+        );
+      }
+    });
+
+    it("should check the JWK as importPrivateJwk does, before deriving", async () => {
+      let called = false;
+      const derive = (): [Uint8Array, Uint8Array] => {
+        called = true;
+        return [pk, sk];
+      };
+      for (
+        const [bad, message] of [
+          [exportPublicJwk(ML_DSA_44, pk), '"priv" must be 32 octets'],
+          [{ ...jwk, alg: "ML-DSA-65" }, '"alg" must be "ML-DSA-44"'],
+          [{ ...jwk, kty: "OKP" }, '"kty" must be "AKP"'],
+          [{ ...jwk, pub: "" }, '"pub" must be 1312 octets'],
+        ] as const
+      ) {
+        await assertRejects(
+          () => importKeyPairJwk(ML_DSA_44, bad, derive),
+          JoseError,
+          message,
+        );
+      }
+      await assertRejects(
+        () =>
+          importKeyPairJwk(
+            { alg: "", pubSize: 1, privSize: 1 },
+            jwk,
+            derive,
+          ),
+        JoseError,
+        '"alg" of the algorithm must be a non-empty string',
+      );
+      assertEquals(called, false);
     });
   });
 

@@ -158,10 +158,25 @@ export interface JwsDecodeOptions {
 
 /**
  * Options for {@link verifyJws}: the limits of what is read of a JWS, as of
- * {@link JwsDecodeOptions}. A JWS longer than a limit is rejected before the
- * verifier is asked.
+ * {@link JwsDecodeOptions}, and what kind of JWS it has to be. A JWS longer
+ * than a limit, or of another kind, is rejected before the verifier is asked.
  */
-export interface JwsVerifyOptions extends JwsDecodeOptions {}
+export interface JwsVerifyOptions extends JwsDecodeOptions {
+  /**
+   * The media type which "typ" of the header has to be, e.g. "JWT" or
+   * "dpop+jwt". It is compared as media types are (RFC 7515, Section
+   * 4.1.9): whatever the case of the letters of the type and the subtype,
+   * and with or without "application/", so "JWT" is "application/jwt". The
+   * parameters after ";", if any, have to be as they are in the option. A
+   * JWS which has no "typ" is rejected.
+   *
+   * Give it where a key signs JWSs of more than one kind, so that one of
+   * another kind is not taken for one of this kind (explicit typing, RFC
+   * 8725, Section 3.11). By default, "typ" is not checked, as RFC 7515 makes
+   * it optional.
+   */
+  typ?: string;
+}
 
 /**
  * What {@link verifyJws} resolves to for a JWS whose signature is valid.

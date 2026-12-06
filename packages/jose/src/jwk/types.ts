@@ -35,7 +35,8 @@ export interface AkpAlgorithm<A extends string = string> {
 /**
  * The parameters of a JWK which do not depend on the key type, as far as a
  * JWK of this package may have them. The functions of this package neither
- * set nor check them.
+ * set nor check them, but {@link checkJwkUsage}, which checks "use" and
+ * "key_ops".
  */
 export interface JwkCommonParameters {
   /** The key ID. */
@@ -77,4 +78,24 @@ export interface AkpPrivateJwk<A extends string = string>
   pub: string;
   /** The private key, base64url encoded. */
   priv: string;
+}
+
+/**
+ * What a key is to be used for, which {@link checkJwkUsage} checks "use" and
+ * "key_ops" of a JWK against. For example, `{ use: "sig", keyOps: ["verify"] }`
+ * for the public key of ML-DSA which verifies, and
+ * `{ use: "sig", keyOps: ["sign"] }` for its private key which signs.
+ */
+export interface JwkUsage {
+  /**
+   * The intended use of the key, e.g. "sig" for ML-DSA and SLH-DSA, or "enc"
+   * for ML-KEM: "use" of the JWK, if it has it, has to be this one.
+   */
+  use?: string;
+  /**
+   * The operations which the key is to be used for, e.g. ["verify"]:
+   * "key_ops" of the JWK, if it has it, has to be an array of distinct
+   * strings which has every one of them.
+   */
+  keyOps?: readonly string[];
 }

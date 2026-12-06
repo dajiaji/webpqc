@@ -29,6 +29,20 @@
 - Reject an algorithm which is not an object of a non-empty `alg` and of sizes
   which are non-negative integers, in all the functions for JWK. A size such as
   1.5 decoded a key of another size.
+- Add the option `typ` to `verifyJws`, which rejects a JWS whose "typ" is not
+  the media type of the option, compared as media types are: whatever the case
+  of the letters of the type and the subtype, and with or without
+  "application/", but with the parameters as they are (explicit typing, RFC
+  8725, Section 3.11). "typ" is not checked without it.
+- Add `importKeyPairJwk`, which gives the public key and the private key of a
+  JWK once the function of the algorithm which derives a key pair, such as
+  `deriveMlDsa65KeyPair`, tells that "pub" is the public key of "priv".
+- Add `checkJwkUsage`, which checks that "use" and "key_ops" of a JWK, if it has
+  them, are valid, and are for what the key is to be used for, as the Web
+  Cryptography API does.
+- Note in the documentation of the algorithms of ML-KEM and SLH-DSA that their
+  values of "alg" are experimental, and add "Security considerations" to the
+  README.
 
 ## Version 0.0.1
 

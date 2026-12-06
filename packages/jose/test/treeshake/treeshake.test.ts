@@ -27,10 +27,16 @@ const PARTS = {
   alg: '"alg" must be "$',
   /** The check of "kty" in src/jwk/decode.ts */
   akp: '"kty" must be',
+  /** src/jwk/usage.ts */
+  usage: '"key_ops" must',
+  /** src/jwk/keyPair.ts */
+  keyPair: "the public key of",
   /** src/jwk/thumbprint.ts */
   thumbprint: "digest",
   /** src/jws/b64.ts */
   b64: "b64",
+  /** src/jws/typ.ts */
+  typ: '"typ" must be',
   /** src/jws/parse.ts */
   jwsParser: "three parts",
   /** src/jws/sign.ts */
@@ -67,6 +73,7 @@ const JWS_VERIFIER: Part[] = [
   "decoder",
   "alg",
   "b64",
+  "typ",
   "jwsParser",
   "jwsVerifier",
 ];
@@ -89,6 +96,18 @@ const ENTRIES: Entry[] = [
     parts: JWK_READER,
     algorithms: ["ML-DSA-65"],
     maxSize: 1700,
+  },
+  {
+    name: "importKeyPairJwk",
+    parts: [...JWK_READER, "bytes", "keyPair"],
+    algorithms: ["ML-DSA-65"],
+    maxSize: 2600,
+  },
+  {
+    name: "checkJwkUsage",
+    parts: ["error", "usage"],
+    algorithms: [],
+    maxSize: 1300,
   },
   {
     name: "exportPublicJwk",
@@ -120,7 +139,7 @@ const ENTRIES: Entry[] = [
     name: "verifyJws",
     parts: JWS_VERIFIER,
     algorithms: [],
-    maxSize: 3000,
+    maxSize: 3800,
   },
   {
     // No algorithm: the header is read before a key is chosen.
@@ -142,7 +161,7 @@ const ENTRIES: Entry[] = [
     name: "jwsVerifier",
     parts: [...new Set([...JWK_READER, ...JWS_VERIFIER])],
     algorithms: ["ML-DSA-65"],
-    maxSize: 4150,
+    maxSize: 5100,
   },
 ];
 

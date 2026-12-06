@@ -41,8 +41,8 @@ JOSE (JSON Object Signing and Encryption) for post-quantum cryptography, written
   octets, and it is given what signs and what verifies, so it does not depend on
   the packages which implement the algorithms either.
 - ✅ Tree-shaking friendly: an application bundles only what it uses, which is
-  about 1 KB (0.6 to 0.7 KB gzipped) to read a JWK or to write one, and 1.4 to
-  1.5 KB (0.8 KB gzipped) to sign a JWS or to verify one. See
+  1.3 to 1.7 KB (0.8 to 0.9 KB gzipped) to read a JWK or to write one, 1.8 KB
+  (0.9 KB gzipped) to sign a JWS, and 3.4 KB (1.6 KB gzipped) to verify one. See
   [Bundle size](#bundle-size).
 - ✅ Strict: a JWK is accepted only for the algorithm which is given, with keys
   of its sizes, and a JWS only for the algorithm of the verifier, each in the
@@ -122,6 +122,37 @@ const ok = await verifier.verify(sig, msg);
 // ok === true
 ```
 
+`importPrivateJwk` gives the private key alone, as only the algorithm can tell
+that "pub" is its public key. `importKeyPairJwk` gives both, once the function
+of the algorithm which derives a key pair has told that they are one.
+`checkJwkUsage` checks "use" and "key_ops" of a JWK, which the functions above
+do not. Each is a function of its own, which an application which does not use
+it does not bundle.
+
+```ts
+import {
+  checkJwkUsage,
+  exportPrivateJwk,
+  importKeyPairJwk,
+  ML_DSA_65,
+} from "@webpqc/jose";
+import { deriveMlDsa65KeyPair, generateMlDsa65KeyPair } from "@webpqc/mldsa";
+
+const [pk, sk] = await generateMlDsa65KeyPair();
+const jwk = { ...exportPrivateJwk(ML_DSA_65, pk, sk), key_ops: ["sign"] };
+
+// Throws JoseError if the JWK is not for signing: "use" other than "sig", or
+// "key_ops" without "sign". A JWK which has neither is taken.
+checkJwkUsage(jwk, { use: "sig", keyOps: ["sign"] });
+
+// Throws JoseError if "pub" is not the public key of "priv".
+const [publicKey, privateKey] = await importKeyPairJwk(
+  ML_DSA_65,
+  jwk,
+  deriveMlDsa65KeyPair,
+);
+```
+
 The same is exported by `@webpqc/jose/jwk`, which loads nothing but the modules
 for JWK on a runtime which runs the package without bundling it.
 
@@ -181,8 +212,23 @@ const { header, payload } = await verifyJws(verifier, jws);
 ```
 
 `verifyJws` throws `JoseError` for a JWS which is not one of the algorithm of
-the verifier, or whose signature is not valid. The same is exported by
-`@webpqc/jose/jws`.
+the verifier, or whose signature is not valid. Its options check "typ" of the
+header, and limit the length of what it reads:
+
+```ts
+import { type JwsVerifier, verifyJws } from "@webpqc/jose";
+
+async function verifyJwt(verifier: JwsVerifier, jws: string) {
+  return await verifyJws(verifier, jws, {
+    // "typ" has to be "JWT", or "application/jwt", whatever the case.
+    typ: "JWT",
+    // At most 64 KiB, rather than 1 MiB by default.
+    maxLength: 65536,
+  });
+}
+```
+
+The same is exported by `@webpqc/jose/jws`.
 
 What signs is anything which has `alg` and `sign(msg)`, and what verifies is
 anything which has `alg` and `verify(sig, msg)`: for example, the keys of the
@@ -224,18 +270,20 @@ an algorithm, bundled and minified with esbuild
 
 | Application uses                                     | Minified (bytes) | Gzipped (bytes) |
 | ---------------------------------------------------- | ---------------- | --------------- |
-| `importPublicJwk`                                    | 1,179            | 676             |
-| `importPrivateJwk`                                   | 1,130            | 655             |
-| `exportPublicJwk`                                    | 856              | 563             |
-| `exportPrivateJwk`                                   | 896              | 580             |
-| `calculateJwkThumbprint`                             | 1,237            | 741             |
-| `signJws`                                            | 1,381            | 769             |
-| `verifyJws`                                          | 1,493            | 819             |
-| `decodeJwsHeader`                                    | 901              | 574             |
-| `importPrivateJwk` and `signJws`                     | 2,386            | 1,160           |
-| `decodeJwsHeader`, `importPublicJwk` and `verifyJws` | 2,107            | 1,058           |
-| an algorithm alone (`ML_KEM_768`)                    | 75               | 89              |
-| the whole package                                    | 4,926            | 1,972           |
+| `importPublicJwk`                                    | 1,702            | 886             |
+| `importPrivateJwk`                                   | 1,689            | 878             |
+| `importKeyPairJwk`                                   | 2,323            | 1,163           |
+| `checkJwkUsage`                                      | 1,143            | 556             |
+| `exportPublicJwk`                                    | 1,309            | 758             |
+| `exportPrivateJwk`                                   | 1,351            | 780             |
+| `calculateJwkThumbprint`                             | 1,662            | 929             |
+| `signJws`                                            | 1,794            | 949             |
+| `verifyJws`                                          | 3,376            | 1,575           |
+| `decodeJwsHeader`                                    | 2,196            | 1,116           |
+| `importPrivateJwk` and `signJws`                     | 3,304            | 1,520           |
+| `decodeJwsHeader`, `importPublicJwk` and `verifyJws` | 4,512            | 1,935           |
+| an algorithm alone (`ML_KEM_768`)                    | 75               | 102             |
+| the whole package                                    | 9,029            | 3,334           |
 | nothing of it                                        | 0                | -               |
 
 It is so because:
@@ -256,6 +304,35 @@ The [test](./test/treeshake/) bundles the applications above, and fails if a
 bundle has a part of the package or an algorithm which the application does not
 use.
 
+## Security considerations
+
+- **The header of a JWS which is not verified is not to be trusted.**
+  `decodeJwsHeader` gives what the one who made the JWS put in it. Use "kid" of
+  it only to choose a key out of the keys which the application has, and never
+  take a key from the header: neither "jwk", nor what "jku", "x5u" or "x5c"
+  point to. The algorithm is the one of the verifier which the application makes
+  for the key, whatever "alg" of the header is.
+- **Look up a key by "kid" in a `Map`, not in a plain object.** "kid" is any
+  string, such as `"__proto__"` or `"constructor"`, which `keys[kid]` would find
+  in `Object.prototype` of a plain object. Check that it is a string first.
+- **Give `typ` to `verifyJws` where a key signs JWSs of more than one kind**, so
+  that one of another kind is not taken for one of this kind (explicit typing,
+  [RFC 8725, Section 3.11](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.11)).
+  It is not checked by default, as "typ" is optional (RFC 7515).
+- **The claims of a JWT are not validated**: check "exp", "nbf", "iss", "aud"
+  and the others of the payload which `verifyJws` gives.
+- **`importPublicJwk` does not validate the public key itself**, only its size.
+  The packages of the algorithms do, where the algorithm defines how: e.g. the
+  encapsulator of `@webpqc/mlkem` checks the modulus of the encapsulation key
+  (FIPS 203, Section 7.2).
+- **`importPrivateJwk` does not tell that "pub" is the public key of "priv"**,
+  and does not give it: derive the public key from the private key, or use
+  `importKeyPairJwk`.
+- **"use" and "key_ops" are not checked** unless `checkJwkUsage` is called.
+- **A JWS is read only up to a limit**: 1 MiB, and 64 KiB of its header, by
+  default. Lower them with the options `maxLength` and `maxHeaderLength` where
+  the JWSs of the application are smaller.
+
 ## Limitations
 
 - Only JWK and JWS are implemented so far. JWE is not planned.
@@ -269,7 +346,10 @@ use.
   ([draft-ietf-cose-sphincs-plus](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/)).
 - The values of "alg" of ML-KEM and SLH-DSA are the names of
   [Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/).
-  They are not registered for JOSE yet, so they may change.
+  They are not registered for JOSE yet, so their JWKs and JWSs are experimental:
+  the values, and the constants such as `ML_KEM_768`, may change in any version
+  before 1.0.0, as the registration tells. Only the ones of ML-DSA are
+  registered (RFC 9964).
 
 ## Contributing
 
