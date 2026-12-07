@@ -231,6 +231,33 @@ export function createTestableSlhDsa(name: string): TestableSlhDsa {
 }
 
 /**
+ * Runs a function, and returns what it gives with the Uint8Array instances
+ * which are allocated meanwhile.
+ */
+export async function recordArrays<T>(
+  run: () => Promise<T>,
+): Promise<[T, Uint8Array[]]> {
+  const allocated: Uint8Array[] = [];
+  const original = globalThis.Uint8Array;
+  class Recorded extends original {
+    // deno-lint-ignore no-explicit-any
+    constructor(...args: any[]) {
+      super(...(args as [number]));
+      allocated.push(this);
+    }
+  }
+  let result: T;
+  try {
+    // deno-lint-ignore no-explicit-any
+    (globalThis as any).Uint8Array = Recorded;
+    result = await run();
+  } finally {
+    globalThis.Uint8Array = original;
+  }
+  return [result, allocated];
+}
+
+/**
  * Creates a signer, and returns it with the arrays in which it holds the
  * private key `sk`.
  *
@@ -242,23 +269,7 @@ export async function createRecorded<T>(
   sk: Uint8Array,
   create: () => Promise<T>,
 ): Promise<[T, Uint8Array[]]> {
-  const allocated: Uint8Array[] = [];
-  const original = globalThis.Uint8Array;
-  class Recorded extends original {
-    // deno-lint-ignore no-explicit-any
-    constructor(...args: any[]) {
-      super(...(args as [number]));
-      allocated.push(this);
-    }
-  }
-  let created: T;
-  try {
-    // deno-lint-ignore no-explicit-any
-    (globalThis as any).Uint8Array = Recorded;
-    created = await create();
-  } finally {
-    globalThis.Uint8Array = original;
-  }
+  const [created, allocated] = await recordArrays(create);
   const held = allocated.filter((x) =>
     x.length === sk.length && x.every((v, i) => v === sk[i])
   );

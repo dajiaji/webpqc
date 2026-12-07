@@ -471,7 +471,8 @@ export class SlhDsaBase {
    * message given as the parts to be hashed one after another.
    *
    * The caller must have validated the type of the arguments, and must call
-   * _zero() afterwards.
+   * _zero() afterwards. `sig` must be a plain Uint8Array, such as a copy of
+   * the one which was given: its subarray() is called.
    */
   protected _verifyWith(
     pk: Uint8Array,

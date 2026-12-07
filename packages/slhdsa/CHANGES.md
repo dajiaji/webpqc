@@ -10,6 +10,27 @@
   native signature, for the private key, and a verifier still verifies again
   what the native one rejects. If the native one fails with a context string, it
   is still used without one.
+- A verifier verifies the octets which the signature has. Where it is not
+  delegated to the native SLH-DSA, `verify()` called `subarray()` of the
+  signature which it was given: for a subclass of `Uint8Array` which overrides
+  it, or a `Uint8Array` whose `constructor` has another species, the randomizer
+  `R` was taken from what that returned, so `verify()` resolved to `true` for a
+  signature whose octets are not valid. The signature is copied first, as in
+  `@webpqc/mldsa`.
+- A signer signs a copy of the message. Where it is not delegated to the native
+  SLH-DSA, the message was read twice, for the randomizer `R` and for the
+  message digest: if it is on a `SharedArrayBuffer` which another thread writes
+  to, the signature could have `R` of one message and the digest of another one,
+  which who knows `R` can choose with `deterministic: true` or a `seed`. `seed`
+  is copied as well, and the copy is erased afterwards.
+- `sign()` and `verify()` read their options before they validate the arguments.
+  A getter of the options, which is code of the caller, ran after the
+  validation: it could detach the message, which was then signed or verified as
+  an empty one where it is not delegated to the native SLH-DSA, or destroy the
+  signer, which then computed a signature with the erased key until the check of
+  the private key rejected it.
+- `sign()` rejects `deterministic` which is not a boolean. Any other truthy
+  value, such as `"false"`, selected the deterministic variant.
 
 ## Version 0.2.0
 

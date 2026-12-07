@@ -45,14 +45,24 @@ export class SlhDsaVerifier extends SlhDsaBase
     opts?: SlhDsaVerifyOptions,
   ): Promise<boolean> {
     try {
+      // The option is read first. A getter of it is code of the caller,
+      // which must not run between the validation of the arguments and
+      // their use: it could detach the message, which would then be
+      // verified as an empty one.
+      const context = opts?.context;
       assertBytes(sig, "sig");
       assertBytes(msg, "msg");
-      const ctx = this._checkContext(opts?.context);
+      const ctx = this._checkContext(context);
       // A signature of an incorrect length is rejected, before hashing the
       // message.
       if (byteLengthOf(sig) !== this._sigSize) {
         return false;
       }
+      // The signature is verified from a copy, which is a plain Uint8Array
+      // with the octets which were there when it was made: see copyBytes().
+      // Nothing of the object given is called, such as subarray() of a
+      // subclass, which could give other octets than the ones it has.
+      sig = copyBytes(sig);
       const delegate = ctx.byteLength > 0 && this._nativeNoContext
         ? undefined
         : this._native;
@@ -63,7 +73,6 @@ export class SlhDsaVerifier extends SlhDsaBase
       let native: boolean | undefined;
       if (delegate !== undefined) {
         // Copied before await, for the fallback.
-        sig = copyBytes(sig);
         msg = copyBytes(msg);
         native = await this._nativeVerify(delegate, sig, msg, ctx);
         if (native === true) return true;
