@@ -86,6 +86,18 @@ jobs:
           npm ci
           npx playwright install
           npx playwright test
+      # The post-quantum component is not a part of hybridkem: ML-KEM is
+      # bundled next to it.
+      - name: Build the test page for hybridkem
+        run: |
+          deno task minify:webpqc-hybridkem > packages/hybridkem/test/runtimes/browsers/pages/src/hybridkem.js
+          deno task minify:webpqc-mlkem > packages/hybridkem/test/runtimes/browsers/pages/src/mlkem.js
+      - name: Run Playwright tests against the local test page for hybridkem
+        working-directory: ./packages/hybridkem/test/runtimes/browsers
+        run: |
+          npm ci
+          npx playwright install
+          npx playwright test
 
   # Safari is only on macOS: it is probed there for the status page, and the
   # result is handed to the job which publishes the page. It also runs when
@@ -194,6 +206,13 @@ jobs:
           deno task minify:webpqc-jose > packages/jose/test/runtimes/browsers/pages/src/jose.js
           mkdir pages/tests/jose
           cp -rf packages/jose/test/runtimes/browsers/pages/* pages/tests/jose
+      - name: Build docs for hybridkem
+        run: |
+          (cd packages/hybridkem && typedoc --name "API reference for hybridkem/main" --out ../../pages/docs/hybridkem/main mod.ts)
+          deno task minify:webpqc-hybridkem > packages/hybridkem/test/runtimes/browsers/pages/src/hybridkem.js
+          deno task minify:webpqc-mlkem > packages/hybridkem/test/runtimes/browsers/pages/src/mlkem.js
+          mkdir pages/tests/hybridkem
+          cp -rf packages/hybridkem/test/runtimes/browsers/pages/* pages/tests/hybridkem
       # The status page: probes the Web Cryptography API of the runtimes.
       - uses: oven-sh/setup-bun@ecf28ddc73e819eb6fa29df6b34ef8921c743461 # v2.1.3
         with:

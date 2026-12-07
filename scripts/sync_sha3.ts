@@ -43,6 +43,8 @@ const TARGETS: Record<string, string[]> = {
   "packages/hqc/src/sha3": ["keccak.ts", "sha3.ts", "utils.ts"],
   // Only the permutation and the sponge.
   "packages/fndsa/src/sha3": ["keccak.ts"],
+  // Only the permutation and the sponge.
+  "packages/hybridkem/src/sha3": ["keccak.ts"],
 };
 
 /** The first line of the copy generated from the source file `name`. */

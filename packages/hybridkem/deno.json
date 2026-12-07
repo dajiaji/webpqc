@@ -1,0 +1,23 @@
+{
+  "name": "@webpqc/hybridkem",
+  "version": "0.0.1",
+  "exports": "./mod.ts",
+  "publish": {
+    "exclude": [
+      "dnt.ts",
+      "bench/",
+      "coverage/",
+      "test/",
+      "tsconfig.json",
+      "CHANGES.md",
+      "!src/sha3/"
+    ]
+  },
+  "tasks": {
+    "sync:sha3": "deno run --allow-read --allow-write ../../scripts/sync_sha3.ts",
+    "test": "deno task sync:sha3 && deno test ./test ./src mod.ts README.md --ignore=test/runtimes/ --fail-fast --doc --coverage=coverage --parallel --allow-read --allow-run=deno",
+    "cov": "deno coverage ./coverage --lcov --include='/packages/hybridkem/' --exclude='/test/'",
+    "dnt": "deno task dnt:webpqc-hybridkem",
+    "dnt:webpqc-hybridkem": "deno task sync:sha3 && deno run -A dnt.ts @webpqc/hybridkem"
+  }
+}

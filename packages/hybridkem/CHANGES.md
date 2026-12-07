@@ -1,0 +1,24 @@
+# Changes
+
+## Unreleased
+
+- Add the hybrid KEMs of
+  [Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/#hybrid-kems):
+  MLKEM768-X25519 (X-Wing), MLKEM768-P256 and MLKEM1024-P384, as
+  draft-irtf-cfrg-concrete-hybrid-kems-04 defines them with the framework CG of
+  draft-irtf-cfrg-hybrid-kems-12.
+  - `generateHybridKemKeyPair`, `deriveHybridKemKeyPair`,
+    `createHybridKemEncapsulator` and `createHybridKemDecapsulator` take the
+    functions of the two components. The post-quantum component is not a part of
+    the package: an application passes the functions of `@webpqc/mlkem`.
+  - The functions of the traditional component tell which hybrid KEM it is:
+    `deriveX25519KeyPair`, `createX25519Encapsulator` and
+    `createX25519Decapsulator` make MLKEM768-X25519, those of P-256
+    MLKEM768-P256, and those of P-384 MLKEM1024-P384. They are thin wrappers of
+    X25519 and of ECDH of the Web Cryptography API.
+  - `x25519` is X25519 of RFC 7748 in TypeScript, for the option `x25519`: it is
+    used where the Web Cryptography API has no X25519, and only an application
+    which imports it has it in its bundle. It is based on the one of hpke-js.
+  - The option `useWebCrypto` is taken as in `@webpqc/mlkem`: the hybrid KEM of
+    the runtime is used where it has one, except where Node.js prints an
+    `ExperimentalWarning` for it with `"auto"`.
