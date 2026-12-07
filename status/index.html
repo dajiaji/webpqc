@@ -597,9 +597,12 @@
     tbody tr:last-child td {
       border-bottom: 0;
     }
+    /* The tint of the row under the pointer is laid over the background
+       of each cell, so that the headers of the rows, which stay at the
+       left when the table is scrolled sideways, stay opaque. */
     tbody tr:hover td,
     tbody tr:hover th[scope="row"] {
-      background-color: var(--row-hover);
+      background-image: linear-gradient(var(--row-hover), var(--row-hover));
     }
     thead th {
       background: var(--panel);
@@ -656,6 +659,7 @@
       color: var(--accent);
     }
     th[scope="row"],
+    th[scope="rowgroup"],
     thead tr:first-child th:first-child {
       background: var(--bg-elev);
       left: 0;
