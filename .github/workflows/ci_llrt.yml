@@ -83,3 +83,12 @@ jobs:
       - name: Run test for jose
         working-directory: ./packages/jose/test/runtimes/llrt
         run: llrt index.js
+      # The post-quantum component is not a part of hybridkem: ML-KEM is
+      # bundled next to it.
+      - name: Build test bundle for hybridkem
+        run: |
+          deno task minify:webpqc-hybridkem > packages/hybridkem/test/runtimes/hybridkem.js
+          deno task minify:webpqc-mlkem > packages/hybridkem/test/runtimes/mlkem.js
+      - name: Run test for hybridkem
+        working-directory: ./packages/hybridkem/test/runtimes/llrt
+        run: llrt index.js

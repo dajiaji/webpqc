@@ -60,6 +60,12 @@ test_package hqc webpqc-hqc /hqc1 /hqc3 /hqc5
 test_package slhdsa webpqc-slhdsa /shake128f /shake192f /shake256f
 test_package fndsa webpqc-fndsa /fndsa512 /fndsa1024
 test_package jose webpqc-jose /mldsa /mlkem /slhdsa /jws
+# The post-quantum component is not a part of the package: ML-KEM is bundled
+# next to it. Only the path with X25519 in TypeScript: Fastly Compute has
+# neither X25519 nor ECDH in the Web Cryptography API (@fastly/js-compute
+# 4.4.2).
+deno task -q minify:webpqc-mlkem > packages/hybridkem/test/runtimes/mlkem.js
+test_package hybridkem webpqc-hybridkem /mlkem768-x25519/x25519
 
 if [ "$failed" -ne 0 ]; then
   cat "${tmp}"/*.log

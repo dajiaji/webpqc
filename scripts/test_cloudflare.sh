@@ -6,3 +6,4 @@ set -e
 (cd ./npm/test/webpqc-slhdsa/runtimes/cloudflare && npm ci && npm run typecheck && npm run test)
 (cd ./npm/test/webpqc-fndsa/runtimes/cloudflare && npm ci && npm run typecheck && npm run test)
 (cd ./npm/test/webpqc-jose/runtimes/cloudflare && npm ci && npm run typecheck && npm run test)
+(cd ./npm/test/webpqc-hybridkem/runtimes/cloudflare && npm ci && npm run typecheck && npm run test)

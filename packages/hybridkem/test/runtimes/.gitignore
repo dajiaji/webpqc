@@ -1,0 +1,8 @@
+# Built from the npm packages by the CI workflows (see the root deno.json).
+/hybridkem.js
+/mlkem.js
+/browsers/pages/src/hybridkem.js
+/browsers/pages/src/mlkem.js
+/browsers/test-results/
+# The package built by dnt, for the Cloudflare Workers test (see dnt.ts).
+/cloudflare/src/hybridkem/
