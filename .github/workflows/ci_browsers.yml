@@ -98,6 +98,14 @@ jobs:
           npm ci
           npx playwright install
           npx playwright test
+      - name: Build the test page for paseto
+        run: deno task minify:webpqc-paseto > packages/paseto/test/runtimes/browsers/pages/src/paseto.js
+      - name: Run Playwright tests against the local test page for paseto
+        working-directory: ./packages/paseto/test/runtimes/browsers
+        run: |
+          npm ci
+          npx playwright install
+          npx playwright test
 
   # Safari is only on macOS: it is probed there for the status page, and the
   # result is handed to the job which publishes the page. It also runs when
@@ -213,6 +221,12 @@ jobs:
           deno task minify:webpqc-mlkem > packages/hybridkem/test/runtimes/browsers/pages/src/mlkem.js
           mkdir pages/tests/hybridkem
           cp -rf packages/hybridkem/test/runtimes/browsers/pages/* pages/tests/hybridkem
+      - name: Build docs for paseto
+        run: |
+          (cd packages/paseto && typedoc --name "API reference for paseto/main" --out ../../pages/docs/paseto/main mod.ts)
+          deno task minify:webpqc-paseto > packages/paseto/test/runtimes/browsers/pages/src/paseto.js
+          mkdir pages/tests/paseto
+          cp -rf packages/paseto/test/runtimes/browsers/pages/* pages/tests/paseto
       # The status page: probes the Web Cryptography API of the runtimes.
       - uses: oven-sh/setup-bun@ecf28ddc73e819eb6fa29df6b34ef8921c743461 # v2.1.3
         with:

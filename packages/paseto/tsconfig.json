@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "module": "es2022",
+    "target": "es2022",
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "mod.ts",
+    "v5.ts",
+    "v6.ts",
+    "claims.ts",
+    "src/**/*"
+  ]
+}

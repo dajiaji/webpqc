@@ -92,3 +92,8 @@ jobs:
       - name: Run test for hybridkem
         working-directory: ./packages/hybridkem/test/runtimes/llrt
         run: llrt index.js
+      - name: Build test bundle for paseto
+        run: deno task minify:webpqc-paseto > packages/paseto/test/runtimes/paseto.js
+      - name: Run test for paseto
+        working-directory: ./packages/paseto/test/runtimes/llrt
+        run: llrt index.js
