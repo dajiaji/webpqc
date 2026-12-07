@@ -1,5 +1,26 @@
 # Changes
 
+## Unreleased
+
+- `encap()` reads the option `seed` only if the options have it themselves. An
+  inherited one was taken for an option of the caller: with a `seed` which
+  something else had put in `Object.prototype`, e.g. a merge of untrusted data
+  which is vulnerable to prototype pollution, `encap({})` gave a ciphertext and
+  a shared secret which whoever put it there could compute. `encap()` with no
+  options was not affected.
+- The instances which the operations of a parameter set share are not looked up
+  in `Object.prototype`. With a member of the name of a parameter set there,
+  e.g. `"HQC-3"`, every operation of the parameter set which had not been used
+  yet failed.
+- `decap()` and `encap()` check the length of the copy which they take of the
+  ciphertext and of the seed, as the functions which take a key do. The length
+  was checked before the copy only, and another thread can grow a buffer which
+  is shared in between: the operation then failed with an error of the runtime,
+  not with one about the length.
+- Document that a seed of `encap()` is as secret as the shared secret, and must
+  not be used again: a recipient of one encapsulation can compute the shared
+  secret of every other one of the same seed.
+
 ## Version 0.1.0
 
 Released 2026-12-04

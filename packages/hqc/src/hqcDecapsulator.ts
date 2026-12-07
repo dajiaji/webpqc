@@ -35,19 +35,25 @@ export interface CodeDecoder {
   readonly rm: RmDecoder;
 }
 
-const DECODERS: { [name: string]: CodeDecoder | undefined } = {};
+// A Map, not an object, as BASES of hqcBase.ts.
+const DECODERS = /* @__PURE__ */ new Map<string, CodeDecoder>();
 
 /** The decoders which the decapsulations of a parameter set share. */
 export function decoderOf(p: HqcParams): CodeDecoder {
-  return DECODERS[p.name] ??= {
-    rs: new RsDecoder(p.n1, p.k1, p.t1),
-    rm: new RmDecoder(multiplicityOf(p)),
-  };
+  let d = DECODERS.get(p.name);
+  if (d === undefined) {
+    d = {
+      rs: new RsDecoder(p.n1, p.k1, p.t1),
+      rm: new RmDecoder(multiplicityOf(p)),
+    };
+    DECODERS.set(p.name, d);
+  }
+  return d;
 }
 
 /** Wipes what a decapsulation has left in the decoders. */
 export function zeroDecoder(p: HqcParams): void {
-  const d = DECODERS[p.name];
+  const d = DECODERS.get(p.name);
   if (d !== undefined) {
     d.rs.clear();
     d.rm.clear();
@@ -163,6 +169,10 @@ export class HqcDecapsulator implements HqcDecapsulatorInterface {
       }
       // The ciphertext is read only once, here: see copyBytes().
       const copy = copyBytes(ct);
+      // Another thread may have grown its buffer, if it is shared.
+      if (copy.byteLength !== ctSizeOf(p)) {
+        throw new Error("Invalid ct size");
+      }
       const b = baseOf(p);
       try {
         return decapsInternal(p, b, key, copy);

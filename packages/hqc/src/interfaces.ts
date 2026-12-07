@@ -30,6 +30,15 @@ export interface HqcEncapOptions {
    * `m` is a message of 16 (HQC-1), 24 (HQC-3) or 32 (HQC-5) octets and
    * `salt` is 16 octets: 32, 40 or 48 octets in all. If omitted, fresh
    * random values are used.
+   *
+   * It is for test vectors, and for a protocol which derives it from a
+   * secret. The seed is as secret as the shared secret, which it determines
+   * with the public key, and must not be used again: a recipient learns `m`,
+   * and the ciphertext has `salt`, so that a recipient of one encapsulation
+   * computes the shared secret of every other one of the same seed.
+   *
+   * It is read only if the options have it themselves: an inherited `seed`
+   * is ignored.
    */
   seed?: Uint8Array;
 }

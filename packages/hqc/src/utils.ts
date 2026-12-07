@@ -142,6 +142,31 @@ export function copyBytes(value: Uint8Array): Uint8Array {
   return new Uint8Array(value);
 }
 
+/**
+ * Reads an option which the object has itself, and not one which it
+ * inherits.
+ *
+ * The options of a call are the object's own properties alone. One of its
+ * prototype, e.g. of `Object.prototype` which something else has polluted,
+ * would otherwise be taken for an option which the caller gave: a `seed` of
+ * an encapsulation which was given none, which whoever put it there knows.
+ *
+ * @param opts The options, if any.
+ * @param name The name of the option.
+ * @returns The value, or `undefined` if the object does not have it itself.
+ */
+export function ownOption<T extends object, K extends keyof T & string>(
+  opts: T | undefined,
+  name: K,
+): T[K] | undefined {
+  // Not `Object.hasOwn`, which is of ES2022: dnt would add a polyfill of it
+  // to the npm build, i.e. code which runs when the package is loaded.
+  return opts == null ||
+      Object.getOwnPropertyDescriptor(opts, name) === undefined
+    ? undefined
+    : opts[name];
+}
+
 export function getCrypto(): Crypto {
   if (globalThis.crypto === undefined) {
     throw new Error("Web Crypto API is not available");

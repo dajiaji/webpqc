@@ -351,9 +351,15 @@ function scatter(
   }
 }
 
-const BASES: { [name: string]: HqcBase | undefined } = {};
+// A Map, not an object: the name of a parameter set must not find what
+// something else has put in Object.prototype.
+const BASES = /* @__PURE__ */ new Map<string, HqcBase>();
 
 /** The instance which the operations of a parameter set share. */
 export function baseOf(params: HqcParams): HqcBase {
-  return BASES[params.name] ??= new HqcBase(params);
+  let b = BASES.get(params.name);
+  if (b === undefined) {
+    BASES.set(params.name, b = new HqcBase(params));
+  }
+  return b;
 }
