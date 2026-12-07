@@ -44,8 +44,8 @@ export interface SlhDsaSignOptions {
  */
 export interface SlhDsaVerifyOptions {
   /**
-   * The context string the signature was generated with. Verification with
-   * a non-empty one is not delegated to the Web Cryptography API.
+   * The context string the signature was generated with. Defaults to the
+   * empty string.
    */
   context?: Uint8Array;
 }

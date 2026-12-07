@@ -48,6 +48,13 @@ export function byteLengthOf(value: Uint8Array): number {
  * Copies a Uint8Array to a plain Uint8Array of its own buffer, which has the
  * elements which were there when it was called, whatever is done with the
  * original afterwards.
+ *
+ * What is read more than once, or with a method of the value, is read from
+ * a copy. Its length is the number of the elements which were copied,
+ * whatever `byteLength` a subclass of Uint8Array reports, its methods are
+ * the built-in ones, whatever a subclass overrides, and its content does
+ * not change while it is in use, even if the original is on a
+ * SharedArrayBuffer which another thread writes to.
  */
 export function copyBytes(value: Uint8Array): Uint8Array {
   return new Uint8Array(value);

@@ -66,25 +66,60 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
 
   /** Signs a message: returns signature. */
   async sign(msg: Uint8Array, opts?: SlhDsaSignOptions): Promise<Uint8Array> {
-    let generated: Uint8Array | undefined;
+    // addrnd which is wiped afterwards: the one generated here, or the copy
+    // of the one given. The one given belongs to the caller.
+    let own: Uint8Array | undefined;
     try {
       const n = this._n;
+      // The options are read first. A getter of them is code of the caller,
+      // which must not run between the validation of the arguments and
+      // their use: it could detach the message, which would then be signed
+      // as an empty one, or destroy the signer.
+      const context = opts?.context;
+      const seed = opts?.seed;
+      const deterministic = opts?.deterministic;
       if (!this.#hasKey) {
         throw new Error("the signer has been destroyed");
       }
+      // Anything else which is truthy, such as "false", would silently
+      // select the deterministic variant.
+      if (deterministic !== undefined && typeof deterministic !== "boolean") {
+        throw new Error("deterministic must be a boolean");
+      }
       assertBytes(msg, "msg");
-      const ctx = this._checkContext(opts?.context);
+      const ctx = this._checkContext(context);
       // opt_rand (FIPS 205, Algorithm 19, line 2)
-      let optRand = opts?.seed;
-      const deterministic = opts?.deterministic;
+      let optRand: Uint8Array | undefined;
+      if (seed !== undefined) {
+        if (deterministic) {
+          throw new Error("seed must not be given for deterministic signing");
+        }
+        assertBytes(seed, "seed");
+        if (byteLengthOf(seed) !== n) {
+          throw new Error(`seed must be ${n} bytes in length`);
+        }
+        // A copy, which has the octets which were there when it was made:
+        // see copyBytes().
+        optRand = own = copyBytes(seed);
+        if (own.byteLength !== n) {
+          throw new Error(`seed must be ${n} bytes in length`);
+        }
+      }
+      // The message is signed from a copy. It is hashed twice, for the
+      // randomizer R and for the message digest (FIPS 205, Algorithm 19,
+      // line 3 and 5), and both must be of the same octets: if the original
+      // is on a SharedArrayBuffer which another thread writes to, R of one
+      // message would go with the digest of another one, which who knows R
+      // can choose. The copy is also what the native one signs, after
+      // which the first signature is verified here, or this implementation
+      // signs instead.
+      msg = copyBytes(msg);
       // The Web Cryptography API can be given neither addrnd nor the
       // deterministic variant.
       const native = optRand === undefined && !deterministic
         ? this.#nativeFor(ctx)
         : undefined;
       if (native !== undefined) {
-        // Copied before await, for the check and the fallback.
-        msg = copyBytes(msg);
         const sig = await this.#nativeSign(native, msg, ctx);
         if (sig !== undefined) return sig;
         if (!this.#hasKey) {
@@ -92,26 +127,17 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
         }
       }
       if (deterministic) {
-        if (optRand !== undefined) {
-          throw new Error("seed must not be given for deterministic signing");
-        }
         // PK.seed
         optRand = this.#sk.subarray(2 * n, 3 * n);
       } else if (optRand === undefined) {
-        optRand = generated = new Uint8Array(n);
+        optRand = own = new Uint8Array(n);
         this._api.getRandomValues(optRand);
-      } else {
-        assertBytes(optRand, "seed");
-        if (byteLengthOf(optRand) !== n) {
-          throw new Error(`seed must be ${n} bytes in length`);
-        }
       }
       return this._signInternal(this._formatMessage(msg, ctx), optRand);
     } catch (e: unknown) {
       throw new SlhDsaError(e);
     } finally {
-      // only wipe a value we generated; a supplied seed belongs to the caller
-      generated?.fill(0);
+      own?.fill(0);
       this._zero();
     }
   }

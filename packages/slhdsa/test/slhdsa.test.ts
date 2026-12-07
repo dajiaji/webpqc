@@ -14,6 +14,7 @@ import {
   createRecorded,
   createSuite,
   createTestableSlhDsa,
+  recordArrays,
   type SlhDsaFunctions,
 } from "./utils.ts";
 
@@ -328,6 +329,23 @@ DETAILED_PARAMS.forEach((p) =>
           SlhDsaError,
           "seed must not be given for deterministic signing",
         );
+      });
+
+      it("should throw SlhDsaError if deterministic is not a boolean", async () => {
+        const ctx = p.create();
+        const [_pk, sk] = await ctx.generateKeyPair();
+        // "false" is truthy, and must not select the deterministic variant
+        for (const invalid of ["false", "true", 1, 0, null, {}]) {
+          await assertRejects(
+            () => ctx.sign(sk, msg, { deterministic: asAny(invalid) }),
+            SlhDsaError,
+            "deterministic must be a boolean",
+          );
+        }
+        // false is the default: the hedged variant
+        const sig1 = await ctx.sign(sk, msg, { deterministic: false });
+        const sig2 = await ctx.sign(sk, msg, { deterministic: false });
+        assertNotEquals(sig1, sig2);
       });
 
       it("should sign an empty message", async () => {
@@ -968,6 +986,163 @@ describe("arguments which have lost their elements", () => {
   });
 });
 
+describe("arguments which do not stay as they were validated", () => {
+  // by this implementation, and by default: the Web Cryptography API where
+  // the runtime has SLH-DSA
+  const OPTIONS = [{ useWebCrypto: false }, {}];
+  const detach = (v: Uint8Array<ArrayBuffer>): void => {
+    structuredClone(v.buffer, { transfer: [v.buffer] });
+  };
+  const error = "must not be detached or out of bounds";
+
+  // A getter of the options is code of the caller, which runs inside sign()
+  // and verify(): the arguments are validated after it.
+  for (const o of OPTIONS) {
+    const label = JSON.stringify(o);
+
+    it(`should not sign a message which a getter of the options detaches (${label})`, async () => {
+      const ctx = createSlhDsaShake128f();
+      const [_pk, sk] = await ctx.generateKeyPair();
+      const signer = await ctx.createSigner(sk, o);
+      for (const name of ["context", "seed", "deterministic"]) {
+        const m = msg.slice();
+        const opts = Object.defineProperty({}, name, {
+          get: () => detach(m),
+        });
+        await assertRejects(
+          () => signer.sign(m, opts),
+          SlhDsaError,
+          "msg " + error,
+        );
+      }
+      signer.destroy();
+    });
+
+    it(`should not verify a message or a signature which a getter of the options detaches (${label})`, async () => {
+      const ctx = createSlhDsaShake128f();
+      const [pk, sk] = await ctx.generateKeyPair();
+      // a signature on the empty message, which a detached one looks like
+      const sig = await ctx.sign(sk, new Uint8Array(0));
+      const verifier = await ctx.createVerifier(pk, o);
+      for (const lost of ["msg", "sig"]) {
+        const m = msg.slice();
+        const s = sig.slice();
+        const opts = {
+          get context(): undefined {
+            detach(lost === "msg" ? m : s);
+            return undefined;
+          },
+        };
+        await assertRejects(
+          () => verifier.verify(s, m, opts),
+          SlhDsaError,
+          `${lost} ${error}`,
+        );
+      }
+      assertEquals(await verifier.verify(sig, new Uint8Array(0)), true);
+    });
+
+    it(`should make sign reject if a getter of the options destroys the signer (${label})`, async () => {
+      const ctx = createSlhDsaShake128f();
+      const [_pk, sk] = await ctx.generateKeyPair();
+      for (const name of ["context", "seed", "deterministic"]) {
+        const signer = await ctx.createSigner(sk, o);
+        const opts = Object.defineProperty({}, name, {
+          get: () => signer.destroy(),
+        });
+        await assertRejects(
+          () => signer.sign(msg, opts),
+          SlhDsaError,
+          "the signer has been destroyed",
+        );
+      }
+    });
+
+    // A subclass is accepted, and can override the methods of Uint8Array:
+    // none of them may give the octets which are verified.
+    it(`should verify the octets which the signature has, whatever its methods give (${label})`, async () => {
+      const ctx = createSlhDsaShake128f();
+      const [pk, sk] = await ctx.generateKeyPair();
+      const sig = await ctx.sign(sk, msg);
+      const verifier = await ctx.createVerifier(pk, o);
+      // R of the valid signature, in place of the one which the object has
+      class Borrowed extends Uint8Array {
+        override subarray(
+          begin?: number,
+          end?: number,
+        ): Uint8Array<ArrayBuffer> {
+          return sig.subarray(begin, end) as Uint8Array<ArrayBuffer>;
+        }
+      }
+      const borrowed = new Borrowed(sig.length);
+      borrowed.set(sig);
+      assertEquals(await verifier.verify(borrowed, msg), true);
+      borrowed.fill(0, 0, 16);
+      assertEquals(await verifier.verify(borrowed, msg), false);
+
+      // the same through the species of a Uint8Array which is no subclass
+      const species = sig.slice().fill(0, 0, 16);
+      Object.defineProperty(species, "constructor", {
+        value: {
+          [Symbol.species]: function () {
+            return sig.subarray(0, 16);
+          },
+        },
+      });
+      assertEquals(await verifier.verify(species, msg), false);
+      assertEquals(await verifier.verify(sig, msg), true);
+    });
+  }
+
+  // The message is hashed twice, for the randomizer R and for the message
+  // digest. Whatever is written to the message between the two, as another
+  // thread can to one on a SharedArrayBuffer, both are of the same octets:
+  // the signature is the one of the message which was given, not R of it
+  // with the digest of another one. The write is done here, at that very
+  // point, so that the outcome does not depend on the timing of a thread.
+  for (
+    const [variant, opts] of Object.entries<slhdsa.SlhDsaSignOptions>({
+      "hedged": {},
+      "deterministic": { deterministic: true },
+      "with a seed": { seed: new Uint8Array(16).fill(9) },
+    })
+  ) {
+    it(`should sign the message which was given, whatever is written to it meanwhile (${variant})`, async () => {
+      const ctx = createSlhDsaShake128f();
+      const [pk, sk] = await ctx.deriveKeyPair(new Uint8Array(48).fill(7));
+      const signer = asAny(
+        await createInternalSigner("128f", sk, { useWebCrypto: false }),
+      );
+      const verifier = await ctx.createVerifier(pk, { useWebCrypto: false });
+      try {
+        const shared = new Uint8Array(new SharedArrayBuffer(64));
+        const given = new Uint8Array(shared);
+        const expected: Uint8Array = await signer.sign(given, opts);
+
+        // R has been computed when the message digest is about to be
+        let written = 0;
+        const computeDigest = signer._computeDigest;
+        signer._computeDigest = function (...args: unknown[]) {
+          shared[0] ^= 1;
+          written++;
+          return computeDigest.apply(this, args);
+        };
+        const sig: Uint8Array = await signer.sign(shared, opts);
+        assertEquals(written, 1);
+        assertEquals(shared[0], 1);
+
+        assertEquals(await verifier.verify(sig, given), true);
+        assertEquals(await verifier.verify(sig, shared), false);
+        if (variant !== "hedged") {
+          assertEquals(sig, expected);
+        }
+      } finally {
+        signer.destroy();
+      }
+    });
+  }
+});
+
 describe("zeroization of the working buffers", () => {
   // deno-lint-ignore no-explicit-any
   const internals = (v: unknown): any => v;
@@ -1070,6 +1245,28 @@ describe("zeroization of the working buffers", () => {
       assertCleared(pair);
     })
   );
+
+  // sign() works on a copy of the seed which it is given.
+  it("should leave no copy of the seed behind", async () => {
+    const ctx = createSlhDsaShake128f();
+    const [_pk, sk] = await ctx.generateKeyPair();
+    const signer = await ctx.createSigner(sk);
+    const seed = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    const given = seed.slice();
+    const [sig, allocated] = await recordArrays(() =>
+      signer.sign(msg, { seed })
+    );
+    assertEquals(allocated.includes(sig), true);
+    assertEquals(
+      allocated.some((x) =>
+        x.length === given.length && x.every((v, i) => v === given[i])
+      ),
+      false,
+    );
+    // the one of the caller is left as it is
+    assertEquals(seed, given);
+    signer.destroy();
+  });
 
   it("should leave nothing behind after the internal interfaces", async () => {
     const ctx = createTestableSlhDsa("SLH-DSA-SHAKE-128f");
