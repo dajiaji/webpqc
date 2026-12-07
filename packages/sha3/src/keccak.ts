@@ -32,19 +32,26 @@ const typedArrayLength = /* @__PURE__ */ (() =>
 // they are 64-bit values with bits only at 2^j - 1 (j = 0..6), which are kept
 // as two 32-bit halves. (The constants of Rho and Pi are written out in
 // keccakP below, as the amounts of the shifts.)
-const SHA3_IOTA_LO = /* @__PURE__ */ new Uint32Array(24);
-const SHA3_IOTA_HI = /* @__PURE__ */ new Uint32Array(24);
-for (let round = 0, R = 1; round < 24; round++) {
-  for (let j = 0; j < 7; j++) {
-    R = ((R << 1) ^ ((R >> 7) * 0x71)) % 256;
-    if (R & 2) {
-      if (j < 6) {
-        SHA3_IOTA_LO[round] ^= 1 << ((1 << j) - 1);
-      } else {
-        SHA3_IOTA_HI[round] ^= 1 << 31;
+// Pure calls, not a loop of the module: a bundler can drop them when unused.
+const SHA3_IOTA_LO = /* @__PURE__ */ iota(false);
+const SHA3_IOTA_HI = /* @__PURE__ */ iota(true);
+
+/** The low or the high halves of the round constants of Iota. */
+function iota(high: boolean): Uint32Array {
+  const out = new Uint32Array(24);
+  for (let round = 0, R = 1; round < 24; round++) {
+    for (let j = 0; j < 7; j++) {
+      R = ((R << 1) ^ ((R >> 7) * 0x71)) % 256;
+      if (R & 2) {
+        if (j < 6) {
+          if (!high) out[round] ^= 1 << ((1 << j) - 1);
+        } else if (high) {
+          out[round] ^= 1 << 31;
+        }
       }
     }
   }
+  return out;
 }
 
 /**
