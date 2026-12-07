@@ -101,3 +101,11 @@ jobs:
           nohup bun src/index.js &
           sleep 3
           deno test --import-map=../../../../../npm/import_map.json hybridkem.spec.ts --allow-net --config=../../../../../deno.json
+      - name: Build test bundle for paseto
+        run: deno task minify:webpqc-paseto > packages/paseto/test/runtimes/paseto.js
+      - name: Run test for paseto
+        working-directory: ./packages/paseto/test/runtimes/bun
+        run: |
+          nohup bun src/index.js &
+          sleep 3
+          deno test --import-map=../../../../../npm/import_map.json paseto.spec.ts --allow-net --config=../../../../../deno.json

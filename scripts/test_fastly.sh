@@ -66,6 +66,9 @@ test_package jose webpqc-jose /mldsa /mlkem /slhdsa /jws
 # 4.4.2).
 deno task -q minify:webpqc-mlkem > packages/hybridkem/test/runtimes/mlkem.js
 test_package hybridkem webpqc-hybridkem /mlkem768-x25519/x25519
+# Not /v5/local: Fastly Compute has neither HKDF nor AES-CTR, which "v5.local"
+# takes from the Web Cryptography API (@fastly/js-compute 4.4.2).
+test_package paseto webpqc-paseto /v5/public /v6/local /v6/public
 
 if [ "$failed" -ne 0 ]; then
   cat "${tmp}"/*.log

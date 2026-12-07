@@ -1,0 +1,26 @@
+{
+  "name": "@webpqc/paseto",
+  "version": "0.0.1",
+  "exports": {
+    ".": "./mod.ts",
+    "./v5": "./v5.ts",
+    "./v6": "./v6.ts",
+    "./claims": "./claims.ts"
+  },
+  "publish": {
+    "exclude": [
+      "dnt.ts",
+      "coverage/",
+      "test/",
+      "tsconfig.json",
+      "CHANGES.md"
+    ]
+  },
+  "tasks": {
+    "sync:sha3": "deno run --allow-read --allow-write ../../scripts/sync_sha3.ts",
+    "test": "deno task sync:sha3 && deno test ./test ./src mod.ts v5.ts v6.ts claims.ts README.md --ignore=test/runtimes/ --fail-fast --doc --coverage=coverage --parallel --allow-read --allow-run=deno",
+    "cov": "deno coverage ./coverage --lcov --include='/packages/paseto/' --exclude='/test/'",
+    "dnt": "deno task dnt:webpqc-paseto",
+    "dnt:webpqc-paseto": "deno run -A dnt.ts @webpqc/paseto"
+  }
+}

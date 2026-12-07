@@ -1,0 +1,905 @@
+// The package built by dnt, which dnt.ts copies next to this file.
+import {
+  type CreateMlDsaSigner,
+  type CreateMlDsaVerifier,
+  createV5Decryptor,
+  createV5Encryptor,
+  createV5Signer,
+  createV5Verifier,
+  createV6Decryptor,
+  createV6Encryptor,
+  createV6Signer,
+  createV6Verifier,
+  decodeFooter,
+  decryptClaims,
+  type DeriveMlDsaKeyPair,
+  encodeV5LocalKey,
+  encodeV5PublicKey,
+  encodeV5SecretKey,
+  encodeV6LocalKey,
+  encodeV6PublicKey,
+  encodeV6SecretKey,
+  encryptClaims,
+  type PasetoClaims,
+  type PasetoClaimsDecryptOptions,
+  type PasetoClaimsEncryptOptions,
+  type PasetoDecryptor,
+  type PasetoEncryptor,
+  PasetoError,
+  type PasetoSigner,
+  type PasetoVerifier,
+  signClaims,
+  verifyClaims,
+} from "./paseto/mod.js";
+// The other entry points of the package, which have the same.
+import { encryptClaims as encryptClaimsOfClaimsModule } from "./paseto/claims.js";
+import { createV5Encryptor as createV5EncryptorOfV5Module } from "./paseto/v5.js";
+import { createV6Encryptor as createV6EncryptorOfV6Module } from "./paseto/v6.js";
+
+// What is tested of a version: the functions of the package, and what the
+// specification says of the sizes, which is written here again.
+interface Version {
+  version: string;
+  // The parameter set of ML-DSA of "public", and the sizes of its public
+  // key and of its signature.
+  alg: string;
+  pkSize: number;
+  sigSize: number;
+  // The size of the authentication tag of "local".
+  tagSize: number;
+  // Whether "local" needs nothing of the runtime but random numbers: the one
+  // of Version 5 needs HKDF and AES-CTR of the Web Cryptography API, which
+  // not every runtime has.
+  portable: boolean;
+  // A key is a PASERK: of the type "local" for an encryptor and a
+  // decryptor, "secret" for a signer, and "public" for a verifier.
+  createEncryptor: (key: string) => Promise<PasetoEncryptor>;
+  createDecryptor: (key: string) => Promise<PasetoDecryptor>;
+  createSigner: (
+    key: string,
+    deriveKeyPair: DeriveMlDsaKeyPair,
+    createSigner: CreateMlDsaSigner,
+  ) => Promise<PasetoSigner>;
+  createVerifier: (
+    key: string,
+    createVerifier: CreateMlDsaVerifier,
+  ) => Promise<PasetoVerifier>;
+  // What makes the keys out of octets.
+  encodeLocalKey: (key: Uint8Array) => string;
+  encodeSecretKey: (seed: Uint8Array) => string;
+  encodePublicKey: (pk: Uint8Array) => string;
+  // Tests of the test vectors of the specification for "local"
+  // (paseto-standard/test-vectors): E-3, E-5, and F-1, which is to be
+  // rejected.
+  vectors: Vector[];
+}
+
+interface Vector {
+  name: string;
+  key: string;
+  token: string;
+  // Undefined for a token which is to be rejected.
+  payload?: string;
+  footer: string;
+  implicit: string;
+}
+
+// The versions: the functions of the package, and what the specification
+// says of the sizes, which is written here again. `vectors` has tests of the
+// test vectors of the specification for "local"
+// (paseto-standard/test-vectors): E-3 and E-5, and F-1, which is to be
+// rejected and has no payload.
+const VERSIONS: Record<string, Version> = {
+  v5: {
+    version: "v5",
+    alg: "ML-DSA-87",
+    pkSize: 2592,
+    sigSize: 4627,
+    tagSize: 48,
+    portable: false,
+    createEncryptor: createV5Encryptor,
+    createDecryptor: createV5Decryptor,
+    createSigner: createV5Signer,
+    createVerifier: createV5Verifier,
+    encodeLocalKey: encodeV5LocalKey,
+    encodeSecretKey: encodeV5SecretKey,
+    encodePublicKey: encodeV5PublicKey,
+    vectors: [
+      {
+        name: "5-E-3",
+        key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+        token:
+          "v5.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh-wjdU5zeIxLUPOs-uBsk9VkTHCgRQYBEzijVhv9SMaKwyLPcXAeqxUy8GTFTNBJ4Kd7nCzCYHoKyHF31y4rDVtfOv9f4-QpoXY6RSZ-cr3oGQOzQ.eyJraWQiOiJ0ZXN0LWtleSJ9",
+        payload: '{"data":"this is a secret message"}',
+        footer: '{"kid":"test-key"}',
+        implicit: "",
+      },
+      {
+        name: "5-E-5",
+        key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+        token:
+          "v5.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh-b7uId7cwz9fk52--X4VVH1jUNFN-yONjWdg68st9AtURC3l4zWZnyLxzf9FYq5qJ6StZLvRAOrGuUZ4fmXwWZnfM.eyAia2lkIjogInRlc3Qta2V5IiB9",
+        payload: "PASETO ☃\u0000message",
+        footer: '{ "kid": "test-key" }',
+        implicit: "tenant:test",
+      },
+      {
+        name: "5-F-1",
+        key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+        token:
+          "v5.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh-b7uId7cwz9fk52--X4VVH1jUNFN-yONjWdg68st9AtURC3l4zWZnyLxzf9FYq5qJ6StZLvRAOrGuUZ4fmXwWZnfI.eyAia2lkIjogInRlc3Qta2V5IiB9",
+        footer: '{ "kid": "test-key" }',
+        implicit: "tenant:test",
+      },
+    ],
+  },
+  v6: {
+    version: "v6",
+    alg: "ML-DSA-44",
+    pkSize: 1312,
+    sigSize: 2420,
+    tagSize: 32,
+    portable: true,
+    createEncryptor: createV6Encryptor,
+    createDecryptor: createV6Decryptor,
+    createSigner: createV6Signer,
+    createVerifier: createV6Verifier,
+    encodeLocalKey: encodeV6LocalKey,
+    encodeSecretKey: encodeV6SecretKey,
+    encodePublicKey: encodeV6PublicKey,
+    vectors: [
+      {
+        name: "6-E-3",
+        key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+        token:
+          "v6.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh_SGDTXZedISBSPYmj5y6y2-w71UR-96tD6RzBfiy1KVaF_eaA9fNaHORPvvFaZdBomxlNly7l4zF4e7sF4uyyJGd92.eyJraWQiOiJ0ZXN0LWtleSJ9",
+        payload: '{"data":"this is a secret message"}',
+        footer: '{"kid":"test-key"}',
+        implicit: "",
+      },
+      {
+        name: "6-E-5",
+        key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+        token:
+          "v6.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh_5ewPzRclKkK54CmzvmLakvAos4BGAfV1O3UpefxI51VkKet_PKHqiwP9XlyPUuz_AIg.eyAia2lkIjogInRlc3Qta2V5IiB9",
+        payload: "PASETO ☃\u0000message",
+        footer: '{ "kid": "test-key" }',
+        implicit: "tenant:test",
+      },
+      {
+        name: "6-F-1",
+        key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+        token:
+          "v6.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh_5ewPzRclKkK54CmzvmLakvAos4BGAfV1O3UpefxI51VkKet_PKHqiwP9XlyPUuz_AIw.eyAia2lkIjogInRlc3Qta2V5IiB9",
+        footer: '{ "kid": "test-key" }',
+        implicit: "tenant:test",
+      },
+    ],
+  },
+};
+
+function isEqual(x: Uint8Array, y: Uint8Array): boolean {
+  if (x.length !== y.length) {
+    return false;
+  }
+  for (let i = 0; i < x.length; i++) {
+    if (x[i] !== y[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+const textOf = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+
+function hexToBytes(hex: string): Uint8Array {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
+  }
+  return bytes;
+}
+
+function randomBytes(n: number): Uint8Array {
+  const bytes = new Uint8Array(n);
+  crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+// base64url without padding, by the encoder of the runtime.
+function base64url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=/g, "");
+}
+
+// The octets of base64url without padding, by the decoder of the runtime.
+function octetsOf(encoded: string): Uint8Array {
+  const binary = atob(encoded.replace(/-/g, "+").replace(/_/g, "/"));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+// The PASERK of a key of a type of a version, by the encoder of the runtime:
+// the header, and the octets in base64url.
+function paserk(v: Version, type: string, octets: Uint8Array): string {
+  return `k${v.version.slice(1)}.${type}.${base64url(octets)}`;
+}
+
+function mustThrow(fn: () => unknown, what: string): void {
+  try {
+    fn();
+  } catch (e: unknown) {
+    if (e instanceof PasetoError && e.name === "PasetoError") {
+      return;
+    }
+    throw new Error(`${what} was rejected with another error.`);
+  }
+  throw new Error(`${what} was accepted.`);
+}
+
+async function mustReject(
+  fn: () => Promise<unknown>,
+  what: string,
+): Promise<void> {
+  try {
+    await fn();
+  } catch (e: unknown) {
+    if (e instanceof PasetoError && e.name === "PasetoError") {
+      return;
+    }
+    throw new Error(`${what} was rejected with another error.`);
+  }
+  throw new Error(`${what} was accepted.`);
+}
+
+// The token whose body has one bit of the octet at `index` changed: a
+// negative index is from the end.
+function changed(token: string, index: number): string {
+  const parts = token.split(".");
+  const body = octetsOf(parts[2]);
+  body[index < 0 ? body.length + index : index] ^= 0x01;
+  parts[2] = base64url(body);
+  return parts.join(".");
+}
+
+async function testLocal(v: Version): Promise<void> {
+  const header = `${v.version}.local.`;
+
+  // the test vectors of the specification
+  for (const t of v.vectors) {
+    const decryptor = await v.createDecryptor(
+      paserk(v, "local", hexToBytes(t.key)),
+    );
+    const opts = { implicitAssertion: utf8(t.implicit) };
+    if (t.payload === undefined) {
+      await mustReject(() => decryptor.decrypt(t.token, opts), t.name);
+      continue;
+    }
+    const res = await decryptor.decrypt(t.token, opts);
+    if (textOf(res.payload) !== t.payload || textOf(res.footer) !== t.footer) {
+      throw new Error(`The payload of ${t.name} mismatches.`);
+    }
+    if (textOf(decodeFooter(t.token)) !== t.footer) {
+      throw new Error(`The footer of ${t.name} mismatches.`);
+    }
+    await mustReject(
+      () => decryptor.decrypt(t.token, { implicitAssertion: utf8("another") }),
+      `${t.name} with another implicit assertion`,
+    );
+  }
+
+  // encrypt/decrypt
+  const octets = randomBytes(32);
+  const key = v.encodeLocalKey(octets);
+  if (key !== paserk(v, "local", octets)) {
+    throw new Error("The key is wrong.");
+  }
+  const encryptor = await v.createEncryptor(key);
+  const decryptor = await v.createDecryptor(key);
+  if (
+    encryptor.version !== v.version || encryptor.purpose !== "local" ||
+    decryptor.version !== v.version || decryptor.purpose !== "local"
+  ) {
+    throw new Error("The version or the purpose is wrong.");
+  }
+  for (const size of [0, 1, 63, 64, 65, 1000]) {
+    const payload = randomBytes(size);
+    const footer = utf8('{"kid":"鍵"}');
+    const implicitAssertion = utf8("tenant:test");
+    const token = await encryptor.encrypt(payload, {
+      footer,
+      implicitAssertion,
+    });
+    const parts = token.split(".");
+    if (
+      !token.startsWith(header) || parts.length !== 4 ||
+      octetsOf(parts[2]).length !== 32 + size + v.tagSize ||
+      parts[3] !== base64url(footer)
+    ) {
+      throw new Error("The token is wrong.");
+    }
+    if (
+      token === await encryptor.encrypt(payload, { footer, implicitAssertion })
+    ) {
+      throw new Error("Two tokens of one payload are the same.");
+    }
+    const res = await decryptor.decrypt(token, { footer, implicitAssertion });
+    if (
+      !(res.payload instanceof Uint8Array) || !isEqual(res.payload, payload) ||
+      !isEqual(res.footer, footer)
+    ) {
+      throw new Error("The payload which is decrypted mismatches.");
+    }
+    if (!isEqual(decodeFooter(token), footer)) {
+      throw new Error("The footer mismatches.");
+    }
+
+    // what is not a token of the key
+    const opts = { implicitAssertion };
+    await mustReject(
+      () => decryptor.decrypt(changed(token, 0), opts),
+      "A token with another nonce",
+    );
+    if (size > 0) {
+      await mustReject(
+        () => decryptor.decrypt(changed(token, 32), opts),
+        "A token with another ciphertext",
+      );
+    }
+    await mustReject(
+      () => decryptor.decrypt(changed(token, -1), opts),
+      "A token with another tag",
+    );
+    await mustReject(
+      () => decryptor.decrypt(`${parts[0]}.${parts[1]}.${parts[2]}`, opts),
+      "A token without its footer",
+    );
+    await mustReject(
+      () => decryptor.decrypt(token),
+      "A token without its implicit assertion",
+    );
+    await mustReject(
+      () =>
+        decryptor.decrypt(token, {
+          implicitAssertion,
+          footer: utf8("another"),
+        }),
+      "A token of another footer than expected",
+    );
+  }
+  const token = await encryptor.encrypt(utf8("hello"));
+  if (token.split(".").length !== 3) {
+    throw new Error("A token without a footer has one.");
+  }
+  if (textOf((await decryptor.decrypt(token)).payload) !== "hello") {
+    throw new Error("The payload which is decrypted mismatches.");
+  }
+
+  // another key, another version, another purpose
+  const other = await v.createDecryptor(v.encodeLocalKey(randomBytes(32)));
+  await mustReject(() => other.decrypt(token), "A token of another key");
+  for (const o of Object.values(VERSIONS)) {
+    if (o !== v) {
+      await mustReject(
+        () => decryptor.decrypt(`${o.version}.local.${token.split(".")[2]}`),
+        "A token with the header of another version",
+      );
+    }
+    // The key is one of the version, and not of the other.
+    if (o !== v) {
+      await mustReject(
+        () => o.createEncryptor(key),
+        "A key of another version for an encryptor",
+      );
+      await mustReject(
+        () => o.createDecryptor(key),
+        "A key of another version for a decryptor",
+      );
+    }
+    // With the same octets, if the runtime has the other version for sure.
+    if (o !== v && o.portable) {
+      const d = await o.createDecryptor(o.encodeLocalKey(octets));
+      await mustReject(() => d.decrypt(token), "A token of another version");
+      await mustReject(
+        () => d.decrypt(`${o.version}.local.${token.split(".")[2]}`),
+        "A token of another version with its header",
+      );
+    }
+  }
+  await mustReject(
+    () => decryptor.decrypt(`${v.version}.public.${token.split(".")[2]}`),
+    "A token of another purpose",
+  );
+
+  // what is not a token
+  for (
+    const value of [
+      "",
+      header,
+      `${token}.`,
+      `${token}.Zm9v.Zm9v`,
+      `${token}=`,
+      `${header}AAAA`,
+    ]
+  ) {
+    await mustReject(() => decryptor.decrypt(value), `"${value}"`);
+  }
+  await mustReject(
+    () => decryptor.decrypt(token, { maxLength: token.length - 1 }),
+    "A token which is too long",
+  );
+  mustThrow(
+    () => decodeFooter(`${token}.`),
+    "An empty footer of a token which is not authenticated",
+  );
+  mustThrow(
+    () => decodeFooter(`${token}.Zg==`),
+    "A padded footer of a token which is not authenticated",
+  );
+
+  // what is not a key or a payload
+  const notKeys: [string, unknown][] = [
+    ["Octets", octets],
+    ["An ArrayBuffer", octets.buffer],
+    ["Octets in base64url", base64url(octets)],
+    ["A short key", paserk(v, "local", new Uint8Array(31))],
+    ["A long key", paserk(v, "local", new Uint8Array(33))],
+    ["The seed of a signer", v.encodeSecretKey(octets)],
+    ["A key with padding", `${key}=`],
+    ["A key with another part", `${key}.AA`],
+    ["A key in upper case", key.toUpperCase()],
+  ];
+  for (const [what, value] of notKeys) {
+    await mustReject(
+      () => v.createEncryptor(value as string),
+      `${what} for an encryptor`,
+    );
+    await mustReject(
+      () => v.createDecryptor(value as string),
+      `${what} for a decryptor`,
+    );
+  }
+  mustThrow(() => v.encodeLocalKey(new Uint8Array(31)), "A key of 31 octets");
+  mustThrow(
+    () => v.encodeLocalKey(octets.buffer as unknown as Uint8Array),
+    "A key which is an ArrayBuffer",
+  );
+  await mustReject(
+    () => encryptor.encrypt("hello" as unknown as Uint8Array),
+    "A string as a payload",
+  );
+
+  // encryptClaims/decryptClaims
+  await testClaims(
+    (claims, opts) => encryptClaims(encryptor, claims, opts),
+    (payload) => encryptor.encrypt(payload),
+    (token, opts) => decryptClaims(decryptor, token, opts),
+  );
+
+  // destroy
+  encryptor.destroy();
+  decryptor.destroy();
+  await mustReject(
+    () => encryptor.encrypt(utf8("hello")),
+    "A destroyed encryptor",
+  );
+  await mustReject(() => decryptor.decrypt(token), "A destroyed decryptor");
+}
+
+// Octets which depend on every octet of the input, as many as asked for:
+// FNV-1a for the input, and xorshift for the octets.
+function toyExpand(input: Uint8Array, size: number): Uint8Array {
+  let x = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    x = Math.imul(x ^ input[i], 0x01000193) >>> 0;
+  }
+  const out = new Uint8Array(size);
+  for (let i = 0; i < size; i++) {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    out[i] = x & 0xff;
+  }
+  return out;
+}
+
+// What signs the tokens of the tests: the package has no ML-DSA, and is
+// given the functions of it. A toy of no security stands for them here,
+// with the name of the parameter set and the sizes of its public key and of
+// its signature: the algorithms themselves have their own tests in each
+// runtime.
+interface Toy {
+  publicKeyOf: (seed: Uint8Array) => Uint8Array;
+  deriveKeyPair: DeriveMlDsaKeyPair;
+  createSigner: CreateMlDsaSigner;
+  createVerifier: CreateMlDsaVerifier;
+}
+
+function toyOf(alg: string, pkSize: number, sigSize: number): Toy {
+  const publicKeyOf = (seed: Uint8Array): Uint8Array => toyExpand(seed, pkSize);
+  const signatureOf = (pk: Uint8Array, msg: Uint8Array): Uint8Array => {
+    const input = new Uint8Array(pk.length + msg.length);
+    input.set(pk);
+    input.set(msg, pk.length);
+    return toyExpand(input, sigSize);
+  };
+  return {
+    publicKeyOf,
+    deriveKeyPair: (seed) =>
+      Promise.resolve([publicKeyOf(seed), seed.slice()] as [
+        Uint8Array,
+        Uint8Array,
+      ]),
+    createSigner: (sk) => {
+      const pk = publicKeyOf(sk);
+      return Promise.resolve({
+        alg,
+        sign: (msg: Uint8Array) => signatureOf(pk, msg),
+      });
+    },
+    createVerifier: (pk) => {
+      const key = pk.slice();
+      return Promise.resolve({
+        alg,
+        verify: (sig: Uint8Array, msg: Uint8Array) =>
+          isEqual(sig, signatureOf(key, msg)),
+      });
+    },
+  };
+}
+
+async function testPublic(v: Version): Promise<void> {
+  const header = `${v.version}.public.`;
+  const toy = toyOf(v.alg, v.pkSize, v.sigSize);
+  const seed = randomBytes(32);
+  const pk = toy.publicKeyOf(seed);
+
+  // sign/verify
+  const secretKey = v.encodeSecretKey(seed);
+  const publicKey = v.encodePublicKey(pk);
+  if (
+    secretKey !== paserk(v, "secret", seed) ||
+    publicKey !== paserk(v, "public", pk)
+  ) {
+    throw new Error("The keys are wrong.");
+  }
+  const signer = await v.createSigner(
+    secretKey,
+    toy.deriveKeyPair,
+    toy.createSigner,
+  );
+  const verifier = await v.createVerifier(publicKey, toy.createVerifier);
+  if (
+    signer.version !== v.version || signer.purpose !== "public" ||
+    verifier.version !== v.version || verifier.purpose !== "public"
+  ) {
+    throw new Error("The version or the purpose is wrong.");
+  }
+  const payload = utf8("PASETO ☃\u0000message");
+  const footer = utf8('{"kid":"鍵"}');
+  const implicitAssertion = utf8("tenant:test");
+  const token = await signer.sign(payload, { footer, implicitAssertion });
+  const parts = token.split(".");
+  const body = octetsOf(parts[2]);
+  if (
+    !token.startsWith(header) || parts.length !== 4 ||
+    body.length !== payload.length + v.sigSize ||
+    !isEqual(body.subarray(0, payload.length), payload) ||
+    parts[3] !== base64url(footer)
+  ) {
+    throw new Error("The token is wrong.");
+  }
+  const res = await verifier.verify(token, { footer, implicitAssertion });
+  if (
+    !(res.payload instanceof Uint8Array) || !isEqual(res.payload, payload) ||
+    !isEqual(res.footer, footer)
+  ) {
+    throw new Error("The payload which is verified mismatches.");
+  }
+  if (!isEqual(decodeFooter(token), footer)) {
+    throw new Error("The footer mismatches.");
+  }
+  const plain = await signer.sign(new Uint8Array(0));
+  if (
+    plain.split(".").length !== 3 ||
+    (await verifier.verify(plain)).payload.length !== 0
+  ) {
+    throw new Error("The token of an empty payload is wrong.");
+  }
+
+  // what is not a token of the key
+  const opts = { implicitAssertion };
+  await mustReject(
+    () => verifier.verify(changed(token, 0), opts),
+    "A token with another payload",
+  );
+  await mustReject(
+    () => verifier.verify(changed(token, -1), opts),
+    "A token with another signature",
+  );
+  await mustReject(
+    () => verifier.verify(`${parts[0]}.${parts[1]}.${parts[2]}`, opts),
+    "A token without its footer",
+  );
+  await mustReject(
+    () => verifier.verify(token),
+    "A token without its implicit assertion",
+  );
+  await mustReject(
+    () =>
+      verifier.verify(token, { implicitAssertion, footer: utf8("another") }),
+    "A token of another footer than expected",
+  );
+  const other = await v.createVerifier(
+    v.encodePublicKey(toy.publicKeyOf(randomBytes(32))),
+    toy.createVerifier,
+  );
+  await mustReject(() => other.verify(token, opts), "A token of another key");
+  await mustReject(
+    () => verifier.verify(`${v.version}.local.${parts[2]}.${parts[3]}`, opts),
+    "A token of another purpose",
+  );
+  for (const value of ["", header, `${token}.`, `${token}=`, `${header}AAAA`]) {
+    await mustReject(() => verifier.verify(value, opts), `"${value}"`);
+  }
+
+  // what is not of the parameter set of the version
+  for (const o of Object.values(VERSIONS)) {
+    if (o !== v) {
+      const wrong = toyOf(o.alg, o.pkSize, o.sigSize);
+      await mustReject(
+        () => v.createSigner(secretKey, wrong.deriveKeyPair, toy.createSigner),
+        "A public key of another parameter set",
+      );
+      await mustReject(
+        () => v.createSigner(secretKey, toy.deriveKeyPair, wrong.createSigner),
+        "A signer of another parameter set",
+      );
+      await mustReject(
+        () => v.createVerifier(publicKey, wrong.createVerifier),
+        "A verifier of another parameter set",
+      );
+      // The keys are the ones of the version, and not of the other.
+      await mustReject(
+        () =>
+          v.createSigner(
+            o.encodeSecretKey(seed),
+            toy.deriveKeyPair,
+            toy.createSigner,
+          ),
+        "A private key of another version",
+      );
+      const publicKeyOfOther = o.encodePublicKey(wrong.publicKeyOf(seed));
+      await mustReject(
+        () => v.createVerifier(publicKeyOfOther, toy.createVerifier),
+        "A public key of another version",
+      );
+      mustThrow(
+        () => v.encodePublicKey(wrong.publicKeyOf(seed)),
+        "A public key of another size",
+      );
+      const verifierOfOther = await o.createVerifier(
+        publicKeyOfOther,
+        wrong.createVerifier,
+      );
+      await mustReject(
+        () => verifierOfOther.verify(token, opts),
+        "A token of another version",
+      );
+    }
+  }
+  // what is not a key
+  const notSecretKeys: [string, unknown][] = [
+    ["A seed", seed],
+    ["A seed in base64url", base64url(seed)],
+    ["A short seed", paserk(v, "secret", new Uint8Array(31))],
+    ["A symmetric key", v.encodeLocalKey(seed)],
+    ["A public key", publicKey],
+    ["A private key with padding", `${secretKey}=`],
+  ];
+  for (const [what, value] of notSecretKeys) {
+    await mustReject(
+      () =>
+        v.createSigner(value as string, toy.deriveKeyPair, toy.createSigner),
+      `${what} for a signer`,
+    );
+  }
+  const notPublicKeys: [string, unknown][] = [
+    ["A public key of ML-DSA", pk],
+    ["A public key in base64url", base64url(pk)],
+    ["A short public key", paserk(v, "public", pk.subarray(1))],
+    ["A private key", secretKey],
+    ["A public key with padding", `${publicKey}=`],
+    ["A public key with another part", `${publicKey}.AA`],
+  ];
+  for (const [what, value] of notPublicKeys) {
+    await mustReject(
+      () => v.createVerifier(value as string, toy.createVerifier),
+      `${what} for a verifier`,
+    );
+  }
+  mustThrow(() => v.encodeSecretKey(new Uint8Array(31)), "A seed of 31 octets");
+  await mustReject(
+    () => signer.sign("hello" as unknown as Uint8Array),
+    "A string as a payload",
+  );
+
+  // signClaims/verifyClaims
+  await testClaims(
+    (claims, opts) => signClaims(signer, claims, opts),
+    (payload) => signer.sign(payload),
+    (token, opts) => verifyClaims(verifier, token, opts),
+  );
+
+  // destroy
+  signer.destroy();
+  await mustReject(() => signer.sign(payload), "A destroyed signer");
+}
+
+// What makes a token of claims, what makes one of a payload which may be
+// anything, and what reads the claims of a token, for one purpose.
+type WriteClaims = (
+  claims: PasetoClaims,
+  opts?: PasetoClaimsEncryptOptions,
+) => Promise<string>;
+type WriteRaw = (payload: Uint8Array) => Promise<string>;
+type ReadClaims = (
+  token: string,
+  opts?: PasetoClaimsDecryptOptions,
+) => Promise<{ claims: PasetoClaims; footer: Uint8Array }>;
+
+async function testClaims(
+  write: WriteClaims,
+  writeRaw: WriteRaw,
+  read: ReadClaims,
+): Promise<void> {
+  const claims = { iss: "issuer", sub: "鍵", aud: "app", data: [1, "two"] };
+
+  // the claims, and the "exp" which they are given
+  const before = Date.now();
+  const token = await write(claims, { footer: utf8("key-1") });
+  const after = Date.now();
+  const res = await read(token, {
+    issuer: "issuer",
+    subject: "鍵",
+    audience: "app",
+    requiredClaims: ["data"],
+  });
+  const exp = res.claims.exp;
+  if (
+    typeof exp !== "string" ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(exp) ||
+    Date.parse(exp) < before + 3599000 || Date.parse(exp) > after + 3600000
+  ) {
+    throw new Error('"exp" of the claims is wrong.');
+  }
+  if (
+    JSON.stringify(res.claims) !== JSON.stringify({ ...claims, exp }) ||
+    textOf(res.footer) !== "key-1"
+  ) {
+    throw new Error("The claims which are read mismatch.");
+  }
+
+  // with the time which is given
+  const now = "2039-01-01T00:00:00Z";
+  const short = await write({ sub: "鍵" }, { now, expiresIn: 60 });
+  if ((await read(short, { now })).claims.exp !== "2039-01-01T00:01:00Z") {
+    throw new Error('"exp" of expiresIn is wrong.');
+  }
+  if (
+    (await read(short, { now: "2039-01-01T09:01:00+09:00" })).claims.sub !==
+      "鍵"
+  ) {
+    throw new Error("A token is rejected at the time when it expires.");
+  }
+  const forever = await write({ sub: "鍵" }, { nonExpiring: true });
+  if ("exp" in (await read(forever, { nonExpiring: true })).claims) {
+    throw new Error("A token which never expires has exp.");
+  }
+
+  // what is not valid claims
+  const rejected: [string, () => Promise<unknown>][] = [
+    ["An expired token", () => read(short, { now: "2039-01-01T00:01:01Z" })],
+    ["A token which never expires", () => read(forever)],
+    [
+      "A token which is not valid yet",
+      async () =>
+        read(await write({ nbf: "2039-01-01T00:00:01Z" }, { now }), { now }),
+    ],
+    [
+      "A token issued in the future",
+      async () =>
+        read(await write({ iat: "2039-01-01T00:00:01Z" }, { now }), { now }),
+    ],
+    ["A token of another issuer", () => read(token, { issuer: "other" })],
+    ["A token of another subject", () => read(token, { subject: "other" })],
+    ["A token for another audience", () => read(token, { audience: "other" })],
+    ["A token of another ID", () => read(token, { tokenId: "other" })],
+    [
+      "A token without a required claim",
+      () => read(token, { requiredClaims: ["jti"] }),
+    ],
+    [
+      "A token whose payload is not an object",
+      async () => read(await writeRaw(utf8("[]")), { nonExpiring: true }),
+    ],
+    [
+      "A token whose payload is not JSON",
+      async () => read(await writeRaw(utf8("hello")), { nonExpiring: true }),
+    ],
+    [
+      "A token with exp which is not a DateTime",
+      async () => read(await writeRaw(utf8('{"exp":2177452800}'))),
+    ],
+    [
+      "A token with a claim twice",
+      async () =>
+        read(await writeRaw(utf8('{"sub":"a","sub":"b"}')), {
+          nonExpiring: true,
+        }),
+    ],
+    ["A changed token", () => read(changed(token, 40))],
+    [
+      "Claims which are not an object",
+      () => write([] as unknown as PasetoClaims),
+    ],
+    [
+      "Claims with exp which is not a DateTime",
+      () => write({ exp: 2177452800 as unknown as string }),
+    ],
+    [
+      "Claims with sub which is not a string",
+      () => write({ sub: 1 as unknown as string }),
+    ],
+    [
+      "expiresIn with nonExpiring",
+      () => write({}, { expiresIn: 60, nonExpiring: true }),
+    ],
+  ];
+  for (const [what, fn] of rejected) {
+    await mustReject(fn, what);
+  }
+}
+
+// The tests, by the path of a request: a version and a purpose, with the
+// claims of its tokens.
+const TESTS = new Map<string, () => Promise<void>>([
+  ["/v5/local", () => testLocal(VERSIONS.v5)],
+  ["/v5/public", () => testPublic(VERSIONS.v5)],
+  ["/v6/local", () => testLocal(VERSIONS.v6)],
+  ["/v6/public", () => testPublic(VERSIONS.v6)],
+]);
+
+export async function testServer(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+
+  const test = TESTS.get(url.pathname);
+  if (test === undefined) {
+    return new Response("ng: invalid path", { status: 404 });
+  }
+  try {
+    // the other entry points
+    if (
+      createV5EncryptorOfV5Module !== createV5Encryptor ||
+      createV6EncryptorOfV6Module !== createV6Encryptor ||
+      encryptClaimsOfClaimsModule !== encryptClaims
+    ) {
+      throw new Error("The entry points do not have the same function.");
+    }
+    await test();
+  } catch (e: unknown) {
+    return new Response("ng: " + (e as Error).message);
+  }
+  return new Response("ok");
+}
