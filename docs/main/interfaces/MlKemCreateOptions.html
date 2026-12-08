@@ -11,14 +11,14 @@
 <li><a href="" aria-current="page">MlKemCreateOptions</a></li></ul>
 <h1>Interface MlKemCreateOptions</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>Options for the factory functions of an encapsulator and a decapsulator,
-such as <a href="../functions/createMlKem768Encapsulator.html" class="tsd-kind-function">createMlKem768Encapsulator</a>,
-<a href="../functions/createMlKem768Decapsulator.html" class="tsd-kind-function">createMlKem768Decapsulator</a> and
+<div class="tsd-comment tsd-typography"><p>Options for key generation and for the factory functions of an
+encapsulator and a decapsulator, such as <a href="../functions/generateMlKem768KeyPair.html" class="tsd-kind-function">generateMlKem768KeyPair</a>,
+<a href="../functions/createMlKem768Encapsulator.html" class="tsd-kind-function">createMlKem768Encapsulator</a>, <a href="../functions/createMlKem768Decapsulator.html" class="tsd-kind-function">createMlKem768Decapsulator</a> and
 <a href="../functions/generateMlKem768Decapsulator.html" class="tsd-kind-function">generateMlKem768Decapsulator</a>.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">MlKemCreateOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#usewebcrypto">useWebCrypto</a><span class="tsd-signature-symbol">?:</span> <a href="../types/WebCryptoOption.html" class="tsd-signature-type tsd-kind-type-alias">WebCryptoOption</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/mlkem/src/interfaces.ts#L9">packages/mlkem/src/interfaces.ts:9</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/aef69a2e4bc440c68dd2a84b0d449eaeb0f5bf99/packages/mlkem/src/interfaces.ts#L9">packages/mlkem/src/interfaces.ts:9</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -34,8 +34,9 @@ such as <a href="../functions/createMlKem768Encapsulator.html" class="tsd-kind-f
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="usewebcrypto"><code class="tsd-tag">Optional</code><span>use<wbr/>Web<wbr/>Crypto</span><a href="#usewebcrypto" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">useWebCrypto</span><span class="tsd-signature-symbol">?:</span> <a href="../types/WebCryptoOption.html" class="tsd-signature-type tsd-kind-type-alias">WebCryptoOption</a></div>
-<div class="tsd-comment tsd-typography"><p>Whether to delegate encapsulation and decapsulation to the runtime's Web
-Cryptography API, falling back to this implementation where it cannot:</p>
+<div class="tsd-comment tsd-typography"><p>Whether to delegate key generation, encapsulation and decapsulation to
+the runtime's Web Cryptography API, falling back to this implementation
+where it cannot:</p>
 <ul>
 <li><code>&quot;auto&quot;</code> (default): if available, except where Node.js prints an
 <code>ExperimentalWarning</code>: before 24.23 and 26.12, and for ML-KEM-512.</li>
@@ -46,7 +47,7 @@ Cryptography API, falling back to this implementation where it cannot:</p>
 <code>useWebCrypto</code> is ignored.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/mlkem/src/interfaces.ts#L22">packages/mlkem/src/interfaces.ts:22</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/aef69a2e4bc440c68dd2a84b0d449eaeb0f5bf99/packages/mlkem/src/interfaces.ts#L23">packages/mlkem/src/interfaces.ts:23</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

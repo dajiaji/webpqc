@@ -14,6 +14,11 @@
 <div class="tsd-comment tsd-typography"><p>The JWS Protected Header of a JWS which is verified: &quot;alg&quot; is the one of
 the verifier. The other parameters are what the JSON of the header has, of
 whatever type it has them, so check the type of one before using it.</p>
+<p>It is an object without a prototype, and so is every object in it: it has
+the parameters of the JWS and nothing else, so <code>header.kid</code> is <code>undefined</code>
+for a JWS which has no &quot;kid&quot;, whatever <code>Object.prototype</code> has. It has no
+<code>toString</code> or <code>hasOwnProperty</code> either: use <code>Object.hasOwn(header, name)</code>,
+or <code>name in header</code>.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">JwsHeader</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#alg">alg</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-signature-symbol">[</span><span class="tsd-kind-index-signature">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">]:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
 <section class="tsd-panel">
@@ -24,7 +29,7 @@ whatever type it has them, so check the type of one before using it.</p>
 <div class="tsd-comment tsd-typography"><p>Any other header parameter.</p>
 </div></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/jose/src/jws/types.ts#L119">packages/jose/src/jws/types.ts:119</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/aef69a2e4bc440c68dd2a84b0d449eaeb0f5bf99/packages/jose/src/jws/types.ts#L125">packages/jose/src/jws/types.ts:125</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -43,7 +48,7 @@ whatever type it has them, so check the type of one before using it.</p>
 <div class="tsd-comment tsd-typography"><p>The algorithm which the JWS is signed with.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/jose/src/jws/types.ts#L121">packages/jose/src/jws/types.ts:121</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/aef69a2e4bc440c68dd2a84b0d449eaeb0f5bf99/packages/jose/src/jws/types.ts#L127">packages/jose/src/jws/types.ts:127</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

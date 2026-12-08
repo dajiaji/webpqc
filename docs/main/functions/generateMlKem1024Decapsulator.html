@@ -22,6 +22,11 @@ is used and thrown away.</p>
 <a href="createMlKem1024Decapsulator.html" class="tsd-kind-function">createMlKem1024Decapsulator</a> derives it from the seed again after
 <a href="generateMlKem1024KeyPair.html" class="tsd-kind-function">generateMlKem1024KeyPair</a>, and the private key never leaves the
 decapsulator. Use those to store or to transfer a private key.</p>
+<p>If the runtime's Web Cryptography API generates the key pair, which it
+does if it is delegated to and has the parameter set, the private key
+stays there and cannot be exported: this implementation never has it.
+<code>decap</code> then rejects if the Web Cryptography API fails, as there is no
+key to fall back with.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -39,7 +44,7 @@ key is 1568 octets in length.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/mlkem/src/mlKem1024.ts#L177">packages/mlkem/src/mlKem1024.ts:177</a></li></ul></aside></div></li></ul></section></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/aef69a2e4bc440c68dd2a84b0d449eaeb0f5bf99/packages/mlkem/src/mlKem1024.ts#L189">packages/mlkem/src/mlKem1024.ts:189</a></li></ul></aside></div></li></ul></section></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

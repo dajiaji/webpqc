@@ -11,12 +11,13 @@
 <li><a href="" aria-current="page">MlDsaCreateOptions</a></li></ul>
 <h1>Interface MlDsaCreateOptions</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>Options for the factory functions of a signer and a verifier, such as
+<div class="tsd-comment tsd-typography"><p>Options for key generation and for the factory functions of a signer and a
+verifier, such as <a href="../functions/generateMlDsa65KeyPair.html" class="tsd-kind-function">generateMlDsa65KeyPair</a>,
 <a href="../functions/createMlDsa65Signer.html" class="tsd-kind-function">createMlDsa65Signer</a> and <a href="../functions/createMlDsa65Verifier.html" class="tsd-kind-function">createMlDsa65Verifier</a>.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">MlDsaCreateOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#usewebcrypto">useWebCrypto</a><span class="tsd-signature-symbol">?:</span> <a href="../types/WebCryptoOption.html" class="tsd-signature-type tsd-kind-type-alias">WebCryptoOption</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/mldsa/src/interfaces.ts#L7">packages/mldsa/src/interfaces.ts:7</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/aef69a2e4bc440c68dd2a84b0d449eaeb0f5bf99/packages/mldsa/src/interfaces.ts#L8">packages/mldsa/src/interfaces.ts:8</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -32,8 +33,9 @@
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="usewebcrypto"><code class="tsd-tag">Optional</code><span>use<wbr/>Web<wbr/>Crypto</span><a href="#usewebcrypto" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">useWebCrypto</span><span class="tsd-signature-symbol">?:</span> <a href="../types/WebCryptoOption.html" class="tsd-signature-type tsd-kind-type-alias">WebCryptoOption</a></div>
-<div class="tsd-comment tsd-typography"><p>Whether to delegate signing and verification to the runtime's Web
-Cryptography API, falling back to this implementation where it cannot:</p>
+<div class="tsd-comment tsd-typography"><p>Whether to delegate key generation, signing and verification to the
+runtime's Web Cryptography API, falling back to this implementation where
+it cannot:</p>
 <ul>
 <li><code>&quot;auto&quot;</code> (default): if available, except on Node.js before 24.23 and
 26.12, which print an <code>ExperimentalWarning</code>.</li>
@@ -42,7 +44,7 @@ Cryptography API, falling back to this implementation where it cannot:</p>
 </ul>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/mldsa/src/interfaces.ts#L17">packages/mldsa/src/interfaces.ts:17</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/aef69a2e4bc440c68dd2a84b0d449eaeb0f5bf99/packages/mldsa/src/interfaces.ts#L19">packages/mldsa/src/interfaces.ts:19</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
