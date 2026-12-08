@@ -263,13 +263,18 @@ async function testJws(
 
   // decodeJwsHeader
   const unverified = decodeJwsHeader(jws);
-  if (unverified.alg !== alg.alg || unverified.kid !== "鍵") {
+  // The header has no prototype: nothing but what the JWS has.
+  if (
+    Object.getPrototypeOf(unverified) !== null ||
+    unverified.alg !== alg.alg || unverified.kid !== "鍵"
+  ) {
     throw new Error("The header of the JWS is wrong.");
   }
 
   // verifyJws
   const verified = await verifyJws(verifier, jws);
   if (
+    Object.getPrototypeOf(verified.header) !== null ||
     verified.header.alg !== alg.alg || verified.header.kid !== "鍵" ||
     !(verified.payload instanceof Uint8Array) ||
     !isEqual(verified.payload, payload)
@@ -316,6 +321,16 @@ async function testJws(
     ],
     ["A header which is not UTF-8", await jwsOf(notUtf8)],
     ["A header with a byte order mark", await jwsOf(withBom)],
+    // Not by a reviver of JSON.parse, which not every runtime calls.
+    [
+      "A header with a lone surrogate",
+      await jwsOf(utf8(`{"alg":"${alg.alg}","kid":"\\ud800"}`)),
+    ],
+    // Of the JSON text: JSON.parse of LLRT takes it for the prototype.
+    [
+      "A header with __proto__",
+      await jwsOf(utf8(`{"alg":"${alg.alg}","__proto__":{"kid":"k"}}`)),
+    ],
     ["A header which is not an object", await jwsOf(utf8(`[${json}]`))],
     ["A header which is not JSON", await jwsOf(utf8(json.slice(1)))],
     ["A header which is not encoded", `${json}.${body}.${sig}`],
@@ -363,6 +378,13 @@ async function testJws(
     () => signJws(signer, payload, { header: { b64: false } }),
     "A header of a payload which is not encoded",
   );
+  await mustReject(
+    () =>
+      signJws(signer, payload, {
+        header: { ["__proto__"]: { kid: "k" } },
+      }),
+    "A header with __proto__",
+  );
   try {
     decodeJwsHeader(`${header}.${body}`);
   } catch (e) {
@@ -394,6 +416,8 @@ async function testJwt(alg) {
     requiredClaims: ["exp"],
   });
   if (
+    Object.getPrototypeOf(verified.header) !== null ||
+    Object.getPrototypeOf(verified.claims) !== null ||
     verified.header.alg !== alg.alg || verified.header.typ !== "JWT" ||
     JSON.stringify(verified.claims) !== JSON.stringify(claims)
   ) {
@@ -421,6 +445,15 @@ async function testJwt(alg) {
     ],
     ["Claims which are not an object", () => signJwt(signer, [])],
     ["Claims with exp which is not a number", () => signJwt(signer, { exp: "1" })],
+    [
+      "Claims with __proto__",
+      () => signJwt(signer, { sub: "a", ["__proto__"]: {} }),
+    ],
+    [
+      "A JWT with __proto__",
+      async () =>
+        verifyJwt(verifier, await signJws(signer, utf8('{"__proto__":{}}'))),
+    ],
   ];
   for (const [what, fn] of rejected) {
     await mustReject(fn, what);

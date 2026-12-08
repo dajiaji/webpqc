@@ -151,3 +151,34 @@ export async function referenceThumbprint(
   );
   return referenceEncode(new Uint8Array(digest));
 }
+
+/**
+ * Runs `f` with `JSON.parse` replaced by one which does as the one of LLRT
+ * (v0.10.0-beta) does: it calls no reviver, and it takes a member named
+ * "__proto__" for the prototype of the object, and not for a member.
+ */
+export async function withLlrtJsonParse<T>(
+  f: () => T | Promise<T>,
+): Promise<T> {
+  const parse = JSON.parse;
+  JSON.parse = (text: string) =>
+    parse(text, (_key, value) => {
+      if (
+        typeof value === "object" && value !== null &&
+        Object.hasOwn(value, "__proto__")
+      ) {
+        const proto = value.__proto__;
+        delete value.__proto__;
+        // A value which is not an object leaves the prototype as it is.
+        if (typeof proto === "object") {
+          Object.setPrototypeOf(value, proto);
+        }
+      }
+      return value;
+    });
+  try {
+    return await f();
+  } finally {
+    JSON.parse = parse;
+  }
+}

@@ -115,6 +115,12 @@ export interface JwsHeaderParameters {
  * The JWS Protected Header of a JWS which is verified: "alg" is the one of
  * the verifier. The other parameters are what the JSON of the header has, of
  * whatever type it has them, so check the type of one before using it.
+ *
+ * It is an object without a prototype, and so is every object in it: it has
+ * the parameters of the JWS and nothing else, so `header.kid` is `undefined`
+ * for a JWS which has no "kid", whatever `Object.prototype` has. It has no
+ * `toString` or `hasOwnProperty` either: use `Object.hasOwn(header, name)`,
+ * or `name in header`.
  */
 export interface JwsHeader {
   /** The algorithm which the JWS is signed with. */

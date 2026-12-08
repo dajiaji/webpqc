@@ -12,7 +12,7 @@ import {
   verifyJwt,
 } from "../mod.ts";
 import * as jwtModule from "../jwt.ts";
-import { referenceEncode } from "./utils.ts";
+import { referenceEncode, withLlrtJsonParse } from "./utils.ts";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -492,6 +492,36 @@ describe("JWT", () => {
           "the claims must have no lone surrogate",
         );
       });
+
+      it("should throw for __proto__ as well with JSON.parse of LLRT, which takes it for the prototype", async () => {
+        const jwts = [
+          await jwtOfText('{"sub":"alice","__proto__":{"admin":true}}'),
+          await jwtOfText('{"x":[{"\\u005f_proto__":null}]}'),
+        ];
+        await withLlrtJsonParse(async () => {
+          for (const jwt of jwts) {
+            await rejectsWith(
+              () => verifyJwt(verifier, jwt),
+              'the claims must have no "__proto__"',
+            );
+          }
+          // An own member named "__proto__", which an object literal makes
+          // with a computed name.
+          await rejectsWith(
+            () => signJwt(signer, { sub: "alice", ["__proto__"]: {} }),
+            'the claims must have no "__proto__"',
+          );
+        });
+      });
+
+      it("should take claims deeper than what a recursion would take", async () => {
+        let deep: unknown = [];
+        for (let i = 1; i < 4000; i++) {
+          deep = [deep];
+        }
+        const claims = await roundTrip({ sub: "alice", x: deep });
+        assertEquals(JSON.stringify(claims.x), JSON.stringify(deep));
+      });
     });
 
     describe("the registered claims", () => {
@@ -530,6 +560,81 @@ describe("JWT", () => {
           delete proto.exp;
           delete proto.aud;
         }
+      });
+    });
+
+    describe("the claims which are given", () => {
+      it("should be objects which have no prototype, as the header is", async () => {
+        const json = '{"sub":"alice","a":{"b":[{"c":{}}]},"roles":["x"]}';
+        const { header, claims } = await verifyJwt(
+          verifier,
+          await jwtOfText(json),
+          { now: NOW },
+        );
+        const a = claims.a as { b: [{ c: object }] };
+        for (const object of [header, claims, a, a.b[0], a.b[0].c]) {
+          assertEquals(Object.getPrototypeOf(object), null);
+        }
+        // An array is an array.
+        assertEquals(Array.isArray(a.b), true);
+        assertEquals(Array.isArray(claims.roles), true);
+        // Nothing but what the JWT has: not what a plain object inherits.
+        const names = [
+          "toString",
+          "constructor",
+          "hasOwnProperty",
+          "__proto__",
+        ];
+        for (const name of names) {
+          assertEquals(claims[name], undefined);
+          assertEquals(name in claims, false);
+        }
+        assertEquals(Object.keys(claims), ["sub", "a", "roles"]);
+        assertEquals(JSON.stringify(claims), json);
+        assertEquals({ ...claims }.sub, "alice");
+      });
+
+      it("should have no claim which Object.prototype is polluted with", async () => {
+        const jwt = await jwtOfText('{"sub":"alice","profile":{}}');
+        const proto = Object.prototype as Record<string, unknown>;
+        proto.admin = true;
+        try {
+          // A plain object has it, as one of JSON.parse would.
+          assertEquals(({} as Record<string, unknown>).admin, true);
+          const { header, claims } = await verifyJwt(verifier, jwt, {
+            now: NOW,
+          });
+          assertEquals(claims.admin, undefined);
+          assertEquals("admin" in claims, false);
+          const profile = claims.profile as Record<string, unknown>;
+          assertEquals(profile.admin, undefined);
+          assertEquals(header.admin, undefined);
+          assertEquals(claims.sub, "alice");
+          // Nor is it one which the JWT has to have.
+          await rejectsWith(
+            () =>
+              verifyJwt(verifier, jwt, {
+                now: NOW,
+                requiredClaims: ["admin"],
+              }),
+            '"admin" must be present',
+          );
+        } finally {
+          delete proto.admin;
+        }
+      });
+
+      it("should be as they are written by signJwt, which gives the claims of the application back as they are", async () => {
+        // What signs parses what it writes, to check it: the claims of the
+        // application are not changed.
+        const claims = { sub: "alice", profile: { roles: ["x"] } };
+        const jwt = await signJwt(signer, claims);
+        assertEquals(Object.getPrototypeOf(claims), Object.prototype);
+        assertEquals(Object.getPrototypeOf(claims.profile), Object.prototype);
+        assertEquals(
+          JSON.stringify((await verifyJwt(verifier, jwt, { now: NOW })).claims),
+          JSON.stringify(claims),
+        );
       });
     });
 

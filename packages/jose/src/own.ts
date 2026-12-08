@@ -14,7 +14,10 @@
  * @returns The value, or `undefined` if the object does not have it itself.
  */
 export function ownOf(params: object, name: string): unknown {
-  return Object.hasOwn(params, name)
-    ? (params as Record<string, unknown>)[name]
-    : undefined;
+  // Not `Object.hasOwn`, which is of ES2022: dnt would add a polyfill of it
+  // to every entry point of the npm build, i.e. code which runs when the
+  // package is loaded, and which a bundler may keep in every bundle.
+  return Object.getOwnPropertyDescriptor(params, name) === undefined
+    ? undefined
+    : (params as Record<string, unknown>)[name];
 }

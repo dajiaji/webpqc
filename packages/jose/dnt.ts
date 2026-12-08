@@ -177,6 +177,32 @@ for (const dir of ["esm"]) {
   try {
     await Deno.remove(`${outDir}/${dir}/_dnt.test_shims.js`);
   } catch { /* ignore */ }
+  // The polyfills which only the tests need, e.g. of `Object.hasOwn`.
+  for (const ext of ["d.ts", "d.ts.map", "js"]) {
+    try {
+      await Deno.remove(`${outDir}/${dir}/_dnt.test_polyfills.${ext}`);
+    } catch { /* ignore */ }
+  }
+}
+
+// The npm build must not run code when it is loaded. dnt adds a polyfill,
+// which every entry point imports, for what is newer than its target (e.g.
+// `Object.hasOwn`), and esbuild keeps it in every bundle: it does not find
+// "sideEffects" of package.json, as esm/ has a package.json of its own. The
+// test of tree-shaking does not see it, as it bundles the sources.
+for (const dir of ["esm"]) {
+  const polyfills = `${outDir}/${dir}/_dnt.polyfills.js`;
+  let found = true;
+  try {
+    await Deno.stat(polyfills);
+  } catch {
+    found = false;
+  }
+  if (found) {
+    throw new Error(
+      `${polyfills}: the sources use what dnt adds a polyfill for`,
+    );
+  }
 }
 
 // The Cloudflare Workers test imports the package built above, rather than
