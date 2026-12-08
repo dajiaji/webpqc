@@ -28,7 +28,13 @@ import {
   polyFromBytes,
   reduce,
 } from "./poly.ts";
-import { assertBytes, byteLengthOf, copyBytes, getCrypto } from "./utils.ts";
+import {
+  assertBytes,
+  byteLengthOf,
+  copyBytes,
+  getCrypto,
+  ownOption,
+} from "./utils.ts";
 
 /**
  * The modulus check of an encapsulation key (FIPS 203, Section 7.2): whether
@@ -141,7 +147,7 @@ export class MlKemEncapsulator implements MlKemEncapsulatorInterface {
   async encap(opts?: MlKemEncapOptions): Promise<[Uint8Array, Uint8Array]> {
     let m: Uint8Array | undefined;
     try {
-      const seed = opts?.seed;
+      const seed = ownOption(opts, "seed");
       if (seed === undefined) {
         const native = this.#native;
         if (native !== undefined) {
@@ -157,6 +163,10 @@ export class MlKemEncapsulator implements MlKemEncapsulatorInterface {
           throw new Error("seed must be 32 bytes in length");
         }
         m = copyBytes(seed);
+        // Another thread may have grown its buffer, if it is shared.
+        if (m.byteLength !== MSG_SIZE) {
+          throw new Error("seed must be 32 bytes in length");
+        }
       }
       const b = baseOf(this.#params);
       try {
@@ -220,7 +230,10 @@ export class MlKemEncapsulator implements MlKemEncapsulatorInterface {
       if (byteLengthOf(pk) !== pkSizeOf(params)) {
         throw new Error("invalid encapsulation key");
       }
-      const subtle = nativeSubtle(opts?.useWebCrypto, params.name);
+      const subtle = nativeSubtle(
+        ownOption(opts, "useWebCrypto"),
+        params.name,
+      );
       // The key is read only once, here: see copyBytes().
       const key = copyBytes(pk);
       // Also for the runtimes which import any key of the length (Deno 2.9).

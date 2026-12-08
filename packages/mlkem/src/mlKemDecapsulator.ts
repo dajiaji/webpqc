@@ -41,6 +41,7 @@ import {
   constantTimeCompare,
   copyBytes,
   getCrypto,
+  ownOption,
 } from "./utils.ts";
 
 /**
@@ -157,6 +158,10 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
       // The ciphertext is read only once, here: see copyBytes(). The copy is
       // made before await, also for the fallback.
       const copy = copyBytes(ct);
+      // Another thread may have grown its buffer, if it is shared.
+      if (copy.byteLength !== ctSizeOf(this.#params)) {
+        throw new Error("Invalid ct size");
+      }
       const native = this.#native;
       if (native !== undefined) {
         const ss = await this.#nativeDecap(native, copy);
@@ -242,7 +247,10 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
       if (size !== SEED_SIZE && size !== skSizeOf(params)) {
         throw new Error("Invalid decapsulation key");
       }
-      const subtle = nativeSubtle(opts?.useWebCrypto, params.name);
+      const subtle = nativeSubtle(
+        ownOption(opts, "useWebCrypto"),
+        params.name,
+      );
       // The key is read only once, here: see copyBytes().
       const key = copyBytes(sk);
       // Reading the option may have resized it.
@@ -299,7 +307,10 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
     const decapsulator = new MlKemDecapsulator(params);
     const seed = new Uint8Array(SEED_SIZE);
     try {
-      const subtle = nativeSubtle(opts?.useWebCrypto, params.name);
+      const subtle = nativeSubtle(
+        ownOption(opts, "useWebCrypto"),
+        params.name,
+      );
       getCrypto().getRandomValues(seed);
       const b = baseOf(params);
       let pk: Uint8Array;

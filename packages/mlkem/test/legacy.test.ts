@@ -446,6 +446,25 @@ describe("caller-supplied seeds", () => {
       assertEquals(sk2, sk1);
     });
 
+    it(`${t.name} takes inputs which are views into a shared buffer`, async () => {
+      const kyber = await t.create();
+      const seed = new Uint8Array(64).map((_, i) => i + 1);
+      const m = new Uint8Array(32).map((_, i) => 0xff - i);
+      const [pk, sk] = await kyber.deriveKeyPair(seed);
+      const [ct, ss] = await kyber.encap(pk, m);
+
+      // What it is given is copied, and it is the copy which is checked.
+      const shared = (a: Uint8Array) => {
+        const buf = new Uint8Array(new SharedArrayBuffer(a.length + 7));
+        buf.fill(0xa5);
+        buf.set(a, 3);
+        return buf.subarray(3, 3 + a.length);
+      };
+      assertEquals(await kyber.deriveKeyPair(shared(seed)), [pk, sk]);
+      assertEquals(await kyber.encap(shared(pk), shared(m)), [ct, ss]);
+      assertEquals(await kyber.decap(shared(ct), shared(sk)), ss);
+    });
+
     it(`${t.name} does not mutate the keys and the ciphertext`, async () => {
       const kyber = await t.create();
       const [pk, sk] = await kyber.generateKeyPair();

@@ -15,6 +15,9 @@ export interface MlKemCreateOptions {
    *   `ExperimentalWarning`: before 24.23 and 26.12, and for ML-KEM-512.
    * - `true`: if available.
    * - `false`: never.
+   *
+   * It is read only if the options have it themselves: an inherited
+   * `useWebCrypto` is ignored.
    */
   useWebCrypto?: WebCryptoOption;
 }
@@ -27,6 +30,15 @@ export interface MlKemEncapOptions {
    * An optional 32-octet seed (`m` in FIPS 203) for the deterministic
    * encapsulation. If omitted, a fresh random value is used. Not delegated to
    * the Web Cryptography API.
+   *
+   * It is for test vectors, and for a protocol which derives it from a
+   * secret. The seed is as secret as the shared secret, which it determines
+   * with the public key, and must not be used again: a recipient learns it,
+   * and so computes the shared secret of every other encapsulation of the
+   * same seed.
+   *
+   * It is read only if the options have it themselves: an inherited `seed`
+   * is ignored.
    */
   seed?: Uint8Array;
 }

@@ -17,10 +17,23 @@ import {
   pkSizeOf,
   skSizeOf,
 } from "./params.ts";
-import { getCrypto } from "./utils.ts";
+import { copyBytes, getCrypto } from "./utils.ts";
 
 // The API of 3.0, which takes the keys in every call and holds none. It is
 // to be removed in 4.0.
+
+// A copy of an input of `size` octets, of which the caller has checked the
+// length: the input is read only once, here, so that it does not change while
+// it is in use. The length is checked again on the copy, as another thread
+// may have grown the buffer, if it is shared.
+function copyOf(value: Uint8Array, size: number, message: string): Uint8Array {
+  const copy = copyBytes(value);
+  if (copy.byteLength !== size) {
+    copy.fill(0);
+    throw new Error(message);
+  }
+  return copy;
+}
 
 // The synchronous operations of `createMlKem*()`.
 class MlKemSync implements MlKemInterface {
@@ -46,13 +59,18 @@ class MlKemSync implements MlKemInterface {
   }
 
   deriveKeyPair(seed: Uint8Array): [Uint8Array, Uint8Array] {
+    let copy: Uint8Array | undefined;
     try {
       if (seed.byteLength !== 64) {
         throw new Error("seed must be 64 bytes in length");
       }
-      return deriveKeyPairInternal(this.#params, seed);
+      copy = copyOf(seed, 64, "seed must be 64 bytes in length");
+      return deriveKeyPairInternal(this.#params, copy);
     } catch (e: unknown) {
       throw new MlKemError(e);
+    } finally {
+      // d || z recovers the whole private key, so do not leave it behind
+      copy?.fill(0);
     }
   }
 
@@ -71,18 +89,20 @@ class MlKemSync implements MlKemInterface {
         if (seed.byteLength !== 32) {
           throw new Error("seed must be 32 bytes in length");
         }
-        m = seed;
+        m = copyOf(seed, 32, "seed must be 32 bytes in length");
       }
-      if (!checkModulus(pk, p.k)) {
+      const ek = copyOf(pk, pkSizeOf(p), "invalid encapsulation key");
+      if (!checkModulus(ek, p.k)) {
         throw new Error("invalid encapsulation key");
       }
-      decodeEncapKey(b, b._key, pk);
+      decodeEncapKey(b, b._key, ek);
       return encapsInternal(p, b, b._key, m);
     } catch (e: unknown) {
       throw new MlKemError(e);
     } finally {
-      // only wipe a message we generated; a supplied seed belongs to the caller
-      if (m !== seed) m?.fill(0);
+      // m determines the shared secret. It is a copy: a supplied seed belongs
+      // to the caller.
+      m?.fill(0);
       b._zero();
     }
   }
@@ -90,17 +110,25 @@ class MlKemSync implements MlKemInterface {
   decap(ct: Uint8Array, sk: Uint8Array): Uint8Array {
     const p = this.#params;
     const b = baseOf(p);
+    let dk: Uint8Array | undefined;
     try {
       if (ct.byteLength !== ctSizeOf(p)) {
         throw new Error("Invalid ct size");
       }
-      if (sk.length !== skSizeOf(p) || !decodeDecapKey(p, b, b._key, sk)) {
+      if (sk.length !== skSizeOf(p)) {
         throw new Error("Invalid decapsulation key");
       }
-      return decapsInternal(p, b, b._key, ct);
+      const c = copyOf(ct, ctSizeOf(p), "Invalid ct size");
+      dk = copyOf(sk, skSizeOf(p), "Invalid decapsulation key");
+      if (!decodeDecapKey(p, b, b._key, dk)) {
+        throw new Error("Invalid decapsulation key");
+      }
+      return decapsInternal(p, b, b._key, c);
     } catch (e: unknown) {
       throw new MlKemError(e);
     } finally {
+      // The decoded key, which b._zero() wipes, replaces the copy.
+      dk?.fill(0);
       b._zero();
     }
   }
@@ -149,6 +177,7 @@ class MlKemAsync {
    *
    * @param pk A public key.
    * @param seed An optional 32-octet seed for the deterministic shared secret generation.
+   *   It is as secret as the shared secret, and must not be used again.
    * @returns A ciphertext (the encapsulation of the shared secret) and a shared secret.
    * @throws {@link MlKemError}
    */
