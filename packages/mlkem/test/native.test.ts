@@ -138,6 +138,43 @@ describe("useWebCrypto", () => {
         );
       });
 
+      it("should ignore an option which the options inherit", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        const native = await hasNative(p.name, pk);
+        // as with no option
+        const expected = native && nativeByDefault(p.name) ? 1 : 0;
+        const objectProto = Object.prototype as { useWebCrypto?: unknown };
+        for (const option of [false, true, "yes"]) {
+          // from Object.prototype, or from a prototype of the options
+          for (const polluted of [true, false]) {
+            const encap = stub("encapsulateBits");
+            const decap = stub("decapsulateBits");
+            const opts = polluted
+              ? {}
+              : Object.create({ useWebCrypto: option });
+            if (polluted) objectProto.useWebCrypto = option;
+            try {
+              assertEquals(opts.useWebCrypto, option);
+              const sender = await p.createEncapsulator(pk, opts);
+              const recipient = await p.createDecapsulator(sk, opts);
+              const [ct, ss] = await sender.encap();
+              assertEquals(await recipient.decap(ct), ss);
+              recipient.destroy();
+              const [pk2, recipient2] = await p.generateDecapsulator(opts);
+              const sender2 = await p.createEncapsulator(pk2, JS);
+              const [ct2, ss2] = await sender2.encap();
+              assertEquals(await recipient2.decap(ct2), ss2);
+              recipient2.destroy();
+            } finally {
+              if (polluted) delete objectProto.useWebCrypto;
+            }
+            const message = `${option}, polluted: ${polluted}`;
+            assertEquals(encap.calls, expected, message);
+            assertEquals(decap.calls, 2 * expected, message);
+          }
+        }
+      });
+
       for (const option of OPTIONS) {
         describe(`${option}`, () => {
           const opts = { useWebCrypto: option };

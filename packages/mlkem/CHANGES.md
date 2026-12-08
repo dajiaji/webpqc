@@ -1,5 +1,37 @@
 # Changes
 
+## Unreleased
+
+- `encap()` reads the option `seed` only if the options have it themselves. An
+  inherited one was taken for an option of the caller: with a `seed` which
+  something else had put in `Object.prototype`, e.g. a merge of untrusted data
+  which is vulnerable to prototype pollution, `encap({})` gave a ciphertext and
+  a shared secret which whoever put it there could compute. `encap()` with no
+  options was not affected, nor was `encap(pk, seed?)` of `createMlKem*()`.
+- `createMlKem*Encapsulator()`, `createMlKem*Decapsulator()` and
+  `generateMlKem*Decapsulator()` read the option `useWebCrypto` in the same way.
+  With an inherited one, e.g. from `Object.prototype`, a call with options which
+  have none, such as `{}`, failed if the value was not valid, and otherwise
+  delegated to the Web Cryptography API, or did not, against the default.
+- The instances which the operations of a parameter set share are not looked up
+  in `Object.prototype` or `Array.prototype`. With a member of the rank of a
+  parameter set there, e.g. `3` for ML-KEM-768, every operation of the parameter
+  set which had not been used yet failed.
+- `decap()` and `encap()` check the length of the copy which they take of the
+  ciphertext and of the seed, as the functions which take a key do. The length
+  was checked before the copy only, and another thread can grow a buffer which
+  is shared in between: a longer seed was then used as it was, which gives a
+  ciphertext and a shared secret which are not the ones of FIPS 203, and a
+  longer ciphertext was rejected implicitly instead of with an error.
+- `deriveKeyPair()`, `encap()` and `decap()` of `createMlKem*()` and of the
+  classes `MlKem*` take a copy of the keys, the seed and the ciphertext, and
+  check its length, as the functions above do. They used what they were given as
+  it was, so that it could change while it was in use if its buffer is shared,
+  with the same results.
+- Document that a seed of `encap()` is as secret as the shared secret, and must
+  not be used again: a recipient of one encapsulation can compute the shared
+  secret of every other one of the same seed.
+
 ## Version 3.1.0
 
 Released 2026-12-04

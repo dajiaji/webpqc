@@ -209,9 +209,15 @@ export class MlKemBase {
   }
 }
 
-const BASES: Array<MlKemBase | undefined> = [];
+// A Map, not an array: the rank of a parameter set must not find what
+// something else has put in Object.prototype or in Array.prototype.
+const BASES = /* @__PURE__ */ new Map<number, MlKemBase>();
 
 /** The instance which the operations of a parameter set share. */
 export function baseOf(params: MlKemParams): MlKemBase {
-  return BASES[params.k] ??= new MlKemBase(params);
+  let b = BASES.get(params.k);
+  if (b === undefined) {
+    BASES.set(params.k, b = new MlKemBase(params));
+  }
+  return b;
 }
