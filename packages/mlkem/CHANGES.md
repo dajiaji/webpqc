@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `generateMlKem*KeyPair()` and `generateMlKem*Decapsulator()` delegate key
+  generation to the Web Cryptography API, as an encapsulator and a decapsulator
+  delegate their operations: by the option `useWebCrypto`, which
+  `generateMlKem*KeyPair(opts?)` now takes, and by default where the runtime has
+  the parameter set. The TypeScript implementation always generated the key
+  pair. The private key of `generateMlKem*Decapsulator()` then stays in the Web
+  Cryptography API, which does not let it be exported, and is never in the
+  memory of JavaScript. As there is no key to fall back with, `decap()` of such
+  a decapsulator rejects if the Web Cryptography API fails, where it fell back
+  to the TypeScript implementation.
 - `encap()` reads the option `seed` only if the options have it themselves. An
   inherited one was taken for an option of the caller: with a `seed` which
   something else had put in `Object.prototype`, e.g. a merge of untrusted data

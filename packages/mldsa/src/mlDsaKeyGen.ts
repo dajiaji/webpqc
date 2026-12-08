@@ -5,6 +5,7 @@
  */
 import { D, N, Q } from "./consts.ts";
 import { MlDsaError } from "./errors.ts";
+import type { MlDsaCreateOptions } from "./interfaces.ts";
 import {
   MlDsaBase,
   RHO_PRIME_SIZE,
@@ -15,6 +16,7 @@ import {
   T1_POLY_SIZE,
   TR_SIZE,
 } from "./mlDsaBase.ts";
+import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import type { MlDsaParams } from "./params.ts";
 import {
   bitPack,
@@ -176,21 +178,30 @@ export function keyGenInternal(
 
 /**
  * Generates a keypair [publicKey, privateKey], whose private key is a
- * 32-octet seed.
+ * 32-octet seed: in the Web Cryptography API if it is delegated to and can,
+ * and here otherwise.
  * @internal
  */
-// deno-lint-ignore require-await
 export async function generateKeyPair(
   params: MlDsaParams,
+  opts?: MlDsaCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  const xi = new Uint8Array(SEED_SIZE);
+  let xi: Uint8Array | undefined;
   try {
+    const native = await generateNativeKeyPair(
+      nativeSubtle(opts?.useWebCrypto),
+      params.name,
+      SEED_SIZE + params.k * T1_POLY_SIZE,
+      SEED_SIZE,
+    );
+    if (native !== undefined) return native;
+    xi = new Uint8Array(SEED_SIZE);
     getCrypto().getRandomValues(xi);
     const [pk, expanded] = keyGenInternal(params, xi);
     expanded.fill(0);
     return [pk, xi];
   } catch (e: unknown) {
-    xi.fill(0);
+    xi?.fill(0);
     throw new MlDsaError(e);
   }
 }

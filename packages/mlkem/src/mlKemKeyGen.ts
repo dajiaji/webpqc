@@ -1,8 +1,16 @@
 import { MlKemError } from "./errors.ts";
+import type { MlKemCreateOptions } from "./interfaces.ts";
 import { baseOf, type DecapKey, type MlKemBase } from "./mlKemBase.ts";
+import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import { type MlKemParams, pkSizeOf, SEED_SIZE, skSizeOf } from "./params.ts";
 import { add, multiply, ntt, polyToBytes, polyToMont, reduce } from "./poly.ts";
-import { assertBytes, byteLengthOf, copyBytes, getCrypto } from "./utils.ts";
+import {
+  assertBytes,
+  byteLengthOf,
+  copyBytes,
+  getCrypto,
+  ownOption,
+} from "./utils.ts";
 
 /**
  * K-PKE.KeyGen (FIPS 203, Algorithm 13) from d: returns ek, and leaves sHat,
@@ -110,19 +118,27 @@ function copySeed(seed: Uint8Array): Uint8Array {
 
 /**
  * Generates a keypair [publicKey, privateKey], whose private key is a
- * 64-octet seed.
+ * 64-octet seed: in the Web Cryptography API if it is delegated to and can,
+ * and here otherwise.
  * @internal
  */
-// deno-lint-ignore require-await
 export async function generateKeyPair(
   params: MlKemParams,
+  opts?: MlKemCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  const seed = new Uint8Array(SEED_SIZE);
+  let seed: Uint8Array | undefined;
   try {
+    const native = await generateNativeKeyPair(
+      nativeSubtle(ownOption(opts, "useWebCrypto"), params.name),
+      params.name,
+      pkSizeOf(params),
+    );
+    if (native !== undefined) return native;
+    seed = new Uint8Array(SEED_SIZE);
     getCrypto().getRandomValues(seed);
     return [publicKeyOf(params, seed), seed];
   } catch (e: unknown) {
-    seed.fill(0);
+    seed?.fill(0);
     throw new MlKemError(e);
   }
 }

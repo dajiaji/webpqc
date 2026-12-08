@@ -1,13 +1,15 @@
 import type { WebCryptoOption } from "./native.ts";
 
 /**
- * Options for the factory functions of a signer and a verifier, such as
+ * Options for key generation and for the factory functions of a signer and a
+ * verifier, such as {@link generateMlDsa65KeyPair},
  * {@link createMlDsa65Signer} and {@link createMlDsa65Verifier}.
  */
 export interface MlDsaCreateOptions {
   /**
-   * Whether to delegate signing and verification to the runtime's Web
-   * Cryptography API, falling back to this implementation where it cannot:
+   * Whether to delegate key generation, signing and verification to the
+   * runtime's Web Cryptography API, falling back to this implementation where
+   * it cannot:
    *
    * - `"auto"` (default): if available, except on Node.js before 24.23 and
    *   26.12, which print an `ExperimentalWarning`.

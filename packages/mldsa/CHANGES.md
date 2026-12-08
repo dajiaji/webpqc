@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `generateMlDsa*KeyPair()` delegates key generation to the Web Cryptography
+  API, as a signer and a verifier delegate their operations: by the option
+  `useWebCrypto`, which `generateMlDsa*KeyPair(opts?)` now takes, and by default
+  where the runtime has ML-DSA. The TypeScript implementation always generated
+  the key pair.
 - A verifier gives access to nothing but `alg` and `verify()`. The object which
   the functions `create*Verifier` return was the implementation, which has what
   a signer and key generation use as well: the prototype which they inherit

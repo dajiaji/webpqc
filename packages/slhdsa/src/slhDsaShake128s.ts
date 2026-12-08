@@ -15,6 +15,10 @@ import { SlhDsaVerifier } from "./slhDsaVerifier.ts";
  * The public key and the private key are 32 and 64 octets in length
  * respectively.
  *
+ * The runtime's Web Cryptography API generates the key pair if it is
+ * delegated to and has SLH-DSA, and this implementation otherwise.
+ *
+ * @param opts Options: see {@link SlhDsaCreateOptions}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  *
  * @example
@@ -38,10 +42,10 @@ import { SlhDsaVerifier } from "./slhDsaVerifier.ts";
  * // ok === true
  * ```
  */
-export function generateSlhDsaShake128sKeyPair(): Promise<
-  [Uint8Array, Uint8Array]
-> {
-  return generateKeyPair(SLH_DSA_SHAKE_128S);
+export function generateSlhDsaShake128sKeyPair(
+  opts?: SlhDsaCreateOptions,
+): Promise<[Uint8Array, Uint8Array]> {
+  return generateKeyPair(SLH_DSA_SHAKE_128S, opts);
 }
 
 /**

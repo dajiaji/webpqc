@@ -18,6 +18,10 @@ import { ML_DSA_65 } from "./params.ts";
  * The private key is the 32-octet seed of FIPS 204, and the public key is
  * 1952 octets in length.
  *
+ * The runtime's Web Cryptography API generates the key pair if it is
+ * delegated to and has ML-DSA, and this implementation otherwise.
+ *
+ * @param opts Options: see {@link MlDsaCreateOptions}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  *
  * @example
@@ -41,8 +45,10 @@ import { ML_DSA_65 } from "./params.ts";
  * // ok === true
  * ```
  */
-export function generateMlDsa65KeyPair(): Promise<[Uint8Array, Uint8Array]> {
-  return generateKeyPair(ML_DSA_65);
+export function generateMlDsa65KeyPair(
+  opts?: MlDsaCreateOptions,
+): Promise<[Uint8Array, Uint8Array]> {
+  return generateKeyPair(ML_DSA_65, opts);
 }
 
 /**

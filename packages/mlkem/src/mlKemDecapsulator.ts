@@ -16,7 +16,12 @@ import {
   kPkeEncrypt,
 } from "./mlKemEncapsulator.ts";
 import { deriveKey } from "./mlKemKeyGen.ts";
-import { importNativeKey, type NativeKey, nativeSubtle } from "./native.ts";
+import {
+  generateNativeKey,
+  importNativeKey,
+  type NativeKey,
+  nativeSubtle,
+} from "./native.ts";
 import {
   ctSizeOf,
   type MlKemDecapParams,
@@ -140,7 +145,9 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
   // The private key, decoded when this implementation first needs it:
   // never, as long as the Web Cryptography API decapsulates.
   #key: DecapKey | undefined;
-  // The key in the Web Cryptography API, if delegated to.
+  // The key in the Web Cryptography API, if delegated to. It is the only
+  // one, with neither a seed nor a decoded key, if the Web Cryptography API
+  // generated it.
   #native: NativeKey | undefined;
 
   private constructor(params: MlKemDecapParams) {
@@ -167,6 +174,13 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
         const ss = await this.#nativeDecap(native, copy);
         if (ss !== undefined) return ss;
         this.#assertAlive();
+        if (this.#seed === undefined && this.#key === undefined) {
+          // The private key is only in the Web Cryptography API, which
+          // keeps it for the next call.
+          throw new Error("the Web Cryptography API failed to decapsulate");
+        }
+        // It is not tried again.
+        this.#native = undefined;
       }
       const b = baseOf(this.#params);
       try {
@@ -226,7 +240,6 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
     }
     // A shared secret which is not returned is erased.
     ss?.fill(0);
-    this.#native = undefined;
     return undefined;
   }
 
@@ -305,12 +318,24 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
     opts?: MlKemCreateOptions,
   ): Promise<[Uint8Array, MlKemDecapsulator]> {
     const decapsulator = new MlKemDecapsulator(params);
-    const seed = new Uint8Array(SEED_SIZE);
+    let seed: Uint8Array | undefined;
     try {
       const subtle = nativeSubtle(
         ownOption(opts, "useWebCrypto"),
         params.name,
       );
+      // The Web Cryptography API generates the key pair if it can. The
+      // private key then stays there, and cannot be exported.
+      const generated = await generateNativeKey(
+        subtle,
+        params.name,
+        pkSizeOf(params),
+      );
+      if (generated !== undefined) {
+        decapsulator.#native = generated[1];
+        return [generated[0], decapsulator];
+      }
+      seed = new Uint8Array(SEED_SIZE);
       getCrypto().getRandomValues(seed);
       const b = baseOf(params);
       let pk: Uint8Array;
@@ -334,7 +359,7 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
       decapsulator.destroy();
       throw new MlKemError(e);
     } finally {
-      seed.fill(0);
+      seed?.fill(0);
     }
   }
 }

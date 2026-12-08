@@ -22,6 +22,10 @@ import {
  * The private key is the 64-octet seed of FIPS 203 (`d || z`), and the public
  * key is 1568 octets in length.
  *
+ * The runtime's Web Cryptography API generates the key pair if it is
+ * delegated to and has the parameter set, and this implementation otherwise.
+ *
+ * @param opts Options: see {@link MlKemCreateOptions}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  *
  * @example
@@ -44,8 +48,10 @@ import {
  * // ssS and ssR contain the same bytes
  * ```
  */
-export function generateMlKem1024KeyPair(): Promise<[Uint8Array, Uint8Array]> {
-  return generateKeyPair(ML_KEM_1024_KEYGEN);
+export function generateMlKem1024KeyPair(
+  opts?: MlKemCreateOptions,
+): Promise<[Uint8Array, Uint8Array]> {
+  return generateKeyPair(ML_KEM_1024_KEYGEN, opts);
 }
 
 /**
@@ -151,6 +157,12 @@ export function createMlKem1024Decapsulator(
  * {@link createMlKem1024Decapsulator} derives it from the seed again after
  * {@link generateMlKem1024KeyPair}, and the private key never leaves the
  * decapsulator. Use those to store or to transfer a private key.
+ *
+ * If the runtime's Web Cryptography API generates the key pair, which it
+ * does if it is delegated to and has the parameter set, the private key
+ * stays there and cannot be exported: this implementation never has it.
+ * `decap` then rejects if the Web Cryptography API fails, as there is no
+ * key to fall back with.
  *
  * @param opts Options: see {@link MlKemCreateOptions}.
  * @returns A promise that resolves to [publicKey, decapsulator]. The public

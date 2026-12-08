@@ -1,8 +1,10 @@
 /**
  * Delegation to the runtime's Web Cryptography API (WICG
- * webcrypto-modern-algos). Support is detected by importing the key, as
- * unsupported runtimes throw various errors.
+ * webcrypto-modern-algos). Support is detected by importing or generating
+ * the key, as unsupported runtimes throw various errors.
  */
+
+import { SEED_SIZE } from "./params.ts";
 
 /** See `MlKemCreateOptions.useWebCrypto`. */
 export type WebCryptoOption = boolean | "auto";
@@ -108,4 +110,82 @@ export async function importNativeKey(
   } catch {
     return undefined;
   }
+}
+
+// The usage of a generated key pair: a private key needs one, and a public
+// key, which is only exported, needs none.
+const GENERATED_USAGES = ["decapsulateBits" as KeyUsage];
+
+function exportNativeKey(
+  subtle: KemSubtle,
+  format: "raw-seed" | "raw-public",
+  key: CryptoKey,
+): Promise<ArrayBuffer> {
+  // not in the type definitions of TypeScript yet
+  return subtle.exportKey(format as "raw", key);
+}
+
+/**
+ * Generates a key pair in the Web Cryptography API, and exports it:
+ * [publicKey, seed]. Returns undefined if the runtime cannot.
+ * @internal
+ */
+export async function generateNativeKeyPair(
+  subtle: KemSubtle | undefined,
+  name: string,
+  pkSize: number,
+): Promise<[Uint8Array, Uint8Array] | undefined> {
+  if (subtle === undefined) return undefined;
+  let seed: Uint8Array | undefined;
+  try {
+    const pair = await subtle.generateKey(
+      { name },
+      true,
+      GENERATED_USAGES,
+    ) as CryptoKeyPair;
+    const pk = new Uint8Array(
+      await exportNativeKey(subtle, "raw-public", pair.publicKey),
+    );
+    seed = new Uint8Array(
+      await exportNativeKey(subtle, "raw-seed", pair.privateKey),
+    );
+    if (pk.byteLength === pkSize && seed.byteLength === SEED_SIZE) {
+      return [pk, seed];
+    }
+  } catch {
+    // falls back
+  }
+  // A seed which is not returned is erased.
+  seed?.fill(0);
+  return undefined;
+}
+
+/**
+ * Generates a key pair in the Web Cryptography API, whose private key stays
+ * there and cannot be exported: [publicKey, privateKey]. Returns undefined
+ * if the runtime cannot.
+ * @internal
+ */
+export async function generateNativeKey(
+  subtle: KemSubtle | undefined,
+  name: string,
+  pkSize: number,
+): Promise<[Uint8Array, NativeKey] | undefined> {
+  if (subtle === undefined) return undefined;
+  try {
+    const pair = await subtle.generateKey(
+      { name },
+      false,
+      GENERATED_USAGES,
+    ) as CryptoKeyPair;
+    const pk = new Uint8Array(
+      await exportNativeKey(subtle, "raw-public", pair.publicKey),
+    );
+    if (pk.byteLength === pkSize) {
+      return [pk, { subtle, key: pair.privateKey }];
+    }
+  } catch {
+    // falls back
+  }
+  return undefined;
 }

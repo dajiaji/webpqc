@@ -121,7 +121,8 @@ const expanded = await expandMlDsa65PrivateKey(sk); // 4032 octets
 
 ### Web Cryptography API
 
-A signer and a verifier delegate to the native ML-DSA of the runtime
+Key generation (`generateMlDsa*KeyPair`), a signer and a verifier delegate to
+the native ML-DSA of the runtime
 ([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/))
 if it has one, with the same results. The option `useWebCrypto` controls it:
 
@@ -132,13 +133,15 @@ if it has one, with the same results. The option `useWebCrypto` controls it:
 | `false`            | Never.                                                                   |
 
 ```ts
+const [pk, sk] = await generateMlDsa65KeyPair({ useWebCrypto: false });
 const signer = await createMlDsa65Signer(sk, { useWebCrypto: false });
 ```
 
 Node.js before 24.23 and 26.12 prints an `ExperimentalWarning` for its native
-ML-DSA. The TypeScript implementation is also used for what the native one
-cannot do: a private key in the expanded form, signing with a `seed`, and a
-context string where the runtime does not support one (Deno 2.9).
+ML-DSA. The TypeScript implementation is also used for what is not delegated:
+`deriveMlDsa*KeyPair` and `expandMlDsa*PrivateKey`, a private key in the
+expanded form, signing with a `seed`, and a context string where the runtime
+does not support one (Deno 2.9).
 
 See the [documentation](https://dajiaji.github.io/webpqc/docs/mldsa/main/) for
 the details of the API.

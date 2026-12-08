@@ -112,6 +112,11 @@ to the public key and a decapsulator which already holds the private key.
 const [pk, recipient] = await generateMlKem768Decapsulator();
 ```
 
+If the native ML-KEM of the runtime generates the key pair (see
+[Web Cryptography API](#web-cryptography-api)), the private key stays there and
+cannot be exported: it is never in the memory of JavaScript. `decap` then
+rejects if the native one fails, as there is no key to fall back with.
+
 ### Private key formats
 
 The private key is the 64-octet seed of FIPS 203 (`d || z`), which the Web
@@ -125,7 +130,8 @@ const expanded = await expandMlKem768PrivateKey(sk); // 2400 octets
 
 ### Web Cryptography API
 
-An encapsulator and a decapsulator delegate to the native ML-KEM of the runtime
+Key generation (`generateMlKem*KeyPair` and `generateMlKem*Decapsulator`), an
+encapsulator and a decapsulator delegate to the native ML-KEM of the runtime
 ([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/))
 if it has one, with the same results. The option `useWebCrypto` controls it:
 
@@ -136,15 +142,17 @@ if it has one, with the same results. The option `useWebCrypto` controls it:
 | `false`            | Never.                                                                       |
 
 ```ts
+const [pk, sk] = await generateMlKem768KeyPair({ useWebCrypto: false });
 const sender = await createMlKem768Encapsulator(pk, { useWebCrypto: false });
 ```
 
 Node.js prints an `ExperimentalWarning` for its native ML-KEM before 24.23 and
 26.12, and for ML-KEM-512 in every version so far. The TypeScript implementation
-is also used for what the native one cannot do: key generation, a decapsulation
-key of FIPS 203, encapsulation with a `seed`, and a parameter set which the
-runtime does not have. The native one is not always faster: on Node.js 26.14 and
-Deno 2.9.8 the TypeScript implementation is, on Bun 1.4.5 the native one is.
+is also used for what is not delegated: `deriveMlKem*KeyPair` and
+`expandMlKem*PrivateKey`, a decapsulation key of FIPS 203, encapsulation with a
+`seed`, and a parameter set which the runtime does not have. The native one is
+not always faster: on Node.js 26.14 and Deno 2.9.8 the TypeScript implementation
+is, on Bun 1.4.5 the native one is.
 
 ### Deprecated API
 

@@ -1,14 +1,16 @@
 import type { WebCryptoOption } from "./native.ts";
 
 /**
- * Options for the factory functions of a signer and a verifier, such as
+ * Options for key generation and for the factory functions of a signer and a
+ * verifier, such as {@link generateSlhDsaShake128sKeyPair},
  * {@link createSlhDsaShake128sSigner} and
  * {@link createSlhDsaShake128sVerifier}.
  */
 export interface SlhDsaCreateOptions {
   /**
-   * Whether to delegate signing and verification to the runtime's Web
-   * Cryptography API, falling back to this implementation where it cannot:
+   * Whether to delegate key generation, signing and verification to the
+   * runtime's Web Cryptography API, falling back to this implementation where
+   * it cannot:
    *
    * - `"auto"` (default): if available, except on Node.js, which has no
    *   SLH-DSA so far.
