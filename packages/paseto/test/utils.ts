@@ -390,3 +390,33 @@ export function toyMlDsa(
     },
   };
 }
+
+/**
+ * Runs `f` with `JSON.parse` replaced by one which does as the one of LLRT
+ * (v0.10.0-beta) does: it calls no reviver, and it takes a member named
+ * "__proto__" for the prototype of the object, and not for a member.
+ */
+export async function withLlrtJsonParse<T>(
+  f: () => T | Promise<T>,
+): Promise<T> {
+  const parse = JSON.parse;
+  JSON.parse = (text: string) =>
+    parse(text, (_key, value) => {
+      // Not Object.hasOwn, for which dnt would add a polyfill to the tests.
+      const own = typeof value === "object" && value !== null &&
+        Object.getOwnPropertyDescriptor(value, "__proto__");
+      if (own) {
+        delete value.__proto__;
+        // A value which is not an object leaves the prototype as it is.
+        if (typeof own.value === "object") {
+          Object.setPrototypeOf(value, own.value);
+        }
+      }
+      return value;
+    });
+  try {
+    return await f();
+  } finally {
+    JSON.parse = parse;
+  }
+}

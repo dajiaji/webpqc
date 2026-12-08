@@ -657,6 +657,20 @@
       ) {
         throw new Error("The claims which are read mismatch.");
       }
+      // the claims have no prototype, at any depth: not by a reviver of
+      // JSON.parse, which not every runtime calls
+      const nested = await read(await writeRaw(utf8('{"a":{"b":[{}]}}')), {
+        nonExpiring: true,
+      });
+      const a = nested.claims.a;
+      if (
+        Object.getPrototypeOf(res.claims) !== null ||
+        Object.getPrototypeOf(nested.claims) !== null ||
+        Object.getPrototypeOf(a) !== null || !Array.isArray(a.b) ||
+        Object.getPrototypeOf(a.b[0]) !== null
+      ) {
+        throw new Error("The claims which are read have a prototype.");
+      }
       // with the time which is given
       const now = "2039-01-01T00:00:00Z";
       const short = await write({ sub: "鍵" }, { now, expiresIn: 60 });
@@ -707,6 +721,21 @@
           "A token with exp which is not a DateTime",
           async () => read(await writeRaw(utf8('{"exp":2177452800}'))),
         ],
+        [
+          "A token with a lone surrogate",
+          async () =>
+            read(await writeRaw(utf8('{"sub":"\\ud800"}')), { nonExpiring: true }),
+        ],
+        ["Claims with a lone surrogate", () => write({ sub: "\ud800" })],
+        // Of the JSON text: JSON.parse of LLRT takes it for the prototype.
+        [
+          "A token with __proto__",
+          async () =>
+            read(await writeRaw(utf8('{"sub":"a","__proto__":{"admin":true}}')), {
+              nonExpiring: true,
+            }),
+        ],
+        ["Claims with __proto__", () => write({ sub: "a", ["__proto__"]: {} })],
         [
           "A token with a claim twice",
           async () =>

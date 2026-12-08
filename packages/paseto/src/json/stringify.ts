@@ -36,11 +36,19 @@ export function stringifyObject(
   if (json === undefined) {
     throw new PasetoError(`${name} must be what JSON can represent`);
   }
-  // What is written is checked, as what verifies checks it: "__proto__" and
-  // a lone surrogate are rejected at any depth. Not what is given to a
-  // replacer, which may be e.g. a String object, which JSON.stringify writes
-  // as the string which it has only after the replacer. An object has no two
+  // What is written is checked, as what reads a token checks it, at any depth.
+  // Not what is given to a replacer, which may be e.g. a String object,
+  // which JSON.stringify writes as the string which it has only after the
+  // replacer. A member named "__proto__", as checkNames of ./names.ts
+  // rejects it, and of the text, which LLRT does not give it of: what
+  // JSON.stringify writes has no white space and no escape in the name, and
+  // a string in it has a '"' only after a backslash, so "{" or "," and then
+  // that name and ":" is nothing but such a member. An object has no two
   // members of one name.
+  if (/[{,]"__proto__":/.test(json)) {
+    throw new PasetoError(`the ${name} must have no "__proto__"`);
+  }
+  // A lone surrogate.
   parseMembers(json, name);
   return json;
 }
