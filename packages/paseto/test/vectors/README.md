@@ -10,8 +10,8 @@ vectors", 2026-12-05). They are for the specification of PASETO v1.1.0
 The files in `paserk/` are the test vectors of PASERK for the types which the
 package has, `local`, `secret` and `public` of `k5` and `k6`, as they are in
 `PASERK/` of the same repository at the same commit. They are for the
-specification of PASERK
-([paseto-standard/paserk](https://github.com/paseto-standard/paserk)).
+specification of PASERK v1.1.0
+([paseto-standard/paserk](https://github.com/paseto-standard/paserk/tree/v1.1.0)).
 
 They are not changed here: update them by copying the files again.
 

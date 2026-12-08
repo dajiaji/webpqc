@@ -18,16 +18,16 @@ Post-Quantum Cryptography implementations written in TypeScript for various Java
 
 This repository is a monorepo that has the following packages:
 
-| package                                    | registry                                                                                                                                                                                          | description                                                                                                                                                                                                                                                         |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [@webpqc/mlkem](./packages/mlkem/)         | [![npm](https://img.shields.io/npm/v/@webpqc/mlkem?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/mlkem) [![JSR](https://jsr.io/badges/@webpqc/mlkem)](https://jsr.io/@webpqc/mlkem)     | An ML-KEM (NIST FIPS 203) implementation. Published as `@webpqc/mlkem` on JSR, and as `@webpqc/mlkem`, [mlkem](https://www.npmjs.com/package/mlkem) and [crystals-kyber-js](https://www.npmjs.com/package/crystals-kyber-js) on npm.                                |
-| [@webpqc/mldsa](./packages/mldsa/)         | [![npm](https://img.shields.io/npm/v/@webpqc/mldsa?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/mldsa) [![JSR](https://jsr.io/badges/@webpqc/mldsa)](https://jsr.io/@webpqc/mldsa)     | An ML-DSA (NIST FIPS 204) implementation. Published as `@webpqc/mldsa` on JSR and npm. At an early stage: the API may change.                                                                                                                                       |
-| [@webpqc/slhdsa](./packages/slhdsa/)       | [![npm](https://img.shields.io/npm/v/@webpqc/slhdsa?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/slhdsa) [![JSR](https://jsr.io/badges/@webpqc/slhdsa)](https://jsr.io/@webpqc/slhdsa) | An SLH-DSA (NIST FIPS 205) implementation. Published as `@webpqc/slhdsa` on JSR and npm. At an early stage: the API may change.                                                                                                                                     |
-| [@webpqc/fndsa](./packages/fndsa/)         | [![npm](https://img.shields.io/npm/v/@webpqc/fndsa?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/fndsa) [![JSR](https://jsr.io/badges/@webpqc/fndsa)](https://jsr.io/@webpqc/fndsa)     | An experimental FN-DSA implementation: Falcon of the round 3 submission, as FIPS 206 is not published yet. Published as `@webpqc/fndsa` on JSR and npm. Its outputs will change.                                                                                    |
-| [@webpqc/hqc](./packages/hqc/)             | [![npm](https://img.shields.io/npm/v/@webpqc/hqc?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/hqc) [![JSR](https://jsr.io/badges/@webpqc/hqc)](https://jsr.io/@webpqc/hqc)             | An experimental HQC (HQC specifications v5.1) implementation. Published as `@webpqc/hqc` on JSR and npm. At an early stage: the API may change.                                                                                                                     |
-| [@webpqc/hybridkem](./packages/hybridkem/) | Not published yet.                                                                                                                                                                                | An experimental implementation of the post-quantum/traditional hybrid KEMs of the Web Cryptography API: MLKEM768-X25519 (X-Wing), MLKEM768-P256 and MLKEM1024-P384, as draft-irtf-cfrg-concrete-hybrid-kems defines them. At an early stage: the API may change.    |
-| [@webpqc/jose](./packages/jose/)           | [![npm](https://img.shields.io/npm/v/@webpqc/jose?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/jose) [![JSR](https://jsr.io/badges/@webpqc/jose)](https://jsr.io/@webpqc/jose)         | An experimental JOSE implementation for post-quantum cryptography: JWK (the key type "AKP" of RFC 9964) for ML-DSA, ML-KEM and SLH-DSA, and JWS and JWT with ML-DSA and SLH-DSA. Published as `@webpqc/jose` on JSR and npm. At an early stage: the API may change. |
-| [@webpqc/paseto](./packages/paseto/)       | Not published yet.                                                                                                                                                                                | An experimental PASETO implementation for post-quantum cryptography: Version 5 and Version 6 of the specification of PASETO, which sign with ML-DSA-87 and ML-DSA-44. At an early stage: the API may change.                                                        |
+| package                                    | registry                                                                                                                                                                                          | description                                                                                                                                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [@webpqc/mlkem](./packages/mlkem/)         | [![npm](https://img.shields.io/npm/v/@webpqc/mlkem?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/mlkem) [![JSR](https://jsr.io/badges/@webpqc/mlkem)](https://jsr.io/@webpqc/mlkem)     | An ML-KEM (NIST FIPS 203) implementation. Published as `@webpqc/mlkem` on JSR, and as `@webpqc/mlkem`, [mlkem](https://www.npmjs.com/package/mlkem) and [crystals-kyber-js](https://www.npmjs.com/package/crystals-kyber-js) on npm. |
+| [@webpqc/mldsa](./packages/mldsa/)         | [![npm](https://img.shields.io/npm/v/@webpqc/mldsa?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/mldsa) [![JSR](https://jsr.io/badges/@webpqc/mldsa)](https://jsr.io/@webpqc/mldsa)     | An ML-DSA (NIST FIPS 204) implementation. Published as `@webpqc/mldsa` on JSR and npm. At an early stage: the API may change.                                                                                                        |
+| [@webpqc/slhdsa](./packages/slhdsa/)       | [![npm](https://img.shields.io/npm/v/@webpqc/slhdsa?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/slhdsa) [![JSR](https://jsr.io/badges/@webpqc/slhdsa)](https://jsr.io/@webpqc/slhdsa) | An SLH-DSA (NIST FIPS 205) implementation. Published as `@webpqc/slhdsa` on JSR and npm. At an early stage: the API may change.                                                                                                      |
+| [@webpqc/fndsa](./packages/fndsa/)         | [![npm](https://img.shields.io/npm/v/@webpqc/fndsa?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/fndsa) [![JSR](https://jsr.io/badges/@webpqc/fndsa)](https://jsr.io/@webpqc/fndsa)     | An experimental FN-DSA implementation: Falcon of the round 3 submission, as FIPS 206 is not published yet. Published as `@webpqc/fndsa` on JSR and npm. Its outputs will change.                                                     |
+| [@webpqc/hqc](./packages/hqc/)             | [![npm](https://img.shields.io/npm/v/@webpqc/hqc?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/hqc) [![JSR](https://jsr.io/badges/@webpqc/hqc)](https://jsr.io/@webpqc/hqc)             | An experimental HQC (HQC specifications v5.1) implementation. Published as `@webpqc/hqc` on JSR and npm. At an early stage: the API may change.                                                                                      |
+| [@webpqc/hybridkem](./packages/hybridkem/) | Not published yet.                                                                                                                                                                                | An experimental PQ/T hybrid KEM implementation for the Web Cryptography API. At an early stage: the API may change.                                                                                                                  |
+| [@webpqc/jose](./packages/jose/)           | [![npm](https://img.shields.io/npm/v/@webpqc/jose?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/jose) [![JSR](https://jsr.io/badges/@webpqc/jose)](https://jsr.io/@webpqc/jose)         | An experimental JOSE (JWK, JWS and JWT) implementation for PQC. Published as `@webpqc/jose` on JSR and npm. At an early stage: the API may change.                                                                                   |
+| [@webpqc/paseto](./packages/paseto/)       | Not published yet.                                                                                                                                                                                | An experimental PASETO (Version 5 and 6) implementation for PQC. At an early stage: the API may change.                                                                                                                              |
 
 See the README of each package for installation and usage.
 
@@ -54,3 +54,41 @@ for details.
 
 We welcome all kind of contributions, filing issues, suggesting new features or
 sending PRs.
+
+## References
+
+- [NIST FIPS 202](https://csrc.nist.gov/pubs/fips/202/final): SHA-3 Standard:
+  Permutation-Based Hash and Extendable-Output Functions
+- [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final):
+  Module-Lattice-Based Key-Encapsulation Mechanism Standard
+- [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final):
+  Module-Lattice-Based Digital Signature Standard
+- [NIST FIPS 205](https://csrc.nist.gov/pubs/fips/205/final): Stateless
+  Hash-Based Digital Signature Standard
+- [Falcon specification v1.2](https://falcon-sign.info/falcon.pdf): Falcon:
+  Fast-Fourier Lattice-based Compact Signatures over NTRU
+- [HQC specifications v5.1](https://pqc-hqc.org/resources.html): Hamming
+  Quasi-Cyclic
+- [Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/)
+- [draft-irtf-cfrg-hybrid-kems-12](https://datatracker.ietf.org/doc/draft-irtf-cfrg-hybrid-kems/12/):
+  Hybrid PQ/T Key Encapsulation Mechanisms
+- [draft-irtf-cfrg-concrete-hybrid-kems-04](https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/04/):
+  Concrete Hybrid PQ/T Key Encapsulation Mechanisms
+- [draft-connolly-cfrg-xwing-kem-10](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/10/):
+  X-Wing: general-purpose hybrid post-quantum KEM
+- [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748.html): Elliptic Curves for
+  Security
+- [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515.html): JSON Web Signature
+  (JWS)
+- [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html): JSON Web Token (JWT)
+- [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html): JSON Web Key (JWK)
+  Thumbprint
+- [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html): ML-DSA for JSON
+  Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption
+  (COSE)
+- [draft-ietf-cose-sphincs-plus-11](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/11/):
+  SLH-DSA for JOSE and COSE
+- [PASETO specification](https://github.com/paseto-standard/paseto-spec/tree/v1.1.0):
+  Platform-Agnostic Security Tokens
+- [PASERK](https://github.com/paseto-standard/paserk/tree/v1.1.0):
+  Platform-Agnostic Serialized Keys
