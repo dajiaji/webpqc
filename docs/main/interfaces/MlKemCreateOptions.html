@@ -18,7 +18,7 @@ such as <a href="../functions/createMlKem768Encapsulator.html" class="tsd-kind-f
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">MlKemCreateOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#usewebcrypto">useWebCrypto</a><span class="tsd-signature-symbol">?:</span> <a href="../types/WebCryptoOption.html" class="tsd-signature-type tsd-kind-type-alias">WebCryptoOption</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/db063833c306cced2c6da4b63649b86578d4248b/packages/mlkem/src/interfaces.ts#L9">packages/mlkem/src/interfaces.ts:9</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/mlkem/src/interfaces.ts#L9">packages/mlkem/src/interfaces.ts:9</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -42,9 +42,11 @@ Cryptography API, falling back to this implementation where it cannot:</p>
 <li><code>true</code>: if available.</li>
 <li><code>false</code>: never.</li>
 </ul>
+<p>It is read only if the options have it themselves: an inherited
+<code>useWebCrypto</code> is ignored.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/db063833c306cced2c6da4b63649b86578d4248b/packages/mlkem/src/interfaces.ts#L19">packages/mlkem/src/interfaces.ts:19</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/586d85481397f1a8e3037c6d494b3048dd4d0d21/packages/mlkem/src/interfaces.ts#L22">packages/mlkem/src/interfaces.ts:22</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
