@@ -13,39 +13,87 @@ function hasLoneSurrogate(s: string): boolean {
 }
 
 /**
- * Parses a JSON text of a JWS header or of the claims of a JWT, and checks
- * every member of it, at any depth. What signs checks so the JSON text which
- * it writes, as what verifies does the one which it reads.
+ * Copies what `JSON.parse` gives, and checks every string of it, names
+ * included, at any depth: see {@link parseMembers}.
  *
- * - A member named "__proto__" is rejected. `JSON.parse` gives it as an own
- *   property, which is harmless in itself. But an application which copies
- *   the object with assignment, e.g. `Object.assign({}, header)` or a deep
- *   merge, sets the prototype of the copy to its value: the object would
- *   pollute what it is copied to. No header parameter nor registered claim
- *   has the name.
- * - A name or a string with a surrogate which is not one of a pair, which
- *   JSON can have as an escape such as "\ud800", is rejected. It is not
- *   text: UTF-8 cannot encode it, so another implementation, a database or a
- *   URL would replace it, and two values which differ in it, e.g. of "kid",
- *   would be taken for the same.
+ * @param value What `JSON.parse` gives.
+ * @param name What it is, for the messages, e.g. "header".
+ * @returns The value, with every object in it copied to one without a
+ *   prototype.
+ */
+function membersOf(value: unknown, name: string): unknown {
+  // Where the copy of the value is set, as a member is.
+  const root: Record<string, unknown> = Object.create(null);
+  // What is left to copy, where to set its copy, and under which name: not
+  // by recursion, which a text of a few thousand levels, e.g. of arrays in
+  // arrays, would make throw a RangeError. They are taken in the order of
+  // the text, so that the members of a copy are in the order of theirs.
+  const todo: [unknown, Record<string, unknown>, string][] = [[
+    value,
+    root,
+    "",
+  ]];
+  while (todo.length > 0) {
+    const [item, to, key] = todo.pop()!;
+    for (const s of [key, item]) {
+      if (typeof s === "string" && hasLoneSurrogate(s)) {
+        throw new JoseError(`the ${name} must have no lone surrogate`);
+      }
+    }
+    let copy = item;
+    // An object or an array. Not anything else: a number, a boolean, null,
+    // or a string which is checked.
+    if (item && typeof item === "object") {
+      // An object without a prototype, so that a member is set as it is,
+      // whatever its name, and nothing but the members is read of the copy.
+      copy = Array.isArray(item) ? [] : Object.create(null);
+      // The members of what JSON.parse gives are its own.
+      const members = Object.entries(item);
+      for (let k = members.length; k-- > 0;) {
+        todo.push([
+          members[k][1],
+          copy as Record<string, unknown>,
+          members[k][0],
+        ]);
+      }
+    }
+    to[key] = copy;
+  }
+  return root[""];
+}
+
+/**
+ * Parses a JSON text of a JWS header or of the claims of a JWT, and checks
+ * every string of it, names included, at any depth. What signs checks so the
+ * JSON text which it writes, as what verifies does the one which it reads.
+ *
+ * Every object of what is given, at any depth, has no prototype: it has the
+ * members of the JSON text and nothing else, so an application which reads
+ * e.g. `header.kid` or `claims.admin` of a JWS which has none is given
+ * `undefined`, and not what something else has polluted `Object.prototype`
+ * with. An array is an array.
+ *
+ * A name or a string with a surrogate which is not one of a pair, which JSON
+ * can have as an escape such as "\ud800", is rejected. It is not text: UTF-8
+ * cannot encode it, so another implementation, a database or a URL would
+ * replace it, and two values which differ in it, e.g. of "kid", would be
+ * taken for the same.
+ *
+ * A member named "__proto__" is not rejected here, but of the JSON text: by
+ * {@link checkNames} for what is read, and by `stringifyObject` for what is
+ * written. `JSON.parse` of LLRT (v0.10.0-beta) takes it for the prototype of
+ * the object, so it is not in what is walked here, nor in what is given.
+ *
+ * What `JSON.parse` gives is walked here, and not by a reviver, which not
+ * every runtime calls: `JSON.parse` of LLRT ignores it. Nor by recursion, so
+ * that a text of any depth which `JSON.parse` takes is checked.
  *
  * @param json The JSON text.
  * @param name What it is, for the messages, e.g. "header".
  * @returns What the JSON text is.
- * @throws {JoseError} for such a member. What `JSON.parse` throws for what is
+ * @throws {JoseError} for such a string. What `JSON.parse` throws for what is
  *   not JSON is thrown as it is.
  */
 export function parseMembers(json: string, name: string): unknown {
-  return JSON.parse(json, (key: string, value: unknown) => {
-    if (key === "__proto__") {
-      throw new JoseError(`the ${name} must have no "__proto__"`);
-    }
-    if (
-      hasLoneSurrogate(key) ||
-      (typeof value === "string" && hasLoneSurrogate(value))
-    ) {
-      throw new JoseError(`the ${name} must have no lone surrogate`);
-    }
-    return value;
-  });
+  return membersOf(JSON.parse(json), name);
 }

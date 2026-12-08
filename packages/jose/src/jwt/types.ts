@@ -107,6 +107,12 @@ export interface JwtVerifyOptions extends JwsVerifyOptions {
 export interface JwtVerifyResult {
   /** The JWS Protected Header. */
   header: JwsHeader;
-  /** The claims. */
+  /**
+   * The claims. They are an object without a prototype, and so is every
+   * object in them, as the header is: `claims.admin` is `undefined` for a
+   * JWT which has no "admin", whatever `Object.prototype` has. They have no
+   * `toString` or `hasOwnProperty` either: use
+   * `Object.hasOwn(claims, name)`, or `name in claims`.
+   */
   claims: JwtClaims;
 }

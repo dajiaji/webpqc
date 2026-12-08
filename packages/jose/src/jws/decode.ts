@@ -22,6 +22,8 @@ import type { JwsDecodeOptions } from "./types.ts";
  * the base64url encoding of a JSON object in UTF-8 which has, at any depth,
  * no member named "__proto__", no lone surrogate and no two members of one
  * name. No parameter is checked, so check the type of one before using it.
+ * The header is an object without a prototype, as the one of
+ * {@link verifyJws} is: see {@link JwsHeader}.
  *
  * @param jws The JWS.
  * @param opts Options: see {@link JwsDecodeOptions}.

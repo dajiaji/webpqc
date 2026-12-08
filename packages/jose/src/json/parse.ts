@@ -1,8 +1,8 @@
 // This module has nothing but function declarations, as ../bytes.ts.
 
 import { JoseError } from "../errors.ts";
-import { hasDuplicateName } from "./duplicate.ts";
 import { parseMembers } from "./member.ts";
+import { checkNames } from "./names.ts";
 
 /**
  * Reads a JSON object in UTF-8: a JWS header, or the claims of a JWT.
@@ -32,7 +32,7 @@ export function objectOf(
     json = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
       octets,
     );
-    // The reviver throws for what parseMembers rejects, at any depth.
+    // It throws for what it rejects, at any depth.
     object = parseMembers(json, name);
   } catch (e) {
     // What parseMembers throws is thrown as it is. Not UTF-8 or not JSON:
@@ -45,8 +45,6 @@ export function objectOf(
     throw new JoseError(message);
   }
   // Only a text which JSON.parse has taken is looked into.
-  if (hasDuplicateName(json!)) {
-    throw new JoseError(`the ${name} must have no two members of one name`);
-  }
+  checkNames(json!, name);
   return object as Record<string, unknown>;
 }

@@ -24,7 +24,12 @@ import * as jwkModule from "../jwk.ts";
 import * as jwsModule from "../jws.ts";
 import * as jwtModule from "../jwt.ts";
 import * as rootModule from "../mod.ts";
-import { randomBytes, referenceEncode, SIGNATURE_ALGORITHMS } from "./utils.ts";
+import {
+  randomBytes,
+  referenceEncode,
+  SIGNATURE_ALGORITHMS,
+  withLlrtJsonParse,
+} from "./utils.ts";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -654,6 +659,48 @@ describe("JWS", () => {
       assertEquals(
         new TextDecoder().decode(referenceDecode(jws.split(".")[0])),
         '{"alg":"ML-DSA-44","kid":"k","x":{}}',
+      );
+    });
+
+    it("should throw for __proto__ as well with JSON.parse of LLRT, which takes it for the prototype", async () => {
+      // An own member named "__proto__", which an object literal makes with
+      // a computed name.
+      for (
+        const header of [
+          { ["__proto__"]: { kid: "k" } },
+          { x: [{ ["__proto__"]: null }] },
+        ]
+      ) {
+        await withLlrtJsonParse(() =>
+          assertRejects(
+            () => signJws(toySigner(alg), payload, { header }),
+            JoseError,
+            'the header must have no "__proto__"',
+          )
+        );
+      }
+    });
+
+    it("should take a header deeper than what a recursion would take", async () => {
+      let deep: unknown = [];
+      for (let i = 1; i < 4000; i++) {
+        deep = [deep];
+      }
+      const jws = await signJws(toySigner(alg), payload, {
+        header: { x: deep },
+      });
+      assertEquals(
+        JSON.stringify(decodeJwsHeader(jws).x),
+        JSON.stringify(deep),
+      );
+      // Deeper than what JSON.stringify takes: not a RangeError.
+      for (let i = 0; i < 1000000; i++) {
+        deep = [deep];
+      }
+      await assertRejects(
+        () => signJws(toySigner(alg), payload, { header: { x: deep } }),
+        JoseError,
+        "header must be what JSON can represent",
       );
     });
 
@@ -1354,6 +1401,48 @@ describe("JWS", () => {
       }
     });
 
+    it("should give a header whose objects have no prototype", async () => {
+      const json =
+        '{"alg":"ML-DSA-44","kid":"k","a":{"b":[{"c":{}}]},"x5c":["x"]}';
+      const { header } = await verifyJws(
+        toyVerifier(alg),
+        toyJwsOf(alg, json, payload),
+      );
+      const a = header.a as { b: [{ c: object }] };
+      for (const object of [header, a, a.b[0], a.b[0].c]) {
+        assertEquals(Object.getPrototypeOf(object), null);
+      }
+      // An array is an array.
+      assertEquals(Array.isArray(a.b), true);
+      assertEquals(Array.isArray(header.x5c), true);
+      // Nothing but what the JWS has: not what a plain object inherits.
+      const names = ["toString", "constructor", "hasOwnProperty", "__proto__"];
+      for (const name of names) {
+        assertEquals(header[name], undefined);
+        assertEquals(name in header, false);
+      }
+      assertEquals(Object.keys(header), ["alg", "kid", "a", "x5c"]);
+      assertEquals(JSON.stringify(header), json);
+      assertEquals({ ...header }.kid, "k");
+    });
+
+    it("should not give a parameter which Object.prototype is polluted with", async () => {
+      const jws = toyJwsOf(alg, '{"alg":"ML-DSA-44","jwk":{}}', payload);
+      const proto = Object.prototype as Record<string, unknown>;
+      proto.kid = "another-key";
+      try {
+        // A plain object has it, as one of JSON.parse would.
+        assertEquals(({} as Record<string, unknown>).kid, "another-key");
+        const { header } = await verifyJws(toyVerifier(alg), jws);
+        assertEquals(header.kid, undefined);
+        assertEquals("kid" in header, false);
+        assertEquals((header.jwk as Record<string, unknown>).kid, undefined);
+        assertEquals(header.alg, "ML-DSA-44");
+      } finally {
+        delete proto.kid;
+      }
+    });
+
     it("should take an empty payload", async () => {
       const verified = await verifyJws(
         toyVerifier(alg),
@@ -2008,6 +2097,104 @@ describe("JWS", () => {
         kid: "k",
         typ: "JWT",
       });
+    });
+
+    it("should give a header whose objects have no prototype", () => {
+      const json = '{"alg":"ML-DSA-44","a":{"b":[{"c":{}}]}}';
+      const header = decodeJwsHeader(`${encodeText(json)}..`);
+      const a = header.a as { b: [{ c: object }] };
+      for (const object of [header, a, a.b[0], a.b[0].c]) {
+        assertEquals(Object.getPrototypeOf(object), null);
+      }
+      assertEquals(Array.isArray(a.b), true);
+      assertEquals("toString" in header, false);
+      assertEquals(JSON.stringify(header), json);
+    });
+
+    it("should check as well with JSON.parse of LLRT, which takes __proto__ for the prototype", async () => {
+      await withLlrtJsonParse(() => {
+        // What the replacement does.
+        const polluting = JSON.parse('{"a":1,"__proto__":{"x":1}}');
+        assertEquals(Object.keys(polluting), ["a"]);
+        assertEquals(polluting.x, 1);
+
+        const json = '{"alg":"ML-DSA-44","a":{"b":[{"c":{}}]}}';
+        const header = decodeJwsHeader(`${encodeText(json)}..`);
+        const a = header.a as { b: [{ c: object }] };
+        for (const object of [header, a, a.b[0], a.b[0].c]) {
+          assertEquals(Object.getPrototypeOf(object), null);
+        }
+        assertEquals(JSON.stringify(header), json);
+        for (
+          const [text, message] of [
+            [
+              '{"alg":"ML-DSA-44","a":[{"kid":"\\ud800"}]}',
+              "the header must have no lone surrogate",
+            ],
+            [
+              '{"alg":"ML-DSA-44","a":{"\\udc00":1}}',
+              "the header must have no lone surrogate",
+            ],
+            [
+              '{"alg":"ML-DSA-44","__proto__":{"kid":"k"}}',
+              'the header must have no "__proto__"',
+            ],
+            [
+              '{"__proto__":null,"alg":"ML-DSA-44"}',
+              'the header must have no "__proto__"',
+            ],
+            [
+              '{"alg":"ML-DSA-44","\\u005f_proto__":{"kid":"k"}}',
+              'the header must have no "__proto__"',
+            ],
+            [
+              '{"alg":"ML-DSA-44","a":[{"__proto__":{"x":1}}]}',
+              'the header must have no "__proto__"',
+            ],
+          ]
+        ) {
+          assertThrows(
+            () => decodeJwsHeader(`${encodeText(text)}..`),
+            JoseError,
+            message,
+          );
+        }
+      });
+    });
+
+    it("should take a header of any depth which is not too long", () => {
+      // Far deeper than what a recursion would take, and within the 65536
+      // characters of a header: one level is two characters of the JSON
+      // text, which are 8/3 of base64url.
+      const depth = 20000;
+      const json = `{"alg":"ML-DSA-44","a":${"[".repeat(depth)}${
+        "]".repeat(depth)
+      }}`;
+      let a = decodeJwsHeader(`${encodeText(json)}..`).a;
+      let levels = 0;
+      for (; Array.isArray(a) && a.length > 0; levels++) {
+        a = a[0];
+      }
+      assertEquals(levels, depth - 1);
+    });
+
+    it("should not give a parameter which Object.prototype is polluted with", () => {
+      // The header which names the key, before the JWS is verified.
+      const jws = `${encodeText('{"alg":"ML-DSA-44","jwk":{}}')}..`;
+      const proto = Object.prototype as Record<string, unknown>;
+      proto.kid = "another-key";
+      try {
+        assertEquals(({} as Record<string, unknown>).kid, "another-key");
+        const header = decodeJwsHeader(jws);
+        assertEquals(header.kid, undefined);
+        assertEquals("kid" in header, false);
+        assertEquals((header.jwk as Record<string, unknown>).kid, undefined);
+        // As an application reads it.
+        const { kid } = header;
+        assertEquals(kid, undefined);
+      } finally {
+        delete proto.kid;
+      }
     });
 
     it("should check neither the header parameters nor the rest of the JWS", () => {

@@ -19,10 +19,10 @@ const PARTS = {
   error: "JoseError",
   /** src/base64url/encode.ts, which makes a string of the characters. */
   encoder: "TextDecoder()",
-  /** src/base64url/decode.ts */
-  decoder: "charCodeAt",
-  /** src/bytes.ts */
-  bytes: "getOwnPropertyDescriptor",
+  /** src/base64url/decode.ts: not "charCodeAt", which src/json/names.ts has. */
+  decoder: "-123)",
+  /** `sizeOfBytes` of src/bytes.ts */
+  bytes: "toStringTag",
   /** src/alg.ts */
   alg: '"alg" must be "$',
   /** The check of "kty" in src/jwk/decode.ts */
@@ -101,7 +101,7 @@ const ENTRIES: Entry[] = [
     name: "importPrivateJwk",
     parts: JWK_READER,
     algorithms: ["ML-DSA-65"],
-    maxSize: 1700,
+    maxSize: 1950,
   },
   {
     name: "importKeyPairJwk",
@@ -138,7 +138,7 @@ const ENTRIES: Entry[] = [
     name: "signJws",
     parts: JWS_SIGNER,
     algorithms: [],
-    maxSize: 1850,
+    maxSize: 2250,
   },
   {
     // No algorithm: the verifier has the name of its own.

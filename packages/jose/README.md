@@ -40,7 +40,7 @@ JOSE (JSON Object Signing and Encryption) for post-quantum cryptography, written
   and "aud".
 - ✅ Written in TypeScript, with no dependencies, not even on the packages of
   the algorithms: it takes keys as octets, and is given what signs and verifies.
-- ✅ Tree-shaking friendly: 0.6 to 2.3 KB gzipped for one function. See
+- ✅ Tree-shaking friendly: 0.6 to 2.4 KB gzipped for one function. See
   [Bundle size](#bundle-size).
 - ✅ Strict: a JWK, a JWS or a JWT is accepted only for the given algorithm,
   with keys of its sizes, in the one base64url encoding of its octets.
@@ -159,6 +159,12 @@ const { header, payload } = await verifyJws(verifier, jws, {
 `verifyJws` throws `JoseError` for a JWS which is not of the algorithm of the
 verifier, or whose signature is not valid.
 
+The header which `decodeJwsHeader` and `verifyJws` give is an object without a
+prototype, at any depth: it has the parameters of the JWS and nothing else, so
+`header.kid` is `undefined` for a JWS which has no "kid", whatever
+`Object.prototype` has. It has no `toString` or `hasOwnProperty` either: use
+`Object.hasOwn(header, name)`.
+
 Anything with `alg` and `sign(msg)` signs, and anything with `alg` and
 `verify(sig, msg)` verifies, e.g. a key of the Web Cryptography API:
 
@@ -242,6 +248,10 @@ The times are compared with `Date.now()`, or with the option `now` (a
 NumericDate: seconds, not the milliseconds of `Date.now()`), each allowed
 `clockTolerance` seconds.
 
+The claims which `verifyJwt` gives are objects without a prototype, at any
+depth, as the header is: `claims.admin` is `undefined` for a JWT which has no
+"admin", whatever `Object.prototype` has.
+
 `@webpqc/jose/jwk`, `@webpqc/jose/jws` and `@webpqc/jose/jwt` export the same
 functions, for a runtime which runs the package without bundling it.
 
@@ -255,15 +265,15 @@ compressed with `gzip -9`, in bytes:
 
 | Application uses                                     | Minified | Gzipped |
 | ---------------------------------------------------- | -------- | ------- |
-| `importPublicJwk`                                    | 1,702    | 886     |
+| `importPublicJwk`                                    | 1,729    | 903     |
 | `exportPublicJwk`                                    | 1,309    | 758     |
-| `checkJwkUsage`                                      | 1,143    | 556     |
-| `signJws`                                            | 1,850    | 976     |
-| `verifyJws`                                          | 3,432    | 1,606   |
-| `decodeJwsHeader`, `importPublicJwk` and `verifyJws` | 4,568    | 1,969   |
-| `signJwt`                                            | 2,670    | 1,241   |
-| `verifyJwt`                                          | 5,571    | 2,256   |
-| the whole package                                    | 11,391   | 4,026   |
+| `checkJwkUsage`                                      | 1,170    | 569     |
+| `signJws`                                            | 2,154    | 1,102   |
+| `verifyJws`                                          | 3,709    | 1,736   |
+| `decodeJwsHeader`, `importPublicJwk` and `verifyJws` | 4,746    | 2,050   |
+| `signJwt`                                            | 2,978    | 1,364   |
+| `verifyJwt`                                          | 5,848    | 2,392   |
+| the whole package                                    | 11,753   | 4,145   |
 
 The [test](./test/treeshake/) fails if a bundle has a part of the package which
 the application does not use.

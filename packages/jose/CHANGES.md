@@ -15,6 +15,24 @@
   "iat". The claims are read as the JWS header is: one which has, at any depth,
   a member named `"__proto__"`, a lone surrogate, or two members of one name is
   rejected.
+- Give the header of `verifyJws`, `verifyJwt` and `decodeJwsHeader`, and the
+  claims of `verifyJwt`, as objects without a prototype, at any depth. The
+  header was a plain object, so an application which read a parameter which the
+  JWS did not have, e.g. `header.kid`, was given what a polluted
+  `Object.prototype` had. They have no `toString` or `hasOwnProperty`: use
+  `Object.hasOwn`.
+- Fix the checks of a JWS header and of the claims of a JWT on LLRT
+  (v0.10.0-beta), whose `JSON.parse` calls no reviver and takes a member named
+  `"__proto__"` for the prototype of the object: a header or claims which have a
+  lone surrogate or `"__proto__"` were accepted there. They are now checked
+  without a reviver, and `"__proto__"` is looked for in the JSON text.
+- Fix a header or claims of a few thousand levels, e.g. of arrays in arrays,
+  making `signJws` and `signJwt` throw a `RangeError` and not a `JoseError`. Any
+  depth which `JSON.parse` takes is checked now.
+- Fix the npm package running code when it is loaded: a polyfill of
+  `Object.hasOwn`, which a bundler which does not find `sideEffects` of the
+  package, e.g. esbuild, kept in every bundle (254 bytes minified). The package
+  no longer uses `Object.hasOwn`.
 
 ## Version 0.1.0
 
