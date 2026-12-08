@@ -15,7 +15,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">HqcEncapOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#seed">seed</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/3faf377a444eb77dd4572a352bd361626cbe356a/packages/hqc/src/interfaces.ts#L27">packages/hqc/src/interfaces.ts:27</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/db063833c306cced2c6da4b63649b86578d4248b/packages/hqc/src/interfaces.ts#L27">packages/hqc/src/interfaces.ts:27</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -35,9 +35,16 @@
 <code>m</code> is a message of 16 (HQC-1), 24 (HQC-3) or 32 (HQC-5) octets and
 <code>salt</code> is 16 octets: 32, 40 or 48 octets in all. If omitted, fresh
 random values are used.</p>
+<p>It is for test vectors, and for a protocol which derives it from a
+secret. The seed is as secret as the shared secret, which it determines
+with the public key, and must not be used again: a recipient learns <code>m</code>,
+and the ciphertext has <code>salt</code>, so that a recipient of one encapsulation
+computes the shared secret of every other one of the same seed.</p>
+<p>It is read only if the options have it themselves: an inherited <code>seed</code>
+is ignored.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/3faf377a444eb77dd4572a352bd361626cbe356a/packages/hqc/src/interfaces.ts#L34">packages/hqc/src/interfaces.ts:34</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/db063833c306cced2c6da4b63649b86578d4248b/packages/hqc/src/interfaces.ts#L43">packages/hqc/src/interfaces.ts:43</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
