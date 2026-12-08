@@ -1,6 +1,6 @@
 /**
  * Bundle size benchmark for `@webpqc/mlkem`, `@webpqc/mldsa`, `@webpqc/hqc`,
- * `@webpqc/slhdsa` and `@webpqc/fndsa`.
+ * `@webpqc/slhdsa`, `@webpqc/fndsa` and `@webpqc/jose`.
  *
  * For each parameter set, bundles a minimal "typical" application per
  * operation (key generation, encap / decap, sign / verify) with real-world
@@ -9,6 +9,9 @@
  * to WebAssembly, whose bundles include the WebAssembly binary) are measured
  * the same way for comparison, for the algorithms which they implement.
  * `sideEffects: false` is honored for every package.
+ *
+ * `@webpqc/jose` is measured with applications which sign and verify JWSs and
+ * JWTs of ML-DSA, and handle JWKs, and is compared with `jose` (panva/jose).
  */
 
 import { execFileSync } from "node:child_process";
@@ -18,13 +21,16 @@ import { parseArgs } from "node:util";
 
 import { BUNDLERS } from "./bundlers/index.ts";
 import type { BundlerId } from "./bundlers/index.ts";
+import { JOSE_LIBS } from "./joseLibs.ts";
+import { verifyJose } from "./joseVerify.ts";
 import { libsOf, ROLES } from "./libs.ts";
-import type { Role } from "./libs.ts";
+import type { LibId, Role } from "./libs.ts";
 import { measure } from "./measure.ts";
 import { DIST, REPO_ROOT, TOOL_ROOT } from "./paths.ts";
 import { printModules, printTable, toMarkdown } from "./report.ts";
 import type { ByLib, LibResult, Meta, Result } from "./report.ts";
-import { SUITES } from "./suites.ts";
+import { JOSE_ROLES, JOSE_SUITES, SUITES } from "./suites.ts";
+import type { JoseRole, JoseSuite, Suite } from "./suites.ts";
 import { verify } from "./verify.ts";
 import type { BundleFiles } from "./verify.ts";
 
@@ -86,6 +92,49 @@ function syncSha3(): void {
   }
 }
 
+/** An application of a library for each of the roles which it has one for. */
+interface Apps {
+  readonly id: LibId;
+  readonly packages: string[];
+  readonly roles: readonly (Role | JoseRole)[];
+  /** Generates the ESM source of the application entry point. */
+  entry(role: Role | JoseRole): string;
+}
+
+/** What is bundled for a suite, and how the bundles are verified. */
+interface Plan {
+  readonly roles: readonly (Role | JoseRole)[];
+  /** `@webpqc` first. */
+  readonly apps: Apps[];
+  verify(files: BundleFiles): Promise<void>;
+}
+
+function planOf(suite: Suite | JoseSuite): Plan {
+  if (suite.kind === "jose") {
+    return {
+      roles: JOSE_ROLES,
+      apps: JOSE_LIBS.map((lib) => ({
+        id: lib.id,
+        packages: lib.packages(suite),
+        roles: lib.roles,
+        entry: (role) => lib.entry(suite, role as JoseRole),
+      })),
+      verify: (files) => verifyJose(suite, files),
+    };
+  }
+  const roles: readonly Role[] = ROLES[suite.kind];
+  return {
+    roles,
+    apps: libsOf(suite).map((lib) => ({
+      id: lib.id,
+      packages: lib.packages(suite),
+      roles,
+      entry: (role) => lib.entry(suite, role as Role),
+    })),
+    verify: (files) => verify(suite, files),
+  };
+}
+
 async function packageVersion(name: string): Promise<string> {
   const path = join(TOOL_ROOT, "node_modules", name, "package.json");
   const pkg = JSON.parse(await readFile(path, "utf8")) as { version: string };
@@ -112,7 +161,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  const suites = SUITES.filter((s) => s.id.includes(opts.filter));
+  const suites = [...SUITES, ...JOSE_SUITES].filter((s) =>
+    s.id.includes(opts.filter)
+  );
   if (suites.length === 0) {
     throw new Error(`No suite matches --filter ${opts.filter}`);
   }
@@ -134,27 +185,25 @@ async function main(): Promise<void> {
   const results: Result[] = [];
   try {
     for (const suite of suites) {
-      const roles: readonly Role[] = ROLES[suite.kind];
-      const libs = libsOf(suite);
+      const plan = planOf(suite);
+      const { roles, apps } = plan;
       const packages = Object.fromEntries(
-        libs.map((lib) => [lib.id, lib.packages(suite)]),
+        apps.map((app) => [app.id, app.packages]),
       ) as ByLib<string[]>;
       const byRole = Object.fromEntries(
         roles.map((role) => [role, {}]),
-      ) as Record<Role, Result["sizes"]>;
+      ) as Record<Role | JoseRole, Result["sizes"]>;
 
       for (const bundler of bundlers) {
         const files: BundleFiles = {};
         for (const role of roles) {
           byRole[role][bundler.id] = {} as ByLib<LibResult>;
         }
-        for (const lib of libs) {
-          const libFiles: Partial<Record<Role, string>> = {};
+        for (const lib of apps) {
+          const libFiles: Partial<Record<Role | JoseRole, string>> = {};
           files[lib.id] = libFiles;
-          for (const role of roles) {
-            const { code, modules } = await bundler.bundle(
-              lib.entry(suite, role),
-            );
+          for (const role of lib.roles) {
+            const { code, modules } = await bundler.bundle(lib.entry(role));
             const file = join(
               outDir,
               bundler.id,
@@ -173,7 +222,7 @@ async function main(): Promise<void> {
           }
         }
         if (opts.verify) {
-          await verify(suite, files);
+          await plan.verify(files);
         }
         process.stderr.write(
           `  ${opts.verify ? "✔" : "-"} ${suite.id} (${bundler.id})\n`,
@@ -184,6 +233,7 @@ async function main(): Promise<void> {
         results.push({
           id: suite.id,
           label: suite.label,
+          kind: suite.kind,
           role,
           packages,
           sizes: byRole[role],
@@ -210,6 +260,7 @@ async function main(): Promise<void> {
     bundlers: Object.fromEntries(bundlers.map((b) => [b.id, b.description])),
     nobleVersion: await packageVersion("@noble/post-quantum"),
     liboqsVersion: await packageVersion("@oqs/liboqs-js"),
+    panvaVersion: await packageVersion("jose"),
     node: process.version,
   };
 

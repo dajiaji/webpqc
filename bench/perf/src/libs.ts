@@ -2,19 +2,20 @@
  * Libraries under comparison, and the adapter entry point source generated
  * for each of them.
  *
- * Every adapter of a kind exposes the same interface, {@link KemAdapter} or
- * {@link DsaAdapter}, so that the benchmark loop is identical for all the
- * libraries. What an algorithm needs only once (the WebAssembly module) is
+ * Every adapter of a kind exposes the same interface, {@link KemAdapter},
+ * {@link DsaAdapter} or {@link JoseAdapter}, so that the benchmark loop is
+ * identical for all the libraries. What an algorithm needs only once (the WebAssembly module) is
  * created at module load; only the operations themselves are timed.
  */
 
-import type { Op, Suite, WebpqcSpec } from "./suites.ts";
+import type { JoseSpec, Op, Suite, WebpqcSpec } from "./suites.ts";
 
 export type LibId =
   | "@webpqc"
   | "@webpqc/webcrypto"
   | "@noble/post-quantum"
-  | "@oqs/liboqs-js";
+  | "@oqs/liboqs-js"
+  | "jose";
 
 /**
  * A key pair in the form which all the libraries read: the public key and
@@ -73,7 +74,61 @@ export interface DsaAdapter {
   importPublicKey(pk: Uint8Array): Promise<Verifier>;
 }
 
-export type Adapter = (KemAdapter | DsaAdapter) & {
+/** A JWK: of the key type "AKP", with "alg", "pub" and, if private, "priv". */
+export type Jwk = Record<string, unknown>;
+
+/** A key pair as JWKs, which is the form that all the libraries read. */
+export interface JwkPair {
+  /** The public JWK. */
+  pk: Jwk;
+  /** The private JWK. */
+  sk: Jwk;
+}
+
+/** The claims of a JWT. */
+export type Claims = Record<string, unknown>;
+
+/** What a JWT has to have, besides a valid signature and "typ": "JWT". */
+export interface Expected {
+  issuer: string;
+  audience: string;
+}
+
+export interface JoseSigner {
+  /** Signs a JWS of the payload, in the JWS Compact Serialization. */
+  signJws(payload: Uint8Array): Promise<string>;
+  /** Signs a JWT of the claims, whose "typ" is "JWT". */
+  signJwt(claims: Claims): Promise<string>;
+}
+
+export interface JoseVerifier {
+  /** Verifies the JWS, and returns its payload; rejects otherwise. */
+  verifyJws(jws: string): Promise<Uint8Array>;
+  /**
+   * Verifies the JWT and checks "typ" and its claims, and returns them;
+   * rejects otherwise.
+   */
+  verifyJwt(jwt: string, expected: Expected): Promise<Claims>;
+}
+
+export interface JoseAdapter {
+  generateKeyPair(): Promise<JwkPair>;
+  /** Imports a private JWK to what signs with it. */
+  importPrivateKey(jwk: Jwk): Promise<JoseSigner>;
+  /** Imports a public JWK to what verifies with it. */
+  importPublicKey(jwk: Jwk): Promise<JoseVerifier>;
+  /**
+   * What computes the JWK Thumbprint (RFC 7638) of the public key, from the
+   * form in which the library takes the key: `@webpqc/jose` its octets, which
+   * are decoded here, and `jose` (panva/jose) the JWK.
+   */
+  thumbprinter(jwk: Jwk): Promise<() => Promise<string>>;
+}
+
+/** The adapter of a suite of an algorithm. */
+export type AlgAdapter = KemAdapter | DsaAdapter;
+
+export type Adapter = (AlgAdapter | JoseAdapter) & {
   /** Why the runtime cannot do the operation of the adapter, if it cannot. */
   unavailable?: (op: Op) => string | undefined;
   /** The number of operations done by the runtime so far, if delegated. */
@@ -232,9 +287,65 @@ export const unavailable = () => failure;
 `;
 }
 
+/**
+ * `@webpqc/jose` with a signer and a verifier of the package of the
+ * algorithm, which `native` sets `useWebCrypto` of. A key is a JWK, whose
+ * octets the package of the algorithm takes.
+ */
+function webpqcJoseEntry(
+  w: WebpqcSpec,
+  jose: JoseSpec,
+  native: boolean,
+): string {
+  const c = jose.constant;
+  const lines = [
+    `import {
+  calculateJwkThumbprint,
+  exportPrivateJwk,
+  exportPublicJwk,
+  importPrivateJwk,
+  importPublicJwk,
+  ${c},
+  signJws,
+  signJwt,
+  verifyJws,
+  verifyJwt,
+} from "@webpqc/jose";
+import { ${w.createSigner}, ${w.createVerifier}, ${w.generateKeyPair} } from "${w.pkg}";
+const OPTS = { useWebCrypto: ${native} };
+export async function generateKeyPair() {
+  const [pk, sk] = await ${w.generateKeyPair}();
+  return { pk: exportPublicJwk(${c}, pk), sk: exportPrivateJwk(${c}, pk, sk) };
+}
+export async function importPrivateKey(jwk) {
+  const signer = await ${w.createSigner}(importPrivateJwk(${c}, jwk), OPTS);
+  return {
+    signJws: (payload) => signJws(signer, payload),
+    signJwt: (claims) => signJwt(signer, claims, { header: { typ: "JWT" } }),
+  };
+}
+export async function importPublicKey(jwk) {
+  const verifier = await ${w.createVerifier}(importPublicJwk(${c}, jwk), OPTS);
+  return {
+    verifyJws: async (jws) => (await verifyJws(verifier, jws)).payload,
+    verifyJwt: async (jwt, { issuer, audience }) =>
+      (await verifyJwt(verifier, jwt, { typ: "JWT", issuer, audience })).claims,
+  };
+}
+export async function thumbprinter(jwk) {
+  const pk = importPublicJwk(${c}, jwk);
+  return () => calculateJwkThumbprint(${c}, pk);
+}
+`,
+  ];
+  if (native) lines.push(nativeDsaCheck(w));
+  return lines.join("");
+}
+
 /** `native` sets `useWebCrypto`, for the packages which have it. */
 function webpqcEntry(suite: Suite, native: boolean): string {
   const w = suite.webpqc;
+  if (suite.jose !== undefined) return webpqcJoseEntry(w, suite.jose, native);
   // What holds a key is created by an async function, and its operations
   // are async: an encapsulator and a verifier hold a public key, and a
   // decapsulator and a signer a private key. The private key of ML-KEM and
@@ -280,24 +391,32 @@ export const importPrivateKey = (keys) =>
   return lines.join("");
 }
 
+/** With `@webpqc/jose` for a JOSE suite. */
+const webpqcPackages = (suite: Suite): string[] =>
+  suite.jose === undefined
+    ? [suite.webpqc.pkg]
+    : ["@webpqc/jose", suite.webpqc.pkg];
+
 const webpqc: Lib = {
   id: "@webpqc",
   name: "webpqc (JS)",
   supports: () => true,
-  packages: (suite) => [suite.webpqc.pkg],
+  packages: webpqcPackages,
   entry: (suite) => webpqcEntry(suite, false),
 };
 
 /**
  * `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` delegating to the
- * Web Cryptography API; no keygen.
+ * Web Cryptography API; no keygen. For a JOSE suite, `@webpqc/jose` with such
+ * a signer and such a verifier; no JWK Thumbprint, which neither of them
+ * takes part in.
  */
 const webpqcWebCrypto: Lib = {
   id: "@webpqc/webcrypto",
   name: "webpqc (WebCrypto)",
   supports: (suite) => suite.webpqc.native !== undefined,
-  measures: (op) => op !== "keygen",
-  packages: (suite) => [suite.webpqc.pkg],
+  measures: (op) => op !== "keygen" && op !== "thumbprint",
+  packages: webpqcPackages,
   entry: (suite) => webpqcEntry(suite, true),
 };
 
@@ -392,9 +511,91 @@ export async function importPublicKey(pk) {
   },
 };
 
-export const LIBS: readonly Lib[] = [webpqc, webpqcWebCrypto, noble, liboqs];
+/**
+ * `jose` (panva/jose), which signs and verifies with the Web Cryptography API
+ * of the runtime: the JOSE suites only. A key is imported from a JWK to a
+ * `CryptoKey`, as its `importJWK()` does.
+ */
+const panva: Lib = {
+  id: "jose",
+  name: "panva/jose",
+  supports: (suite) => suite.jose !== undefined,
+  packages: () => ["jose"],
+  entry(suite) {
+    if (suite.jose === undefined) {
+      throw new Error(`${suite.id}: not a JOSE suite`);
+    }
+    // The runtime may not have the algorithm, which the JWK Thumbprint alone
+    // does not need.
+    return `import {
+  calculateJwkThumbprint,
+  CompactSign,
+  compactVerify,
+  exportJWK,
+  generateKeyPair as generate,
+  importJWK,
+  jwtVerify,
+  SignJWT,
+} from "jose";
+const ALG = "${suite.jose.alg}";
+export async function generateKeyPair() {
+  const { publicKey, privateKey } = await generate(ALG, { extractable: true });
+  return { pk: await exportJWK(publicKey), sk: await exportJWK(privateKey) };
+}
+export async function importPrivateKey(jwk) {
+  const key = await importJWK(jwk, ALG);
+  return {
+    signJws: (payload) =>
+      new CompactSign(payload).setProtectedHeader({ alg: ALG }).sign(key),
+    signJwt: (claims) =>
+      new SignJWT(claims).setProtectedHeader({ alg: ALG, typ: "JWT" }).sign(key),
+  };
+}
+export async function importPublicKey(jwk) {
+  const key = await importJWK(jwk, ALG);
+  return {
+    verifyJws: async (jws) => (await compactVerify(jws, key)).payload,
+    verifyJwt: async (jwt, { issuer, audience }) =>
+      (await jwtVerify(jwt, key, { typ: "JWT", issuer, audience })).payload,
+  };
+}
+export async function thumbprinter(jwk) {
+  return () => calculateJwkThumbprint(jwk);
+}
+const failure = await (async () => {
+  try {
+    const { pk, sk } = await generateKeyPair();
+    const jws = await (await importPrivateKey(sk)).signJws(new Uint8Array(32));
+    await (await importPublicKey(pk)).verifyJws(jws);
+    return undefined;
+  } catch (e) {
+    return String(e);
+  }
+})();
+export const unavailable = (op) => op === "thumbprint" ? undefined : failure;
+`;
+  },
+};
+
+export const LIBS: readonly Lib[] = [
+  webpqc,
+  webpqcWebCrypto,
+  noble,
+  liboqs,
+  panva,
+];
 
 /** The libraries which implement the algorithm of the suite. */
 export function libsOf(suite: Suite): readonly Lib[] {
   return LIBS.filter((lib) => lib.supports(suite));
+}
+
+/**
+ * The libraries which implement an algorithm of a suite which has the
+ * operation: the ones which a report of the operation has a column for.
+ */
+export function libsOfOp(op: Op, suites: readonly Suite[]): readonly Lib[] {
+  return LIBS.filter((lib) =>
+    suites.some((suite) => suite.ops.includes(op) && lib.supports(suite))
+  );
 }

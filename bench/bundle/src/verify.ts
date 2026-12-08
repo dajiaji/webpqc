@@ -34,10 +34,11 @@ import { pathToFileURL } from "node:url";
 
 import { libsOf } from "./libs.ts";
 import type { Lib, LibId, Role } from "./libs.ts";
-import type { Suite } from "./suites.ts";
+import type { JoseRole, Suite } from "./suites.ts";
 
+/** The bundles of a suite, by library and role: of a JOSE suite as well. */
 export type BundleFiles = Partial<
-  Record<LibId, Partial<Record<Role, string>>>
+  Record<LibId, Partial<Record<Role | JoseRole, string>>>
 >;
 
 type KeygenFn = (

@@ -19,11 +19,14 @@ import type { Role, Suite } from "./suites.ts";
 export { ROLES };
 export type { Role };
 
+/** The last two are of the JOSE suites only: see joseLibs.ts. */
 export type LibId =
   | "@webpqc"
   | "@noble/post-quantum"
   | "@oqs/liboqs-js"
-  | "webcrypto";
+  | "webcrypto"
+  | "@webpqc/jose"
+  | "jose";
 
 export interface Lib {
   readonly id: LibId;

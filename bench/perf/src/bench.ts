@@ -2,8 +2,17 @@
  * Benchmark operations and the measurement loop.
  */
 
-import type { Adapter, DsaAdapter, KemAdapter, Keys } from "./libs.ts";
-import type { Op } from "./suites.ts";
+import type {
+  AlgAdapter,
+  Claims,
+  DsaAdapter,
+  Expected,
+  JoseAdapter,
+  JwkPair,
+  KemAdapter,
+  Keys,
+} from "./libs.ts";
+import type { AlgOp, JoseOp, Op } from "./suites.ts";
 
 export const OP_DESCRIPTIONS: Record<Op, string> = {
   keygen: "Generate a key pair",
@@ -15,6 +24,15 @@ export const OP_DESCRIPTIONS: Record<Op, string> = {
   verify: "Verify a signature with a public key imported beforehand",
   "import+sign": "Import a private key and sign a message with it",
   "import+verify": "Import a public key and verify a signature with it",
+  "jws-sign": "Sign a JWS with a private key imported beforehand",
+  "jws-verify": "Verify a JWS with a public key imported beforehand",
+  "jwt-sign": "Sign a JWT with a private key imported beforehand",
+  "jwt-verify":
+    "Verify a JWT, and check its claims, with a public key imported beforehand",
+  "import+jwt-sign": "Import a private JWK and sign a JWT with it",
+  "import+jwt-verify":
+    "Import a public JWK, verify a JWT with it and check its claims",
+  thumbprint: "Compute the JWK Thumbprint of a public key",
 };
 
 /** Input data shared by every library for a suite. */
@@ -27,6 +45,23 @@ export interface Fixture {
    * encapsulated to the public key by itself.
    */
   ct?: Uint8Array;
+}
+
+/** Input data shared by every library for a JOSE suite. */
+export interface JoseFixture {
+  keys: JwkPair;
+  /** The payload of the JWS to sign. */
+  msg: Uint8Array;
+  /** The claims of the JWT to sign. */
+  claims: Claims;
+  /** What the JWT to verify has to have. */
+  expected: Expected;
+  /**
+   * The JWS and the JWT to verify, which the library of this repository
+   * signed: every library verifies the same ones.
+   */
+  jws: string;
+  jwt: string;
 }
 
 export type Task = () => Promise<unknown>;
@@ -44,8 +79,8 @@ function ciphertextOf(f: Fixture): Uint8Array {
  * of the library which is measured.
  */
 export async function prepare(
-  adapter: Adapter,
-  op: Op,
+  adapter: AlgAdapter,
+  op: AlgOp,
   f: Fixture,
 ): Promise<Task> {
   const kem = adapter as KemAdapter;
@@ -87,6 +122,51 @@ export async function prepare(
   }
 }
 
+/**
+ * Prepares the timed function for `op` of a JOSE suite. What holds the key
+ * for the operations with a key imported beforehand is set up here, outside
+ * the measurement, and so are the octets of the public key which
+ * `@webpqc/jose` computes the JWK Thumbprint of. The JWS and the JWT for the
+ * verification come with the fixture. Each import is given a JWK of its own,
+ * as one which an application has just parsed.
+ */
+export async function prepareJose(
+  adapter: JoseAdapter,
+  op: JoseOp,
+  f: JoseFixture,
+): Promise<Task> {
+  const { keys, msg, claims, expected, jws, jwt } = f;
+  switch (op) {
+    case "jws-sign": {
+      const signer = await adapter.importPrivateKey(keys.sk);
+      return () => signer.signJws(msg);
+    }
+    case "jws-verify": {
+      const verifier = await adapter.importPublicKey(keys.pk);
+      return () => verifier.verifyJws(jws);
+    }
+    case "jwt-sign": {
+      const signer = await adapter.importPrivateKey(keys.sk);
+      return () => signer.signJwt(claims);
+    }
+    case "jwt-verify": {
+      const verifier = await adapter.importPublicKey(keys.pk);
+      return () => verifier.verifyJwt(jwt, expected);
+    }
+    case "import+jwt-sign":
+      return async () =>
+        (await adapter.importPrivateKey({ ...keys.sk })).signJwt(claims);
+    case "import+jwt-verify":
+      return async () =>
+        (await adapter.importPublicKey({ ...keys.pk })).verifyJwt(
+          jwt,
+          expected,
+        );
+    case "thumbprint":
+      return await adapter.thumbprinter(keys.pk);
+  }
+}
+
 export interface Stats {
   /** Number of timed iterations. */
   samples: number;
@@ -111,9 +191,36 @@ export interface Stats {
  * value of the normal distribution, 1.96, makes the margin too small.
  */
 const T_95: readonly number[] = [
-  12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
-  2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
-  2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042,
+  12.706,
+  4.303,
+  3.182,
+  2.776,
+  2.571,
+  2.447,
+  2.365,
+  2.306,
+  2.262,
+  2.228,
+  2.201,
+  2.179,
+  2.160,
+  2.145,
+  2.131,
+  2.120,
+  2.110,
+  2.101,
+  2.093,
+  2.086,
+  2.080,
+  2.074,
+  2.069,
+  2.064,
+  2.060,
+  2.056,
+  2.052,
+  2.048,
+  2.045,
+  2.042,
 ];
 
 /** For `df` degrees of freedom; rounded towards the wider margin above 30. */
@@ -163,8 +270,6 @@ export function stats(samples: number[]): Stats {
     mean,
     p50: at(0.5),
     p99: at(0.99),
-    rme: n > 1
-      ? (t95(n - 1) * Math.sqrt(variance / n) / mean) * 100
-      : null,
+    rme: n > 1 ? (t95(n - 1) * Math.sqrt(variance / n) / mean) * 100 : null,
   };
 }

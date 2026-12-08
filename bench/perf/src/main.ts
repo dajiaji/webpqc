@@ -1,6 +1,6 @@
 /**
  * Performance benchmark for `@webpqc/mlkem`, `@webpqc/mldsa`, `@webpqc/hqc`,
- * `@webpqc/slhdsa` and `@webpqc/fndsa`.
+ * `@webpqc/slhdsa`, `@webpqc/fndsa` and `@webpqc/jose`.
  *
  * For each parameter set (the same set as bench/bundle), an adapter for
  * `@webpqc/*` (repository sources), for `@noble/post-quantum` and for
@@ -9,6 +9,10 @@
  * runtime which is measured: Node.js, which runs this tool, Deno or Chrome.
  * There the adapters are checked for interoperability, then key generation,
  * encap / decap and sign / verify are timed (measure.ts).
+ *
+ * `@webpqc/jose` is measured with the signers and the verifiers of
+ * `@webpqc/mldsa`, and compared with `jose` (panva/jose): signing and
+ * verifying JWSs and JWTs, and the JWK Thumbprint.
  */
 
 import { execFileSync } from "node:child_process";
@@ -233,6 +237,7 @@ async function main(): Promise<void> {
     build: BUILD_DESCRIPTION,
     nobleVersion: await packageVersion("@noble/post-quantum"),
     liboqsVersion: await packageVersion("@oqs/liboqs-js"),
+    panvaVersion: await packageVersion("jose"),
     runtime: run.runtime,
     node: process.version,
     platform: `${process.platform}-${process.arch}`,
