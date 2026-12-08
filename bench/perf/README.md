@@ -26,6 +26,10 @@ HQC is measured for `@webpqc/hqc` only, as neither of the other two implements
 HQC v5.1. `@webpqc/fndsa` (Falcon round 3) is compared with the padded variants
 of the other two, which have its fixed-size signature format.
 
+`@webpqc/jose` is measured as well, with the signers and the verifiers of
+`@webpqc/mldsa`, and compared with [`jose`](https://github.com/panva/jose)
+(panva/jose): see [JOSE](#jose).
+
 ## Runtimes
 
 The tool runs on Node.js and runs the measurement
@@ -58,6 +62,7 @@ npm start -- --filter mlkem
 npm start -- --filter mldsa65 --op sign --op verify
 npm start -- --filter slhdsashake128f --time 3000 --rounds 6
 npm start -- --filter mldsa --message 1024
+npm start -- --filter jose
 npm start -- --runtime deno --json results.deno.json
 npm start -- --runtime chrome --json results.chrome.json
 ```
@@ -90,6 +95,49 @@ The message is 64 bytes by default (`--message`), the context is empty, and
 each library signs in its default way (hedged for `@webpqc` and
 `@noble/post-quantum`).
 
+## JOSE
+
+The suites `josemldsa44`, `josemldsa65` and `josemldsa87` sign and verify JWSs
+and JWTs of ML-DSA ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html)),
+with keys as JWKs of the key type "AKP". `--filter mldsa` selects them too.
+
+| Library              | Measured                                                             |
+| -------------------- | -------------------------------------------------------------------- |
+| `webpqc (JS)`        | `@webpqc/jose` with `@webpqc/mldsa`, `useWebCrypto: false`           |
+| `webpqc (WebCrypto)` | `@webpqc/jose` with `@webpqc/mldsa`, `useWebCrypto: true`            |
+| `panva/jose`         | `jose`, which signs and verifies with the Web Cryptography API alone |
+
+`webpqc (WebCrypto)` and `panva/jose` both leave ML-DSA to the runtime, so the
+reports also have their ratio, `webpqc (WebCrypto) vs panva/jose`. On a runtime
+which does not have ML-DSA in its Web Cryptography API, only `webpqc (JS)` is
+measured, and the JWK Thumbprint of `panva/jose`.
+
+| Operation           | Timed                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `jws-sign`          | Signing a JWS with a private key imported beforehand                                         |
+| `jws-verify`        | Verifying a JWS with a public key imported beforehand                                        |
+| `jwt-sign`          | Signing a JWT with a private key imported beforehand                                         |
+| `jwt-verify`        | Verifying a JWT with a public key imported beforehand                                        |
+| `import+jwt-sign`   | Importing a private JWK, and signing a JWT with it                                           |
+| `import+jwt-verify` | Importing a public JWK, and verifying a JWT with it                                          |
+| `thumbprint`        | The JWK Thumbprint ([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html)) of a public key |
+
+- The payload of the JWS is the message (`--message`). The JWT has "iss", "sub",
+  "aud", "iat" and "exp", and its verification checks "typ", "iss", "aud" and
+  the times.
+- Every library verifies the same JWS and JWT, which `webpqc (JS)` signed.
+- A key is imported from a JWK: to a signer or a verifier of `@webpqc/mldsa`
+  (`importPrivateJwk()` and `importPublicJwk()` of `@webpqc/jose` give it the
+  octets), or to a `CryptoKey` by `importJWK()` of `jose`. The `import+*`
+  operations import a copy of the JWK each time.
+- `thumbprint` takes the public key in the form which the library has it in: its
+  octets for `@webpqc/jose`, and the JWK for `jose`. It is not measured for
+  `webpqc (WebCrypto)`, which is the same code as `webpqc (JS)`.
+- Before measuring, the tool checks with a key pair of each library that all of
+  them compute the same JWK Thumbprint, and that each verifies the JWS and the
+  JWT of every library, and rejects the JWS with another payload and the JWT for
+  another audience.
+
 ## Measurement
 
 After a warm-up (`--warmup`, default 300 ms), the measurement time (`--time`,
@@ -97,7 +145,7 @@ default 1000 ms per library) is split into `--rounds` rounds (default 4), with
 the library order alternating between rounds. The reports show ops/s, the mean
 time, and the 95% margin of error of the mean.
 
-`vs webpqc (WebCrypto)`, `vs noble` and `vs liboqs (wasm)` are
+`vs webpqc (WebCrypto)`, `vs noble`, `vs liboqs (wasm)` and `vs panva/jose` are
 `webpqc (JS) ops/s` divided by the ops/s of the library: above 1 means
 `webpqc (JS)` is faster.
 
@@ -117,3 +165,5 @@ Definitions are in [`src/suites.ts`](./src/suites.ts), kept in sync with
 | `hqc1`, `hqc3`, `hqc5`              | `@webpqc/hqc`     | -         | -                     | -                |
 | `slhdsashake{128,192,256}{s,f}`     | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
 | `fndsa512`, `fndsa1024`             | `@webpqc/fndsa`   | -         | ✓                     | ✓                |
+
+The JOSE suites are described [above](#jose).

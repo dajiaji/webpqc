@@ -5,6 +5,7 @@
 import type { BundlerId } from "./bundlers/index.ts";
 import type { LibId, Role } from "./libs.ts";
 import type { Sizes } from "./measure.ts";
+import type { JoseRole, Kind } from "./suites.ts";
 
 export interface LibResult extends Sizes {
   /** Bytes in the minified output per source module (esbuild only). */
@@ -20,7 +21,9 @@ export type ByLib<T> = Record<"@webpqc", T> & Partial<Record<LibId, T>>;
 export interface Result {
   id: string;
   label: string;
-  role: Role;
+  /** `jose` for a JOSE suite, whose libraries and roles are its own. */
+  kind: Kind | "jose";
+  role: Role | JoseRole;
   packages: ByLib<string[]>;
   sizes: Partial<Record<BundlerId, ByLib<LibResult>>>;
 }
@@ -34,6 +37,8 @@ export interface Meta {
   bundlers: Partial<Record<BundlerId, string>>;
   nobleVersion: string;
   liboqsVersion: string;
+  /** The version of `jose` (panva/jose). */
+  panvaVersion: string;
   node: string;
 }
 
@@ -44,8 +49,21 @@ const OTHERS = [
   { id: "webcrypto", name: "Web Crypto" },
 ] as const satisfies readonly { id: LibId; name: string }[];
 
+/**
+ * The libraries of the JOSE suites, and their report names: the first two
+ * are compared with the last one.
+ */
+const JOSE = [
+  { id: "@webpqc", name: "@webpqc" },
+  { id: "@webpqc/jose", name: "@webpqc/jose only" },
+  { id: "jose", name: "panva/jose" },
+] as const satisfies readonly { id: LibId; name: string }[];
+const [WEBPQC, WEBPQC_JOSE, PANVA] = JOSE;
+
 /** Shown where a library does not implement the algorithm. */
 const NONE = "-";
+
+const isJose = (r: Result): boolean => r.kind === "jose";
 
 const fmt = (n: number): string => n.toLocaleString("en-US");
 const pkgs = (list: string[]): string =>
@@ -65,8 +83,49 @@ const ratio = (
   return o === undefined ? NONE : (s["@webpqc"][format] / o[format]).toFixed(2);
 };
 
-export function printTable(results: Result[], bundlers: BundlerId[]): void {
+/** A library of a JOSE suite / panva/jose. */
+const joseRatio = (
+  s: ByLib<LibResult>,
+  lib: LibId,
+  format: "gzip" | "brotli",
+): string => {
+  const a = s[lib];
+  const o = s[PANVA.id];
+  return a === undefined || o === undefined
+    ? NONE
+    : (a[format] / o[format]).toFixed(2);
+};
+
+export function printTable(all: Result[], bundlers: BundlerId[]): void {
+  const results = all.filter((r) => !isJose(r));
+  const jose = all.filter(isJose);
   for (const format of ["gzip", "brotli"] as const) {
+    if (jose.length > 0) {
+      console.log(`\n${format} (JOSE)`);
+      console.table(
+        jose.map((r) => {
+          const row: Record<string, string | number> = {
+            suite: r.id,
+            role: r.role,
+          };
+          for (const b of bundlers) {
+            const s = r.sizes[b]!;
+            for (const lib of JOSE) {
+              row[`${b} ${lib.name}`] = s[lib.id]?.[format] ?? NONE;
+            }
+            for (const lib of [WEBPQC, WEBPQC_JOSE]) {
+              row[`${b} ${lib.name} vs ${PANVA.name}`] = joseRatio(
+                s,
+                lib.id,
+                format,
+              );
+            }
+          }
+          return row;
+        }),
+      );
+    }
+    if (results.length === 0) continue;
     console.log(`\n${format}`);
     console.table(
       results.map((r) => {
@@ -99,13 +158,19 @@ export function printModules(
 }
 
 export function toMarkdown(
-  results: Result[],
+  all: Result[],
   meta: Meta,
   bundlers: BundlerId[],
 ): string {
   const webpqcPackages = [
-    ...new Set(results.flatMap((r) => r.packages["@webpqc"])),
+    ...new Set(all.flatMap((r) => r.packages["@webpqc"])),
   ].map((p) => `\`${p}\``);
+  // The JOSE suites have libraries, roles and tables of their own.
+  const results = all.filter((r) => !isJose(r));
+  const jose = all.filter(isJose);
+  const josePackages = [
+    ...new Set(jose.flatMap((r) => r.packages["@webpqc"])),
+  ].filter((p) => p !== "@webpqc/jose").map((p) => `\`${p}\``);
   const missing = OTHERS.filter((o) =>
     results.some((r) => r.packages[o.id] === undefined)
   ).map((o) => o.name);
@@ -118,21 +183,57 @@ export function toMarkdown(
     `- @webpqc: ${
       enumerate(webpqcPackages)
     }, repository sources @ \`${meta.revision}\``,
-    `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
-    `- liboqs: \`@oqs/liboqs-js@${meta.liboqsVersion}\` (liboqs compiled to ` +
-    "WebAssembly); its sizes include the WebAssembly binary, which the " +
-    "module of each algorithm embeds",
-    "- Web Crypto: no library, the Web Cryptography API of the runtime " +
-    "alone (ML-KEM and ML-DSA): what an application which needs no " +
-    "fallback bundles",
+    ...(results.length > 0
+      ? [
+        `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
+        `- liboqs: \`@oqs/liboqs-js@${meta.liboqsVersion}\` (liboqs compiled to ` +
+        "WebAssembly); its sizes include the WebAssembly binary, which the " +
+        "module of each algorithm embeds",
+        "- Web Crypto: no library, the Web Cryptography API of the runtime " +
+        "alone (ML-KEM and ML-DSA): what an application which needs no " +
+        "fallback bundles",
+      ]
+      : []),
+    ...(jose.length > 0
+      ? [
+        "- JOSE: applications which take and give keys as JWKs. " +
+        `${WEBPQC.name}: \`@webpqc/jose\` with the signers and the verifiers ` +
+        `of ${enumerate(josePackages)}, which the bundles include. ` +
+        `${WEBPQC_JOSE.name}: \`@webpqc/jose\` with a key of the Web ` +
+        "Cryptography API in their place, which needs a runtime that has " +
+        `the algorithm, as ${PANVA.name} does`,
+        `- ${PANVA.name}: \`jose@${meta.panvaVersion}\`, which signs and ` +
+        "verifies with the Web Cryptography API of the runtime; a JWK is " +
+        "given to it as it is",
+      ]
+      : []),
     "- `sideEffects: false` is honored for all packages",
-    meta.verified
-      ? "- bundles verified by cross-library key derivation, encap/decap and " +
-        "sign/verify (liboqs cannot derive a key pair from a seed: its " +
-        "keygen bundle generates one, which all the libraries must be able to use)"
-      : "- **bundles NOT verified** (`--no-verify`)",
-    "- sizes in bytes (min / gzip -9 / brotli -11); ratios (vs noble, " +
-    "vs liboqs, vs Web Crypto) = @webpqc / the other",
+    ...(meta.verified
+      ? [
+        ...(results.length > 0
+          ? [
+            "- bundles verified by cross-library key derivation, encap/decap and " +
+            "sign/verify (liboqs cannot derive a key pair from a seed: its " +
+            "keygen bundle generates one, which all the libraries must be able to use)",
+          ]
+          : []),
+        ...(jose.length > 0
+          ? [
+            "- JOSE bundles verified by cross-library JWK Thumbprints, and by " +
+            "signing and verifying JWSs and JWTs, with a key pair of " +
+            `${WEBPQC.name} and one of ${PANVA.name}`,
+          ]
+          : []),
+      ]
+      : ["- **bundles NOT verified** (`--no-verify`)"]),
+    "- sizes in bytes (min / gzip -9 / brotli -11)" +
+    (results.length > 0
+      ? "; ratios (vs noble, vs liboqs, vs Web Crypto) = @webpqc / the other"
+      : "") +
+    (jose.length > 0
+      ? `; JOSE ratios (vs ${PANVA.name}) = ${WEBPQC.name} or ` +
+        `${WEBPQC_JOSE.name} / ${PANVA.name}`
+      : ""),
     ...(missing.length > 0
       ? [
         `- \`${NONE}\`: not implemented by, or not measured with, ${
@@ -145,6 +246,12 @@ export function toMarkdown(
         }`,
       ]
       : []),
+    ...(jose.length > 0
+      ? [
+        `- \`${NONE}\` (JOSE): ${WEBPQC_JOSE.name} has no application for a ` +
+        "role which signs and verifies nothing",
+      ]
+      : []),
     `- Node.js ${meta.node}`,
     "",
     "Bundlers:",
@@ -155,7 +262,9 @@ export function toMarkdown(
     s === undefined ? NONE : fmt(s[key]);
   for (const b of bundlers) {
     lines.push("", `## ${b}`);
-    for (const format of ["gzip", "brotli"] as const) {
+    for (
+      const format of results.length > 0 ? ["gzip", "brotli"] as const : []
+    ) {
       const head = [
         "Algorithm",
         "Role",
@@ -189,6 +298,35 @@ export function toMarkdown(
             size(s[o.id], format),
             ratio(s, o.id, format),
           ]),
+        ];
+        lines.push(`| ${cells.join(" | ")} |`);
+      }
+    }
+    for (const format of jose.length > 0 ? ["gzip", "brotli"] as const : []) {
+      const compared = [WEBPQC, WEBPQC_JOSE];
+      const head = [
+        "Algorithm",
+        "Role",
+        ...JOSE.flatMap((lib) => [`${lib.name} min`, `${lib.name} ${format}`]),
+        ...compared.map((lib) => `${lib.name} vs ${PANVA.name}`),
+      ];
+      lines.push(
+        "",
+        `### JOSE: ${format}`,
+        "",
+        `| ${head.join(" | ")} |`,
+        `| --- | --- | ${head.slice(2).map(() => "---:").join(" | ")} |`,
+      );
+      for (const r of jose) {
+        const s = r.sizes[b]!;
+        const cells = [
+          r.label,
+          r.role,
+          ...JOSE.flatMap((lib) => [
+            size(s[lib.id], "min"),
+            size(s[lib.id], format),
+          ]),
+          ...compared.map((lib) => joseRatio(s, lib.id, format)),
         ];
         lines.push(`| ${cells.join(" | ")} |`);
       }

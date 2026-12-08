@@ -4,9 +4,10 @@
 
 import { OP_DESCRIPTIONS } from "./bench.ts";
 import type { Stats } from "./bench.ts";
-import { LIBS } from "./libs.ts";
+import { LIBS, libsOfOp } from "./libs.ts";
 import type { Lib, LibId } from "./libs.ts";
 import type { RuntimeInfo } from "./runtimes.ts";
+import { SUITES } from "./suites.ts";
 import type { Op } from "./suites.ts";
 
 /** A value for each library which implements the algorithm of a suite. */
@@ -37,6 +38,8 @@ export interface Meta {
   build: string;
   nobleVersion: string;
   liboqsVersion: string;
+  /** The version of `jose` (panva/jose). */
+  panvaVersion: string;
   /** The runtime which ran the measurement. */
   runtime: RuntimeInfo;
   /** The Node.js which ran the tool, and the measurement if `runtime` is it. */
@@ -60,7 +63,33 @@ export interface Meta {
 }
 
 /** The library which the others are compared with. */
-const [BASE, ...OTHERS]: readonly Lib[] = LIBS;
+const [BASE]: readonly Lib[] = LIBS;
+
+/**
+ * The libraries which a report of the operation has a column for, and those
+ * of them which the first one is compared with.
+ */
+function columns(op: Op): { libs: readonly Lib[]; others: readonly Lib[] } {
+  const libs = libsOfOp(op, SUITES);
+  return { libs, others: libs.filter((lib) => lib.id !== BASE.id) };
+}
+
+/**
+ * Two libraries which are compared with each other as well, where a report
+ * has both: they sign and verify with the Web Cryptography API alike, so
+ * the difference is that of the JOSE layers.
+ */
+const PAIRS: readonly (readonly [LibId, LibId])[] = [
+  ["@webpqc/webcrypto", "jose"],
+];
+
+/** The pairs of {@link PAIRS} which are among the libraries, as libraries. */
+function pairs(libs: readonly Lib[]): (readonly [Lib, Lib])[] {
+  return PAIRS.flatMap(([a, b]) => {
+    const pair = [a, b].map((id) => libs.find((lib) => lib.id === id));
+    return pair[0] && pair[1] ? [[pair[0], pair[1]] as const] : [];
+  });
+}
 
 /** For a library which does not implement the algorithm. */
 const NONE = "-";
@@ -80,27 +109,31 @@ const pct = (v: number | null): string =>
 const pkgs = (list: string[] | undefined): string =>
   list === undefined ? NONE : list.map((p) => `\`${p}\``).join(" + ");
 
-/** `webpqc (JS) ops/s / <lib> ops/s`. */
-export function ratio(r: Result, lib: LibId): string {
-  const base = r.stats[BASE.id];
+/** `<base> ops/s / <lib> ops/s`, where `base` is webpqc (JS) by default. */
+export function ratio(r: Result, lib: LibId, base: LibId = BASE.id): string {
+  const a = r.stats[base];
   const other = r.stats[lib];
-  if (base === undefined || other === undefined) return NONE;
-  return (base.hz / other.hz).toFixed(2);
+  if (a === undefined || other === undefined) return NONE;
+  return (a.hz / other.hz).toFixed(2);
 }
 
 export function printTable(results: Result[], opList: readonly Op[]): void {
   for (const op of opList) {
     const rows = results.filter((r) => r.op === op);
     if (rows.length === 0) continue;
+    const { libs, others } = columns(op);
     console.log(`\n${op}: ${OP_DESCRIPTIONS[op]} (ops/s)`);
     console.table(rows.map((r) => {
       const row: Record<string, string> = { suite: r.id };
-      for (const lib of LIBS) {
+      for (const lib of libs) {
         const s = r.stats[lib.id];
         row[lib.name] = s === undefined ? NONE : `${ops(s.hz)} ${pct(s.rme)}`;
       }
-      for (const lib of OTHERS) {
+      for (const lib of others) {
         row[`vs ${lib.name}`] = ratio(r, lib.id);
+      }
+      for (const [a, b] of pairs(libs)) {
+        row[`${a.name} vs ${b.name}`] = ratio(r, b.id, a.id);
       }
       return row;
     }));
@@ -119,6 +152,8 @@ export function toMarkdown(
     "- webpqc (WebCrypto): `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` with `useWebCrypto: true`, which delegate encapsulation and decapsulation, and signing and verification, to the Web Cryptography API of the runtime; ML-KEM, ML-DSA and SLH-DSA only, and not `keygen`",
     `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
     `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
+    "- JOSE suites (`jws-*`, `jwt-*`, `import+jwt-*` and `thumbprint`): webpqc (JS) and webpqc (WebCrypto) are `@webpqc/jose` with the signers and the verifiers of `@webpqc/mldsa`, with `useWebCrypto: false` and `true`; a key is a JWK",
+    `- panva/jose: \`jose@${meta.panvaVersion}\`, which signs and verifies with the Web Cryptography API of the runtime; the JOSE suites only`,
     `- Runtime: ${meta.runtime.name} ${meta.runtime.version} (${meta.platform}), ${meta.cpu}, ${meta.cores} logical cores, ${
       (meta.memory / 2 ** 30).toFixed(1)
     } GiB memory`,
@@ -132,11 +167,13 @@ export function toMarkdown(
         ? ""
         : `; the tool runs on Node.js ${meta.node}`
     }`,
-    `- ${meta.time} ms per library, in ${meta.rounds} alternating round(s) of ${
-      +(meta.time / meta.rounds).toFixed(1)
-    } ms, after ${meta.warmup} ms warm-up; a warm-up and a round have at least one iteration each; message ${meta.message} bytes`,
+    `- ${meta.time} ms per library, in ${meta.rounds} alternating round(s) of ${+(meta
+      .time / meta.rounds).toFixed(
+        1,
+      )} ms, after ${meta.warmup} ms warm-up; a warm-up and a round have at least one iteration each; message ${meta.message} bytes`,
     "- ops/s = 1000 / mean, with the relative margin of error of the mean (95% confidence, Student's t); `±n/a` for a single sample",
     "- vs = webpqc (JS) ops/s / the ops/s of the library (> 1: webpqc (JS) is faster)",
+    "- webpqc (WebCrypto) vs panva/jose = webpqc (WebCrypto) ops/s / panva/jose ops/s (> 1: webpqc (WebCrypto) is faster)",
     `- \`${NONE}\`: the library does not implement the algorithm or the operation, or the runtime does not implement what it delegates to`,
     "",
     "## Suites",
@@ -157,6 +194,12 @@ export function toMarkdown(
   for (const op of opList) {
     const rows = results.filter((r) => r.op === op);
     if (rows.length === 0) continue;
+    const { libs, others } = columns(op);
+    const compared = pairs(libs);
+    const vs = [
+      ...others.map((lib) => `vs ${lib.name}`),
+      ...compared.map(([a, b]) => `${a.name} vs ${b.name}`),
+    ];
     lines.push(
       "",
       `## ${op}`,
@@ -164,23 +207,25 @@ export function toMarkdown(
       `${OP_DESCRIPTIONS[op]}.`,
       "",
       `| Suite | ${
-        LIBS.map((lib) => `${lib.name} ops/s | ${lib.name} mean`).join(" | ")
-      } | ${OTHERS.map((lib) => `vs ${lib.name}`).join(" | ")} |`,
-      `| --- | ${LIBS.map(() => "---: | ---:").join(" | ")} | ${
-        OTHERS.map(() => "---:").join(" | ")
+        libs.map((lib) => `${lib.name} ops/s | ${lib.name} mean`).join(" | ")
+      } | ${vs.join(" | ")} |`,
+      `| --- | ${libs.map(() => "---: | ---:").join(" | ")} | ${
+        vs.map(() => "---:").join(" | ")
       } |`,
     );
     for (const r of rows) {
-      const cells = LIBS.map((lib) => {
+      const cells = libs.map((lib) => {
         const s = r.stats[lib.id];
         return s === undefined
           ? `${NONE} | ${NONE}`
           : `${ops(s.hz)} ${pct(s.rme)} | ${time(s.mean)}`;
       });
+      const ratios = [
+        ...others.map((lib) => ratio(r, lib.id)),
+        ...compared.map(([a, b]) => ratio(r, b.id, a.id)),
+      ];
       lines.push(
-        `| ${r.label} | ${cells.join(" | ")} | ${
-          OTHERS.map((lib) => ratio(r, lib.id)).join(" | ")
-        } |`,
+        `| ${r.label} | ${cells.join(" | ")} | ${ratios.join(" | ")} |`,
       );
     }
   }

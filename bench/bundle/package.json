@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Bundle size benchmark: ML-KEM, ML-DSA, HQC, SLH-DSA and FN-DSA applications",
+  "description": "Bundle size benchmark: ML-KEM, ML-DSA, HQC, SLH-DSA, FN-DSA and JOSE applications",
   "engines": {
     "node": ">=24"
   },
@@ -19,6 +19,7 @@
     "@rollup/plugin-terser": "1.0.2",
     "@types/node": "24.19.2",
     "esbuild": "0.28.2",
+    "jose": "6.3.0",
     "rollup": "4.67.5",
     "typescript": "7.0.2"
   }

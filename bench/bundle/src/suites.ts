@@ -32,6 +32,10 @@
  * signature format of `@webpqc/fndsa`, which has a fixed size. Their key pairs
  * and signatures interoperate, and `@noble/post-quantum` derives the same key
  * pair from a seed.
+ *
+ * The JOSE suites ({@link JOSE_SUITES}) are apart from these: their
+ * applications use `@webpqc/jose`, and are compared with those of `jose`
+ * (panva/jose), for the algorithms which that implements. See joseLibs.ts.
  */
 
 /** `[package, exportName]` */
@@ -274,4 +278,64 @@ export const SUITES: readonly Suite[] = [
   slhDsaSuite("256f", 32),
   fnDsaSuite(512),
   fnDsaSuite(1024),
+];
+
+/**
+ * The roles of the applications of a JOSE suite, which take and give keys as
+ * JWKs.
+ */
+export const JOSE_ROLES = [
+  "keygen",
+  "thumbprint",
+  "jws-sign",
+  "jws-verify",
+  "jwt-sign",
+  "jwt-verify",
+] as const;
+export type JoseRole = (typeof JOSE_ROLES)[number];
+
+/** JOSE (JWK, JWS and JWT) with a digital signature algorithm. */
+export interface JoseSuite {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "jose";
+  /**
+   * "alg" of the JWKs, the JWSs and the JWTs, which is the name of the
+   * algorithm in the Web Cryptography API, and what `jose` (panva/jose) takes
+   * as well.
+   */
+  readonly alg: string;
+  /** The constant of the algorithm in `@webpqc/jose`. */
+  readonly constant: string;
+  /** The size in bytes of the seed which a key pair is derived from. */
+  readonly seedSize: number;
+  /** The package of the algorithm, and its functions which are used. */
+  readonly pkg: string;
+  readonly deriveKeyPair: string;
+  readonly createSigner: string;
+  readonly createVerifier: string;
+}
+
+/** JWSs and JWTs of ML-DSA (RFC 9964), and JWKs of its keys. */
+const joseMlDsa = (size: number): JoseSuite => ({
+  id: `josemldsa${size}`,
+  label: `ML-DSA-${size}`,
+  kind: "jose",
+  alg: `ML-DSA-${size}`,
+  constant: `ML_DSA_${size}`,
+  seedSize: ML_DSA_SEED_SIZE,
+  pkg: WEBPQC_ML_DSA,
+  deriveKeyPair: `deriveMlDsa${size}KeyPair`,
+  createSigner: `createMlDsa${size}Signer`,
+  createVerifier: `createMlDsa${size}Verifier`,
+});
+
+/**
+ * `jose` (panva/jose) implements ML-DSA only, of the algorithms which
+ * `@webpqc/jose` has JWSs of.
+ */
+export const JOSE_SUITES: readonly JoseSuite[] = [
+  joseMlDsa(44),
+  joseMlDsa(65),
+  joseMlDsa(87),
 ];

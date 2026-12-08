@@ -18,10 +18,30 @@
  * `@webpqc/fndsa` implements Falcon of the round 3 submission, as FIPS 206 is
  * not published yet. It is measured against the padded variants of the other
  * two, which have its signature format.
+ *
+ * The JOSE suites measure `@webpqc/jose`, with the signers and the verifiers
+ * of `@webpqc/mldsa`, against `jose` (panva/jose), for the algorithms which
+ * that implements: ML-DSA, which it signs and verifies with the Web
+ * Cryptography API of the runtime. They have operations of their own.
  */
 
-/** A key encapsulation mechanism or a digital signature algorithm. */
-export type Kind = "kem" | "dsa";
+/**
+ * A key encapsulation mechanism, a digital signature algorithm, or JOSE
+ * (JWK, JWS and JWT) with a digital signature algorithm.
+ */
+export type Kind = "kem" | "dsa" | "jose";
+
+/** The operations of the JOSE suites. */
+export const JOSE_OPS = [
+  "jws-sign",
+  "jws-verify",
+  "jwt-sign",
+  "jwt-verify",
+  "import+jwt-sign",
+  "import+jwt-verify",
+  "thumbprint",
+] as const;
+export type JoseOp = (typeof JOSE_OPS)[number];
 
 export const OPS = [
   "keygen",
@@ -33,8 +53,11 @@ export const OPS = [
   "verify",
   "import+sign",
   "import+verify",
+  ...JOSE_OPS,
 ] as const;
 export type Op = (typeof OPS)[number];
+/** The operations of the suites of an algorithm. */
+export type AlgOp = Exclude<Op, JoseOp>;
 
 const DSA_OPS: readonly Op[] = ["keygen", "sign", "verify"];
 /**
@@ -84,6 +107,17 @@ export interface WebpqcSpec {
 /** `[module, exportName]` */
 export type Import = readonly [module: string, name: string];
 
+/** What the adapters of a JOSE suite need, besides the algorithm. */
+export interface JoseSpec {
+  /**
+   * "alg" of the JWKs, the JWSs and the JWTs, which `jose` (panva/jose) takes
+   * as well.
+   */
+  readonly alg: string;
+  /** The constant of the algorithm in `@webpqc/jose`. */
+  readonly constant: string;
+}
+
 export interface Suite {
   readonly id: string;
   readonly label: string;
@@ -94,6 +128,11 @@ export interface Suite {
   readonly noble?: Import;
   /** Absent if `@oqs/liboqs-js` does not implement the algorithm. */
   readonly wasm?: Import;
+  /**
+   * A JOSE suite: `webpqc` is then the algorithm which signs and verifies.
+   * `jose` (panva/jose) implements the algorithm of every such suite.
+   */
+  readonly jose?: JoseSpec;
 }
 
 const NOBLE_ML_KEM = "@noble/post-quantum/ml-kem.js";
@@ -136,6 +175,19 @@ const mlDsa = (size: number): Suite => ({
   },
   noble: [NOBLE_ML_DSA, `ml_dsa${size}`],
   wasm: [LIBOQS_SIG, `createMLDSA${size}`],
+});
+
+/**
+ * JWSs and JWTs of ML-DSA (RFC 9964), and JWKs of its keys. Neither of
+ * `@noble/post-quantum` and `@oqs/liboqs-js` implements JOSE.
+ */
+const joseMlDsa = (size: number): Suite => ({
+  id: `josemldsa${size}`,
+  label: `ML-DSA-${size}`,
+  kind: "jose",
+  ops: JOSE_OPS,
+  webpqc: mlDsa(size).webpqc,
+  jose: { alg: `ML-DSA-${size}`, constant: `ML_DSA_${size}` },
 });
 
 const hqc = (level: number): Suite => ({
@@ -201,4 +253,7 @@ export const SUITES: readonly Suite[] = [
   slhDsa("256f"),
   fnDsa(512),
   fnDsa(1024),
+  joseMlDsa(44),
+  joseMlDsa(65),
+  joseMlDsa(87),
 ];
