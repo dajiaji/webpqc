@@ -22,6 +22,7 @@ import {
   toyMlDsa,
   utf8,
   VERSIONS,
+  withLlrtJsonParse,
 } from "./utils.ts";
 import { loadVectors } from "./vectors.ts";
 
@@ -836,6 +837,113 @@ PURPOSES.forEach((p) =>
         assertEquals(Object.keys(claims), ["sub", "a", "roles"]);
         assertEquals(JSON.stringify(claims), json);
         assertEquals({ ...claims }.sub, "alice");
+      });
+
+      it("should check as well with JSON.parse of LLRT, which takes __proto__ for the prototype", async () => {
+        const json = '{"sub":"alice","a":{"b":[{"c":{}}]}}';
+        const tokens: [string, string][] = [];
+        for (
+          const [text, message] of [
+            [
+              '{"sub":"alice","a":[{"b":"\\ud800"}]}',
+              "the claims must have no lone surrogate",
+            ],
+            [
+              '{"sub":"alice","a":{"\\udc00":1}}',
+              "the claims must have no lone surrogate",
+            ],
+            [
+              '{"sub":"alice","__proto__":{"admin":true}}',
+              'the claims must have no "__proto__"',
+            ],
+            [
+              '{"__proto__":null,"sub":"alice"}',
+              'the claims must have no "__proto__"',
+            ],
+            [
+              '{"sub":"alice","\\u005f_proto__":{"admin":true}}',
+              'the claims must have no "__proto__"',
+            ],
+            [
+              '{"sub":"alice","a":[{"__proto__":{"x":1}}]}',
+              'the claims must have no "__proto__"',
+            ],
+          ]
+        ) {
+          tokens.push([await p.writeRaw(utf8(text)), message]);
+        }
+        const token = await p.writeRaw(utf8(json));
+        await withLlrtJsonParse(async () => {
+          // What the replacement does.
+          const polluting = JSON.parse('{"a":1,"__proto__":{"x":1}}');
+          assertEquals(Object.keys(polluting), ["a"]);
+          assertEquals(polluting.x, 1);
+
+          const { claims } = await p.read(token, { nonExpiring: true });
+          const a = claims.a as { b: [{ c: object }] };
+          for (const object of [claims, a, a.b[0], a.b[0].c]) {
+            assertEquals(Object.getPrototypeOf(object), null);
+          }
+          assertEquals(JSON.stringify(claims), json);
+          for (const [rejected, message] of tokens) {
+            await assertRejects(
+              () => p.read(rejected, { nonExpiring: true }),
+              PasetoError,
+              message,
+            );
+          }
+          // Nor does what writes the claims, which checks what it writes.
+          await assertRejects(
+            () => p.write({ sub: "\ud800" }),
+            PasetoError,
+            "the claims must have no lone surrogate",
+          );
+          // An own member named "__proto__", which an object literal makes
+          // with a computed name.
+          for (
+            const claims of [
+              { sub: "alice", ["__proto__"]: { admin: true } },
+              { sub: "alice", a: [{ ["__proto__"]: null }] },
+            ]
+          ) {
+            await assertRejects(
+              () => p.write(claims),
+              PasetoError,
+              'the claims must have no "__proto__"',
+            );
+          }
+        });
+      });
+
+      it("should take claims deeper than what a recursion would take", async () => {
+        let deep: unknown = [];
+        for (let i = 1; i < 4000; i++) {
+          deep = [deep];
+        }
+        const { claims } = await p.read(await p.write({ sub: "a", x: deep }));
+        assertEquals(JSON.stringify(claims.x), JSON.stringify(deep));
+        // Far deeper, as what reads a token is given it: one level is two
+        // characters.
+        const depth = 100000;
+        const json = `{"sub":"a","x":${"[".repeat(depth)}${"]".repeat(depth)}}`;
+        const read = await p.read(await p.writeRaw(utf8(json)), {
+          nonExpiring: true,
+        });
+        let x = read.claims.x;
+        let levels = 0;
+        for (; Array.isArray(x) && x.length > 0; levels++) {
+          x = x[0];
+        }
+        assertEquals(levels, depth - 1);
+        // Deeper than what JSON.stringify takes: not a RangeError.
+        for (let i = 0; i < 1000000; i++) {
+          deep = [deep];
+        }
+        await assertRejects(
+          () => p.write({ sub: "a", x: deep }),
+          PasetoError,
+          "claims must be what JSON can represent",
+        );
       });
 
       it("should not give a claim which Object.prototype is polluted with", async () => {

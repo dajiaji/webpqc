@@ -62,7 +62,7 @@ const PARTS = {
   claimsWriter: "claims must be an object",
   /** src/claims/read.ts */
   claimsReader: "clockTolerance must",
-  /** src/json/parse.ts, and src/json/duplicate.ts */
+  /** src/json/parse.ts, and src/json/names.ts */
   jsonReader: "no two members",
 } as const;
 

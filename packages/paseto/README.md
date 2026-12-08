@@ -369,10 +369,10 @@ compressed with `gzip -9`, in bytes:
 | `createV5Encryptor`                   | 3,890    | 1,684   |
 | `createV5Decryptor`                   | 4,682    | 1,983   |
 | `encodeV6LocalKey`                    | 989      | 602     |
-| `signClaims`                          | 2,639    | 1,235   |
-| `verifyClaims`                        | 3,929    | 1,688   |
-| `createV6Verifier` and `verifyClaims` | 7,138    | 2,943   |
-| the whole package                     | 16,393   | 6,111   |
+| `signClaims`                          | 2,831    | 1,336   |
+| `verifyClaims`                        | 4,098    | 1,766   |
+| `createV6Verifier` and `verifyClaims` | 7,307    | 3,029   |
+| the whole package                     | 16,638   | 6,201   |
 
 "v6.local" has XChaCha20 and BLAKE2b of the package, which the Web Cryptography
 API does not have. What makes a key out of octets is a module of its own too: an
