@@ -22,12 +22,14 @@ import {
   bytesToWords,
   copyBytes,
   getCrypto,
+  ownOption,
   wordsToBytes,
 } from "./utils.ts";
 
 // The encoders of the Reed-Solomon codes, which hold only the generator
-// polynomials: public constants.
-const ENCODERS: { [name: string]: RsEncoder | undefined } = {};
+// polynomials: public constants. A Map, not an object, as BASES of
+// hqcBase.ts.
+const ENCODERS = /* @__PURE__ */ new Map<string, RsEncoder>();
 
 /**
  * C.Encode: the Reed-Solomon code, then the duplicated Reed-Muller code. The
@@ -39,7 +41,10 @@ export function codeEncode(
   v: Uint32Array,
   m: Uint8Array,
 ): void {
-  const rs = ENCODERS[p.name] ??= new RsEncoder(p.n1, p.k1, p.t1);
+  let rs = ENCODERS.get(p.name);
+  if (rs === undefined) {
+    ENCODERS.set(p.name, rs = new RsEncoder(p.n1, p.k1, p.t1));
+  }
   rs.encode(b._bufCdw, m);
   rmEncode(v, b._bufCdw, p.n1, multiplicityOf(p));
 }
@@ -154,7 +159,7 @@ export class HqcEncapsulator implements HqcEncapsulatorInterface {
     // m || salt
     let rnd: Uint8Array | undefined;
     try {
-      const seed = opts?.seed;
+      const seed = ownOption(opts, "seed");
       if (seed === undefined) {
         rnd = new Uint8Array(encapSeedSizeOf(p));
         // m and salt are drawn one by one in this order, as the reference
@@ -169,6 +174,10 @@ export class HqcEncapsulator implements HqcEncapsulatorInterface {
           throw new Error(`seed must be ${size} bytes in length`);
         }
         rnd = copyBytes(seed);
+        // Another thread may have grown its buffer, if it is shared.
+        if (rnd.byteLength !== size) {
+          throw new Error(`seed must be ${size} bytes in length`);
+        }
       }
       const b = baseOf(p);
       try {
