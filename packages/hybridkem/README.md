@@ -26,7 +26,7 @@ Post-quantum/traditional hybrid KEMs written in TypeScript: MLKEM768-X25519 (X-W
   defines them with the framework of
   [draft-irtf-cfrg-hybrid-kems-12](https://datatracker.ietf.org/doc/draft-irtf-cfrg-hybrid-kems/12/).
   MLKEM768-X25519 is
-  [X-Wing](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/).
+  [X-Wing](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/10/).
 - ✅ No dependencies. The post-quantum component is not a part of the package:
   an application passes the functions of [`@webpqc/mlkem`](../mlkem/), so that
   it has ML-KEM once, and of the parameter set which it uses only.

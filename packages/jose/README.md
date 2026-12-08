@@ -314,7 +314,7 @@ the application does not use.
   cookie, nor in an HTTP header field whose size a server limits to 4 or 8 KB.
 - Of SLH-DSA, only the parameter sets with SHAKE. Only SLH-DSA-SHAKE-128s has a
   specification of its JWSs
-  ([draft-ietf-cose-sphincs-plus](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/)).
+  ([draft-ietf-cose-sphincs-plus-11](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/11/)).
 - The "alg" values of ML-KEM and SLH-DSA are the names of the Web Cryptography
   API and are not registered for JOSE yet: they, and constants such as
   `ML_KEM_768`, may change before 1.0.0. Only the ML-DSA ones are registered

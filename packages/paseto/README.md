@@ -28,7 +28,7 @@ PASETO (Platform-Agnostic Security Tokens) for post-quantum cryptography, writte
 </div>
 
 - ✅ PASETO Version 5 and Version 6, the post-quantum versions of the
-  [specification of PASETO](https://github.com/paseto-standard/paseto-spec)
+  [specification of PASETO](https://github.com/paseto-standard/paseto-spec/tree/v1.1.0)
   (v1.1.0), each with both purposes:
 
   | Version | "local" (encrypted)                   | "public" (signed) |
@@ -44,9 +44,10 @@ PASETO (Platform-Agnostic Security Tokens) for post-quantum cryptography, writte
 - ✅ Tree-shaking friendly: 1.5 to 3.0 KB gzipped for one role of one version.
   See [Bundle size](#bundle-size).
 - ✅ Keys which tell what they are for: a key is a
-  [PASERK](https://github.com/paseto-standard/paserk) of the type `local`,
-  `secret` or `public`, e.g. `"k6.local.…"`, and nothing else is taken for one:
-  neither octets alone, nor the key of another version or of another purpose.
+  [PASERK](https://github.com/paseto-standard/paserk/tree/v1.1.0) of the type
+  `local`, `secret` or `public`, e.g. `"k6.local.…"`, and nothing else is taken
+  for one: neither octets alone, nor the key of another version or of another
+  purpose.
 - ✅ Strict: a token is accepted only for the version and the purpose of what
   reads it, in the one base64url encoding of its octets.
 - ✅ Passes the
@@ -82,9 +83,9 @@ that version and that purpose only, so that no token chooses its algorithm.
 ### Keys
 
 A key is a string which tells what it is for: a
-[PASERK](https://github.com/paseto-standard/paserk), which is the version, the
-type, and the octets of the key in base64url. Make one out of the octets once,
-and keep the key as it.
+[PASERK](https://github.com/paseto-standard/paserk/tree/v1.1.0), which is the
+version, the type, and the octets of the key in base64url. Make one out of the
+octets once, and keep the key as it.
 
 | Key             | Octets                                    | Made by             | Taken by                                 |
 | --------------- | ----------------------------------------- | ------------------- | ---------------------------------------- |
