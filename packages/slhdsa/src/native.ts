@@ -1,7 +1,7 @@
 /**
  * Delegation to the runtime's Web Cryptography API (WICG
- * webcrypto-modern-algos). Support is detected by importing the key, as
- * unsupported runtimes throw various errors.
+ * webcrypto-modern-algos). Support is detected by importing or generating
+ * the key, as unsupported runtimes throw various errors.
  */
 
 /** See `SlhDsaCreateOptions.useWebCrypto`. */
@@ -75,6 +75,52 @@ export async function importNativeKey(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Generates a key pair in the Web Cryptography API, and exports it:
+ * [publicKey, privateKey]. Returns undefined if the runtime cannot.
+ *
+ * @param n The security parameter in octets: the public key has 2n octets,
+ *   and the private key 4n, which ends with the public key.
+ * @internal
+ */
+export async function generateNativeKeyPair(
+  subtle: SubtleCrypto | undefined,
+  name: string,
+  n: number,
+): Promise<[Uint8Array, Uint8Array] | undefined> {
+  if (subtle === undefined) return undefined;
+  let sk: Uint8Array | undefined;
+  try {
+    // A private key needs a usage, and a public key, which is only
+    // exported, needs none.
+    const pair = await subtle.generateKey(
+      { name },
+      true,
+      ["sign"],
+    ) as CryptoKeyPair;
+    // The formats are not in the type definitions of TypeScript yet.
+    const pk = new Uint8Array(
+      await subtle.exportKey("raw-public" as "raw", pair.publicKey),
+    );
+    sk = new Uint8Array(
+      await subtle.exportKey("raw-private" as "raw", pair.privateKey),
+    );
+    if (pk.byteLength === 2 * n && sk.byteLength === 4 * n) {
+      // Both are public values.
+      let diff = 0;
+      for (let i = 0; i < 2 * n; i++) {
+        diff |= pk[i] ^ sk[2 * n + i];
+      }
+      if (diff === 0) return [pk, sk];
+    }
+  } catch {
+    // falls back
+  }
+  // A private key which is not returned is erased.
+  sk?.fill(0);
+  return undefined;
 }
 
 /**

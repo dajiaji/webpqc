@@ -93,18 +93,24 @@ PARAMS.forEach((p) =>
     });
 
     describe("generateKeyPair", () => {
-      it("should generate a different key pair each time", async () => {
-        const [pk1, sk1] = await p.generateKeyPair();
-        const [pk2, sk2] = await p.generateKeyPair();
-        assertNotEquals(pk1, pk2);
-        assertNotEquals(sk1, sk2);
-      });
+      // by the Web Cryptography API where it is delegated to, and by this
+      // implementation
+      for (const opts of [undefined, { useWebCrypto: false }]) {
+        const by = opts === undefined ? "" : " by itself";
 
-      it("should return the seed which derives the public key", async () => {
-        const [pk, sk] = await p.generateKeyPair();
-        const [pk2, _sk2] = await p.deriveKeyPair(sk);
-        assertEquals(pk2, pk);
-      });
+        it(`should generate a different key pair each time${by}`, async () => {
+          const [pk1, sk1] = await p.generateKeyPair(opts);
+          const [pk2, sk2] = await p.generateKeyPair(opts);
+          assertNotEquals(pk1, pk2);
+          assertNotEquals(sk1, sk2);
+        });
+
+        it(`should return the seed which derives the public key${by}`, async () => {
+          const [pk, sk] = await p.generateKeyPair(opts);
+          const [pk2, _sk2] = await p.deriveKeyPair(sk);
+          assertEquals(pk2, pk);
+        });
+      }
     });
 
     describe("deriveKeyPair", () => {

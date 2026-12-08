@@ -1,8 +1,8 @@
 /**
  * Delegation to the runtime's Web Cryptography API (WICG
- * webcrypto-modern-algos). Support is detected by importing the key, as
- * `SubtleCrypto.supports()` is unreliable (Deno 2.9) and unsupported runtimes
- * throw various errors.
+ * webcrypto-modern-algos). Support is detected by importing or generating
+ * the key, as `SubtleCrypto.supports()` is unreliable (Deno 2.9) and
+ * unsupported runtimes throw various errors.
  */
 
 /** See `MlDsaCreateOptions.useWebCrypto`. */
@@ -75,6 +75,45 @@ export async function importNativeKey(
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Generates a key pair in the Web Cryptography API, and exports it:
+ * [publicKey, seed]. Returns undefined if the runtime cannot.
+ * @internal
+ */
+export async function generateNativeKeyPair(
+  subtle: SubtleCrypto | undefined,
+  name: string,
+  pkSize: number,
+  seedSize: number,
+): Promise<[Uint8Array, Uint8Array] | undefined> {
+  if (subtle === undefined) return undefined;
+  let seed: Uint8Array | undefined;
+  try {
+    // A private key needs a usage, and a public key, which is only
+    // exported, needs none.
+    const pair = await subtle.generateKey(
+      { name },
+      true,
+      ["sign"],
+    ) as CryptoKeyPair;
+    // The formats are not in the type definitions of TypeScript yet.
+    const pk = new Uint8Array(
+      await subtle.exportKey("raw-public" as "raw", pair.publicKey),
+    );
+    seed = new Uint8Array(
+      await subtle.exportKey("raw-seed" as "raw", pair.privateKey),
+    );
+    if (pk.byteLength === pkSize && seed.byteLength === seedSize) {
+      return [pk, seed];
+    }
+  } catch {
+    // falls back
+  }
+  // A seed which is not returned is erased.
+  seed?.fill(0);
+  return undefined;
 }
 
 /**

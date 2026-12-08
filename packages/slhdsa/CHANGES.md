@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `generateSlhDsa*KeyPair()` delegates key generation to the Web Cryptography
+  API, as a signer and a verifier delegate their operations: by the option
+  `useWebCrypto`, which `generateSlhDsa*KeyPair(opts?)` now takes, and by
+  default where the runtime has SLH-DSA, except on Node.js. The TypeScript
+  implementation always generated the key pair. It still does if the native one
+  gives a private key which does not end with the public key.
 - Delegate signing and verification with a context string to the native SLH-DSA
   as without one, as `@webpqc/mldsa` does. A verifier did not delegate
   verification with a context string, and a signer verified each native

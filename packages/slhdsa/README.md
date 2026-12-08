@@ -105,7 +105,8 @@ const deterministicSig = await signer.sign(msg, { deterministic: true });
 
 ### Web Cryptography API
 
-A signer and a verifier delegate to the native SLH-DSA of the runtime
+Key generation (`generateSlhDsa*KeyPair`), a signer and a verifier delegate to
+the native SLH-DSA of the runtime
 ([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/))
 if it has one, with the same results. The option `useWebCrypto` controls it:
 
@@ -116,13 +117,15 @@ if it has one, with the same results. The option `useWebCrypto` controls it:
 | `false`            | Never.                                                  |
 
 ```ts
+const [pk, sk] = await generateSlhDsaShake128fKeyPair({ useWebCrypto: false });
 const signer = await createSlhDsaShake128fSigner(sk, { useWebCrypto: false });
 ```
 
 Deno has the native SLH-DSA as of 2.9; Node.js has none so far. The TypeScript
-implementation is also used for signing with a `seed` or `deterministic: true`,
-and for a context string where the runtime does not support one. The native one
-is not faster on Deno 2.9, but signing does not block the thread.
+implementation is also used for `deriveSlhDsa*KeyPair`, for signing with a
+`seed` or `deterministic: true`, and for a context string where the runtime does
+not support one. The native one is not faster on Deno 2.9, but signing does not
+block the thread.
 
 ## Parameter sets
 

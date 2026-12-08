@@ -60,7 +60,9 @@ export interface MlDsaSuite {
   /** The size of the private key in the expanded form. */
   readonly sk: number;
   readonly sig: number;
-  generateKeyPair(): Promise<[Uint8Array, Uint8Array]>;
+  generateKeyPair(
+    opts?: MlDsaCreateOptions,
+  ): Promise<[Uint8Array, Uint8Array]>;
   deriveKeyPair(seed: Uint8Array): Promise<[Uint8Array, Uint8Array]>;
   expandPrivateKey(seed: Uint8Array): Promise<Uint8Array>;
   createSigner(

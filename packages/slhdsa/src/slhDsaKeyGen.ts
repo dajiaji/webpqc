@@ -3,6 +3,8 @@
  */
 import { setLayer } from "./address.ts";
 import { SlhDsaError } from "./errors.ts";
+import type { SlhDsaCreateOptions } from "./interfaces.ts";
+import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaTree } from "./slhDsaTree.ts";
 import { assertBytes, byteLengthOf, getCrypto } from "./utils.ts";
@@ -52,16 +54,24 @@ class SlhDsaKeyGen extends SlhDsaTree {
 }
 
 /**
- * Generates a keypair [publicKey, privateKey].
+ * Generates a keypair [publicKey, privateKey]: in the Web Cryptography API
+ * if it is delegated to and can, and here otherwise.
  * @internal
  */
-// deno-lint-ignore require-await
 export async function generateKeyPair(
   params: SlhDsaParams,
+  opts?: SlhDsaCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  const seed = new Uint8Array(3 * params.n);
+  let seed: Uint8Array | undefined;
   let keyGen: SlhDsaKeyGen | undefined;
   try {
+    const native = await generateNativeKeyPair(
+      nativeSubtle(opts?.useWebCrypto),
+      params.name,
+      params.n,
+    );
+    if (native !== undefined) return native;
+    seed = new Uint8Array(3 * params.n);
     getCrypto().getRandomValues(seed);
     keyGen = new SlhDsaKeyGen(params);
     return keyGen._keyGenInternal(seed);
@@ -69,7 +79,7 @@ export async function generateKeyPair(
     throw new SlhDsaError(e);
   } finally {
     // the seed has SK.seed and SK.prf, so do not leave it behind
-    seed.fill(0);
+    seed?.fill(0);
     keyGen?._zero();
   }
 }

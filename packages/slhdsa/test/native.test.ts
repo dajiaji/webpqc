@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "@std/assert";
+import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { afterEach, describe, it } from "@std/testing/bdd";
 
 import * as slhdsa from "../mod.ts";
@@ -61,13 +61,15 @@ async function hasNative(name: string, pk: Uint8Array): Promise<boolean> {
   }
 }
 
-type Method = "importKey" | "sign" | "verify";
+type Method = "importKey" | "generateKey" | "exportKey" | "sign" | "verify";
 const proto = SubtleCrypto.prototype as unknown as Record<
   Method,
   (...args: unknown[]) => Promise<unknown>
 >;
 const originals = {
   importKey: proto.importKey,
+  generateKey: proto.generateKey,
+  exportKey: proto.exportKey,
   sign: proto.sign,
   verify: proto.verify,
 };
@@ -80,8 +82,12 @@ function stub(
   const counter = { calls: 0, names: [] as string[] };
   const original = originals[method];
   proto[method] = function (this: SubtleCrypto, ...args: unknown[]) {
-    const alg = method === "importKey" ? args[2] : args[0];
-    const name = (alg as { name?: string }).name ?? "";
+    const alg = method === "importKey"
+      ? args[2]
+      : method === "exportKey"
+      ? (args[1] as CryptoKey).algorithm
+      : args[0];
+    const name = (alg as { name?: string } | undefined)?.name ?? "";
     if (!name.startsWith("SLH-DSA-")) return original.apply(this, args);
     counter.calls++;
     counter.names.push(name);
@@ -100,6 +106,32 @@ function fakeKeys(): { calls: number } {
 
 const random = (size: number) =>
   crypto.getRandomValues(new Uint8Array(size)).buffer;
+
+/**
+ * Makes every runtime generate a key pair of SLH-DSA, which exports what
+ * `exported` gives: [publicKey, privateKey].
+ */
+function fakeGeneration(
+  exported: () => [Uint8Array, Uint8Array],
+): { generateKey: { calls: number }; exportKey: { calls: number } } {
+  let pair: [Uint8Array, Uint8Array];
+  const generateKey = stub("generateKey", (args) => {
+    pair = exported();
+    const algorithm = args[0];
+    return Promise.resolve({
+      publicKey: { type: "public", algorithm },
+      privateKey: { type: "private", algorithm },
+    });
+  });
+  const exportKey = stub(
+    "exportKey",
+    (args) =>
+      Promise.resolve(
+        pair[(args[1] as CryptoKey).type === "public" ? 0 : 1].buffer,
+      ),
+  );
+  return { generateKey, exportKey };
+}
 
 describe("useWebCrypto", () => {
   afterEach(() => {
@@ -283,10 +315,114 @@ describe("useWebCrypto", () => {
       it("should not touch the native one if useWebCrypto is false", async () => {
         const [pk, sk] = await p.generateKeyPair();
         const importKey = stub("importKey");
+        const generateKey = stub("generateKey");
         const signer = await p.createSigner(sk, { useWebCrypto: false });
         await p.createVerifier(pk, { useWebCrypto: false });
+        await p.generateKeyPair({ useWebCrypto: false });
         assertEquals(importKey.calls, 0);
+        assertEquals(generateKey.calls, 0);
         signer.destroy();
+      });
+
+      it("should reject an invalid option of key generation", async () => {
+        const invalid = { useWebCrypto: "yes" as unknown as boolean };
+        await assertRejects(() => p.generateKeyPair(invalid), SlhDsaError);
+      });
+
+      it("should generate a key pair natively unless useWebCrypto is false", async () => {
+        const [pk0] = await p.generateKeyPair({ useWebCrypto: false });
+        const native = await hasNative(p.name, pk0);
+        for (const option of OPTIONS) {
+          const generateKey = stub("generateKey");
+          const [pk, sk] = await p.generateKeyPair({ useWebCrypto: option });
+          const delegated = option === true ||
+            (option === "auto" && nativeByDefault());
+          assertEquals(generateKey.calls, delegated ? 1 : 0, `${option}`);
+          assertEquals(generateKey.names, delegated ? [p.name] : []);
+          assertEquals(pk.byteLength, 2 * p.n);
+          assertEquals(sk.byteLength, 4 * p.n);
+          // and it is the key pair of the seed, in this implementation
+          assertEquals(await p.deriveKeyPair(sk.subarray(0, 3 * p.n)), [
+            pk,
+            sk,
+          ]);
+          const signer = await p.createSigner(sk, { useWebCrypto: false });
+          const verifier = await p.createVerifier(pk, { useWebCrypto: false });
+          assertEquals(
+            await verifier.verify(await signer.sign(msg), msg),
+            true,
+          );
+          signer.destroy();
+          proto.generateKey = originals.generateKey;
+        }
+        // The runtimes without SLH-DSA are asked as well, and fail.
+        if (!native) {
+          const generateKey = stub("generateKey");
+          const exportKey = stub("exportKey");
+          await p.generateKeyPair({ useWebCrypto: true });
+          assertEquals(generateKey.calls, 1);
+          assertEquals(exportKey.calls, 0);
+        }
+      });
+
+      it("should return the key pair which the native one generates", async () => {
+        const [pk0, sk0] = await p.generateKeyPair({ useWebCrypto: false });
+        const { generateKey, exportKey } = fakeGeneration(
+          () => [pk0.slice(), sk0.slice()],
+        );
+        const [pk, sk] = await p.generateKeyPair({ useWebCrypto: true });
+        assertEquals(generateKey.calls, 1);
+        assertEquals(exportKey.calls, 2);
+        assertEquals(pk, pk0);
+        assertEquals(sk, sk0);
+      });
+
+      it("should generate a key pair by itself if the native one cannot", async () => {
+        const opts = { useWebCrypto: true };
+        const [pk0, sk0] = await p.generateKeyPair({ useWebCrypto: false });
+        const valid = async () => {
+          const [pk, sk] = await p.generateKeyPair(opts);
+          assertEquals(pk.byteLength, 2 * p.n);
+          assertEquals(sk.byteLength, 4 * p.n);
+          // not the one of the native one
+          assertNotEquals(sk, sk0);
+          assertEquals(await p.deriveKeyPair(sk.subarray(0, 3 * p.n)), [
+            pk,
+            sk,
+          ]);
+        };
+        // The runtime does not implement SLH-DSA.
+        const generateKey = stub(
+          "generateKey",
+          () => Promise.reject(new DOMException("no", "NotSupportedError")),
+        );
+        await valid();
+        assertEquals(generateKey.calls, 1);
+        // It cannot export a key.
+        fakeGeneration(() => [pk0, sk0]);
+        const exportKey = stub(
+          "exportKey",
+          () => Promise.reject(new Error("failure")),
+        );
+        await valid();
+        assertEquals(exportKey.calls, 1);
+        // It exports something else: keys of other lengths, and a private
+        // key which does not end with the public key. The private keys
+        // which are not returned are erased.
+        const other = pk0.slice();
+        other[0] ^= 1;
+        const exported: [Uint8Array, Uint8Array][] = [
+          [pk0.subarray(1).slice(), sk0.slice()],
+          [pk0.slice(), sk0.subarray(1).slice()],
+          [other, sk0.slice()],
+        ];
+        for (const pair of exported) {
+          const fake = fakeGeneration(() => pair);
+          await valid();
+          assertEquals(fake.generateKey.calls, 1);
+          assertEquals(fake.exportKey.calls, 2);
+          assertEquals(pair[1], new Uint8Array(pair[1].length));
+        }
       });
 
       it("should fall back if the runtime does not implement SLH-DSA", async () => {

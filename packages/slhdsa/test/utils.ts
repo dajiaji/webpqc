@@ -47,7 +47,7 @@ export interface SlhDsaFunctions<
   S extends SlhDsaSignerInterface = SlhDsaSignerInterface,
   V extends SlhDsaVerifierInterface = SlhDsaVerifierInterface,
 > {
-  generateKeyPair(): Promise<KeyPair>;
+  generateKeyPair(opts?: SlhDsaCreateOptions): Promise<KeyPair>;
   deriveKeyPair(seed: Uint8Array): Promise<KeyPair>;
   createSigner(sk: Uint8Array, opts?: SlhDsaCreateOptions): Promise<S>;
   createVerifier(pk: Uint8Array, opts?: SlhDsaCreateOptions): Promise<V>;
@@ -80,7 +80,7 @@ export function createSuite<
   V extends SlhDsaVerifierInterface,
 >(fns: SlhDsaFunctions<S, V>): SlhDsaSuite<S, V> {
   return {
-    generateKeyPair: () => fns.generateKeyPair(),
+    generateKeyPair: (opts) => fns.generateKeyPair(opts),
     deriveKeyPair: (seed) => fns.deriveKeyPair(seed),
     createSigner: (sk, opts) => fns.createSigner(sk, opts),
     createVerifier: (pk, opts) => fns.createVerifier(pk, opts),
@@ -210,7 +210,8 @@ export function createTestableSlhDsa(name: string): TestableSlhDsa {
   }
   return {
     ...createSuite({
-      generateKeyPair: () => generateKeyPair(params),
+      // by this implementation, which the suite is for
+      generateKeyPair: () => generateKeyPair(params, { useWebCrypto: false }),
       deriveKeyPair: (seed) => deriveKeyPair(params, seed),
       // deno-lint-ignore require-await
       createSigner: async (sk) => TestableSigner.create(params, sk),

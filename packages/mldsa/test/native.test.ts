@@ -28,13 +28,15 @@ async function hasNative(name: string, pk: Uint8Array): Promise<boolean> {
   }
 }
 
-type Method = "importKey" | "sign" | "verify";
+type Method = "importKey" | "generateKey" | "exportKey" | "sign" | "verify";
 const proto = SubtleCrypto.prototype as unknown as Record<
   Method,
   (...args: unknown[]) => Promise<unknown>
 >;
 const originals = {
   importKey: proto.importKey,
+  generateKey: proto.generateKey,
+  exportKey: proto.exportKey,
   sign: proto.sign,
   verify: proto.verify,
 };
@@ -47,7 +49,11 @@ function stub(
   const counter = { calls: 0 };
   const original = originals[method];
   proto[method] = function (this: SubtleCrypto, ...args: unknown[]) {
-    const alg = method === "importKey" ? args[2] : args[0];
+    const alg = method === "importKey"
+      ? args[2]
+      : method === "exportKey"
+      ? (args[1] as CryptoKey).algorithm
+      : args[0];
     const name = (alg as { name?: string }).name ?? "";
     if (!name.startsWith("ML-DSA-")) return original.apply(this, args);
     counter.calls++;
@@ -115,6 +121,7 @@ describe("useWebCrypto", () => {
         const invalid = { useWebCrypto: "yes" as unknown as boolean };
         await assertRejects(() => p.createSigner(sk, invalid), MlDsaError);
         await assertRejects(() => p.createVerifier(pk, invalid), MlDsaError);
+        await assertRejects(() => p.generateKeyPair(invalid), MlDsaError);
       });
 
       for (const option of OPTIONS) {
@@ -256,10 +263,88 @@ describe("useWebCrypto", () => {
       it("should not touch the native one if useWebCrypto is false", async () => {
         const [pk, sk] = await p.generateKeyPair();
         const importKey = stub("importKey");
+        const generateKey = stub("generateKey");
         const signer = await p.createSigner(sk, { useWebCrypto: false });
         await p.createVerifier(pk, { useWebCrypto: false });
+        await p.generateKeyPair({ useWebCrypto: false });
         assertEquals(importKey.calls, 0);
+        assertEquals(generateKey.calls, 0);
         signer.destroy();
+      });
+
+      it("should generate a key pair natively unless useWebCrypto is false", async () => {
+        const [pk0] = await p.generateKeyPair({ useWebCrypto: false });
+        for (const option of OPTIONS) {
+          const generateKey = stub("generateKey");
+          const [pk, sk] = await p.generateKeyPair({ useWebCrypto: option });
+          // It is tried where the runtime may have ML-DSA, and falls back
+          // where it has none: on Node.js before 24, for example.
+          const delegated = option === true ||
+            (option === "auto" && nativeByDefault());
+          assertEquals(generateKey.calls, delegated ? 1 : 0, `${option}`);
+          assertEquals(pk.byteLength, pk0.byteLength);
+          assertEquals(sk.byteLength, 32);
+          // and it is the key pair of the seed, in this implementation
+          assertEquals((await p.deriveKeyPair(sk))[0], pk);
+          const signer = await p.createSigner(sk, { useWebCrypto: false });
+          const verifier = await p.createVerifier(pk, { useWebCrypto: false });
+          assertEquals(
+            await verifier.verify(await signer.sign(msg), msg),
+            true,
+          );
+          signer.destroy();
+        }
+      });
+
+      it("should generate a key pair by itself if the native one cannot", async () => {
+        const [pk0] = await p.generateKeyPair({ useWebCrypto: false });
+        const opts = { useWebCrypto: true };
+        // The runtime does not implement ML-DSA.
+        let generateKey = stub(
+          "generateKey",
+          () => Promise.reject(new DOMException("no", "NotSupportedError")),
+        );
+        let [pk, sk] = await p.generateKeyPair(opts);
+        assertEquals(generateKey.calls, 1);
+        assertEquals((await p.deriveKeyPair(sk))[0], pk);
+        if (!(await hasNative(p.name, pk0))) return;
+        // It cannot export a key.
+        generateKey = stub("generateKey");
+        let exportKey = stub(
+          "exportKey",
+          () => Promise.reject(new Error("failure")),
+        );
+        [pk, sk] = await p.generateKeyPair(opts);
+        assertEquals(generateKey.calls, 1);
+        assertEquals(exportKey.calls, 1);
+        assertEquals((await p.deriveKeyPair(sk))[0], pk);
+        // It exports something else. The seeds which are not returned are
+        // erased.
+        const seeds: Uint8Array[] = [];
+        for (
+          const [pkSize, seedSize] of [[pk0.byteLength - 1, 32], [
+            pk0.byteLength,
+            31,
+          ]]
+        ) {
+          exportKey = stub("exportKey", (args) => {
+            if (args[0] === "raw-public") {
+              return Promise.resolve(new ArrayBuffer(pkSize));
+            }
+            const seed = new Uint8Array(seedSize).fill(0xa5);
+            seeds.push(seed);
+            return Promise.resolve(seed.buffer);
+          });
+          [pk, sk] = await p.generateKeyPair(opts);
+          assertEquals(exportKey.calls, 2);
+          assertEquals(pk.byteLength, pk0.byteLength);
+          assertEquals(sk.byteLength, 32);
+          assertEquals((await p.deriveKeyPair(sk))[0], pk);
+        }
+        assertEquals(seeds.length, 2);
+        for (const seed of seeds) {
+          assertEquals(seed, new Uint8Array(seed.length));
+        }
       });
 
       it("should fall back if the runtime does not implement ML-DSA", async () => {

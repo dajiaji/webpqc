@@ -1,15 +1,16 @@
 import type { WebCryptoOption } from "./native.ts";
 
 /**
- * Options for the factory functions of an encapsulator and a decapsulator,
- * such as {@link createMlKem768Encapsulator},
- * {@link createMlKem768Decapsulator} and
+ * Options for key generation and for the factory functions of an
+ * encapsulator and a decapsulator, such as {@link generateMlKem768KeyPair},
+ * {@link createMlKem768Encapsulator}, {@link createMlKem768Decapsulator} and
  * {@link generateMlKem768Decapsulator}.
  */
 export interface MlKemCreateOptions {
   /**
-   * Whether to delegate encapsulation and decapsulation to the runtime's Web
-   * Cryptography API, falling back to this implementation where it cannot:
+   * Whether to delegate key generation, encapsulation and decapsulation to
+   * the runtime's Web Cryptography API, falling back to this implementation
+   * where it cannot:
    *
    * - `"auto"` (default): if available, except where Node.js prints an
    *   `ExperimentalWarning`: before 24.23 and 26.12, and for ML-KEM-512.

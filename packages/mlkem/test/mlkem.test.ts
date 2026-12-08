@@ -260,7 +260,7 @@ PARAMS.forEach((p) =>
         // The Web Cryptography API has its own RNG: this implementation only.
         await withDeterministicRandom(async (random) => {
           for (let i = 0; i < count; i++) {
-            const [ek, seed] = await p.generateKeyPair();
+            const [ek, seed] = await p.generateKeyPair(JS);
             const dk = await p.expandPrivateKey(seed);
             const sender = await p.createEncapsulator(ek, JS);
             const [ct, k] = await sender.encap();
@@ -1029,6 +1029,12 @@ describe("secret zeroization", () => {
           const secrets = allocated.filter((b) =>
             b instanceof Int16Array || b.length === 64 || b.length === 32
           );
+          if (opts === undefined && secrets.length === 0) {
+            // The Web Cryptography API generated the key pair: the private
+            // key has never been here.
+            assertEquals(allocated.map((b) => b.length), [p.pk]);
+            continue;
+          }
           assertEquals(secrets.some((b) => b instanceof Int16Array), true);
           assertEquals(secrets.some((b) => b.length === 64), true);
           assertEquals(secrets.some((b) => b.length === 32), true);
