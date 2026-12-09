@@ -2,7 +2,7 @@
   "runtimes": {
     "safari": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T20:47:46.055Z",
+      "probedAt": "2026-12-08T20:44:19.453Z",
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -687,7 +687,7 @@
     },
     "node-24": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T21:51:54.056Z",
+      "probedAt": "2026-12-09T00:30:57.125Z",
       "runtime": {
         "name": "Node.js",
         "version": "24.22.3"
@@ -1393,7 +1393,7 @@
     },
     "node-22": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T21:52:24.704Z",
+      "probedAt": "2026-12-09T00:31:17.351Z",
       "runtime": {
         "name": "Node.js",
         "version": "22.23.5"
@@ -2078,7 +2078,7 @@
     },
     "electron": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T21:52:57.788Z",
+      "probedAt": "2026-12-09T00:31:39.534Z",
       "runtime": {
         "name": "Electron",
         "version": "45.6.1"
@@ -2784,7 +2784,7 @@
     },
     "deno": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T21:55:03.196Z",
+      "probedAt": "2026-12-09T00:33:15.875Z",
       "runtime": {
         "name": "Deno",
         "version": "2.9.8"
@@ -3496,7 +3496,7 @@
     },
     "bun": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T21:55:33.841Z",
+      "probedAt": "2026-12-09T00:33:40.956Z",
       "runtime": {
         "name": "Bun",
         "version": "1.4.5"
@@ -4202,7 +4202,7 @@
     },
     "llrt": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T21:56:09.444Z",
+      "probedAt": "2026-12-09T00:34:04.471Z",
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -4908,10 +4908,10 @@
     },
     "workerd": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T22:41:00.827Z",
+      "probedAt": "2026-12-09T01:09:42.475Z",
       "runtime": {
         "name": "Cloudflare Workers",
-        "version": "workerd 1.20261203.1"
+        "version": "workerd 1.20261202.1"
       },
       "features": {
         "ML-KEM-512": {
@@ -5593,10 +5593,10 @@
     },
     "workerd-flag": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T22:41:32.235Z",
+      "probedAt": "2026-12-09T01:10:04.876Z",
       "runtime": {
         "name": "Cloudflare Workers",
-        "version": "workerd 1.20261203.1",
+        "version": "workerd 1.20261202.1",
         "flags": [
           "webcrypto_modern_algorithms"
         ]
@@ -6302,7 +6302,7 @@
     },
     "fastly": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T22:42:30.122Z",
+      "probedAt": "2026-12-09T01:10:49.910Z",
       "runtime": {
         "name": "Fastly Compute",
         "version": "js-compute 4.4.2 (viceroy 0.23.0)"
@@ -6987,7 +6987,7 @@
     },
     "chrome": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:44:58.002Z",
+      "probedAt": "2026-12-09T01:57:16.125Z",
       "runtime": {
         "name": "Chrome",
         "version": "159.0.8154.58"
@@ -7693,7 +7693,7 @@
     },
     "edge": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:45:29.561Z",
+      "probedAt": "2026-12-09T01:57:39.160Z",
       "runtime": {
         "name": "Edge",
         "version": "158.0.4370.61"
@@ -8399,7 +8399,7 @@
     },
     "chromium": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:46:01.241Z",
+      "probedAt": "2026-12-09T01:58:00.589Z",
       "runtime": {
         "name": "Chromium",
         "version": "159.0.8154.6"
@@ -9105,7 +9105,7 @@
     },
     "firefox": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:46:33.617Z",
+      "probedAt": "2026-12-09T01:58:23.911Z",
       "runtime": {
         "name": "Firefox",
         "version": "159.0"
@@ -9790,7 +9790,7 @@
     },
     "webkit": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:47:25.630Z",
+      "probedAt": "2026-12-09T01:59:01.889Z",
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -10475,7 +10475,7 @@
     },
     "servo": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:47:55.819Z",
+      "probedAt": "2026-12-09T01:59:22.583Z",
       "runtime": {
         "name": "Servo",
         "version": "0.8.0"
@@ -11181,10 +11181,10 @@
     },
     "ladybird": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:48:40.206Z",
+      "probedAt": "2026-12-09T01:59:56.706Z",
       "runtime": {
         "name": "Ladybird",
-        "version": "2026.49.2"
+        "version": "2026.50.0"
       },
       "features": {
         "ML-KEM-512": {
@@ -11887,7 +11887,7 @@
     },
     "node-26": {
       "probeVersion": 11,
-      "probedAt": "2026-12-08T23:49:44.102Z",
+      "probedAt": "2026-12-09T02:00:24.960Z",
       "runtime": {
         "name": "Node.js",
         "version": "26.13.1"
