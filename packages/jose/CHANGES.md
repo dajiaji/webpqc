@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.2.0
+
+Released 2026-12-11
 
 - `signJws` and `signJwt` read the option `header`, and `calculateJwkThumbprint`
   the option `hash`, only if the options have them themselves, as the other
