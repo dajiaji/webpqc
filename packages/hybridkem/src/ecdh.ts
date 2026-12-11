@@ -6,7 +6,7 @@ import type {
   TraditionalDecapsulator,
 } from "./interfaces.ts";
 import { subtleOf } from "./native.ts";
-import { copyOf } from "./utils.ts";
+import { copyOf, ownOption } from "./utils.ts";
 
 /**
  * A curve of ECDH as the traditional component of a hybrid KEM
@@ -44,7 +44,7 @@ function ecdhSubtleOf(
   c: Curve,
   opts: KemCreateOptions | undefined,
 ): SubtleCrypto {
-  const subtle = subtleOf(opts?.useWebCrypto);
+  const subtle = subtleOf(ownOption(opts, "useWebCrypto"));
   if (subtle === undefined) {
     throw new Error(`ECDH with ${c.name} needs the Web Cryptography API`);
   }
@@ -272,7 +272,8 @@ export async function createEcdhEncapsulator(
         try {
           let privateKey: CryptoKey;
           let ct: Uint8Array;
-          if (o?.seed === undefined) {
+          const given = ownOption(o, "seed");
+          if (given === undefined) {
             // The private key never leaves the Web Cryptography API.
             const pair = await subtle.generateKey(
               { name: "ECDH", namedCurve: c.name },
@@ -282,7 +283,7 @@ export async function createEcdhEncapsulator(
             privateKey = pair.privateKey;
             ct = new Uint8Array(await subtle.exportKey("raw", pair.publicKey));
           } else {
-            seed = copyOf(o.seed, c.seedSize, "seed");
+            seed = copyOf(given, c.seedSize, "seed");
             scalar = randomScalar(c, seed);
             privateKey = await importScalar(subtle, c, scalar);
             ct = await publicKeyOf(subtle, c, scalar);

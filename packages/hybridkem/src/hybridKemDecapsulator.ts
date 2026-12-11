@@ -11,7 +11,7 @@ import type {
   TraditionalDecapsulator,
 } from "./interfaces.ts";
 import { importNativeKey, type NativeKey, nativeSubtle } from "./native.ts";
-import { copyOf, paramsOf } from "./utils.ts";
+import { copyOf, ownOption, paramsOf } from "./utils.ts";
 
 const DESTROYED = "the decapsulator has been destroyed";
 
@@ -199,7 +199,7 @@ class HybridKemDecapsulator<O extends KemCreateOptions>
     let decapsulator: HybridKemDecapsulator<O> | undefined;
     try {
       const p = paramsOf(createT);
-      const subtle = nativeSubtle(opts?.useWebCrypto, p);
+      const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"), p);
       // The key is read only once, here.
       const seed = copyOf(sk, SEED_SIZE, "sk");
       decapsulator = new HybridKemDecapsulator(

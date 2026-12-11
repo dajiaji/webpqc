@@ -38,7 +38,13 @@ import {
   simpleBitPack,
   zeroPolyVec,
 } from "./poly.ts";
-import { assertBytes, byteLengthOf, copyBytes, getCrypto } from "./utils.ts";
+import {
+  assertBytes,
+  byteLengthOf,
+  copyBytes,
+  getCrypto,
+  ownOption,
+} from "./utils.ts";
 
 /**
  * Signing of ML-DSA.
@@ -84,8 +90,8 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
       // call destroy(), and the signature would be computed with the erased
       // key, or detach the message, which would be signed as an empty one.
       // Nothing below runs code of the caller.
-      const context = opts?.context;
-      let rnd = opts?.seed;
+      const context = ownOption(opts, "context");
+      let rnd = ownOption(opts, "seed");
       if (!this.#hasKey) {
         throw new Error("the signer has been destroyed");
       }
@@ -189,7 +195,7 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
       if (size !== SEED_SIZE && size !== signer._skSize) {
         throw new Error("invalid private key");
       }
-      const subtle = nativeSubtle(opts?.useWebCrypto);
+      const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
       key = copyBytes(sk);
       if (key.byteLength === SEED_SIZE) {
         expanded = keyGenInternal(params, key)[1];

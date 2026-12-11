@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+- `createFnDsa*Signer()` and `createFnDsa*Verifier()` read the option
+  `useWebCrypto` only if the options have it themselves. With an inherited one,
+  e.g. from `Object.prototype` which something else had polluted, a call with
+  options which have none, such as `{}`, failed if the value was not valid.
+
 ## Version 0.1.0
 
 Released 2026-12-05

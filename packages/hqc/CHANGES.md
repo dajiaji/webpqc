@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `createHqc*Encapsulator()`, `createHqc*Decapsulator()` and
+  `generateHqc*Decapsulator()` read the option `useWebCrypto` only if the
+  options have it themselves. With an inherited one, e.g. from
+  `Object.prototype`, a call with options which have none, such as `{}`, failed
+  if the value was not valid.
 - `encap()` reads the option `seed` only if the options have it themselves. An
   inherited one was taken for an option of the caller: with a `seed` which
   something else had put in `Object.prototype`, e.g. a merge of untrusted data

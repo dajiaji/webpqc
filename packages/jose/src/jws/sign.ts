@@ -2,6 +2,7 @@ import { encodeBase64Url } from "../base64url/encode.ts";
 import { sizeOfBytes } from "../bytes.ts";
 import { JoseError } from "../errors.ts";
 import { stringifyObject } from "../json/stringify.ts";
+import { ownOf } from "../own.ts";
 import { checkB64 } from "./b64.ts";
 import type { JwsSigner, JwsSignOptions } from "./types.ts";
 
@@ -69,8 +70,10 @@ export async function signJws(
   if (size < 0) {
     throw new JoseError("payload must be a Uint8Array");
   }
-  // So is the option.
-  const params = opts?.header;
+  // So is the option, which is the one which the options have themselves:
+  // a `header` which they inherit, e.g. from Object.prototype which something
+  // else has polluted, would be signed as the one of the caller.
+  const params = opts == null ? undefined : ownOf(opts, "header");
   if (
     params !== undefined &&
     (typeof params !== "object" || params === null || Array.isArray(params))
@@ -89,7 +92,7 @@ export async function signJws(
   const header: Record<string, unknown> = {
     __proto__: null,
     alg,
-    ...params,
+    ...(params as object | undefined),
   };
   header.alg = alg;
   checkB64(header);

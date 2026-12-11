@@ -10,7 +10,7 @@ import type {
   KemEncapsulator,
 } from "./interfaces.ts";
 import { importNativeKey, type NativeKey, nativeSubtle } from "./native.ts";
-import { concat, copyOf, paramsOf } from "./utils.ts";
+import { concat, copyOf, ownOption, paramsOf } from "./utils.ts";
 
 /**
  * Encapsulation of a hybrid KEM with the public key which the instance
@@ -51,7 +51,7 @@ class HybridKemEncapsulator implements HybridKemEncapsulatorInterface {
     let ssPq: Uint8Array | undefined;
     let ssT: Uint8Array | undefined;
     try {
-      const given = opts?.seed;
+      const given = ownOption(opts, "seed");
       if (given === undefined) {
         const native = this.#native;
         if (native !== undefined) {
@@ -168,7 +168,7 @@ export async function createHybridKemEncapsulator<
 ): Promise<HybridKemEncapsulatorInterface> {
   try {
     const p = paramsOf(createT);
-    const subtle = nativeSubtle(opts?.useWebCrypto, p);
+    const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"), p);
     // The key is read only once, here.
     const key = copyOf(pk, p.pqPublicKeySize + p.tPublicKeySize, "pk");
     const pkT = key.slice(p.pqPublicKeySize);

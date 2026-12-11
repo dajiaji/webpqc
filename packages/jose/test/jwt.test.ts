@@ -2,6 +2,7 @@ import { assertEquals, assertInstanceOf, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
 import {
+  decodeJwsHeader,
   JoseError,
   type JwsSigner,
   type JwsVerifier,
@@ -404,6 +405,18 @@ describe("JWT", () => {
             delete proto[name];
           }
         }
+      });
+
+      it("should sign no header of a polluted Object.prototype", async () => {
+        const proto = Object.prototype as Record<string, unknown>;
+        let jwt: string;
+        proto.header = { typ: "at+jwt" };
+        try {
+          jwt = await signJwt(signer, {}, {});
+        } finally {
+          delete proto.header;
+        }
+        assertEquals(decodeJwsHeader(jwt).typ, undefined);
       });
 
       it("should pass the options of the JWS to verifyJws", async () => {

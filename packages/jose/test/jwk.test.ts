@@ -1347,6 +1347,44 @@ describe("JWK", () => {
       );
     });
 
+    it("should ignore a hash which the options inherit", async () => {
+      const expected = await calculateJwkThumbprint(ML_DSA_65, pk);
+      const proto = Object.prototype as unknown as Record<string, unknown>;
+      // Another hash function, and one which would be rejected if it were
+      // taken for the option.
+      for (const hash of ["SHA-512", "SHA-1"]) {
+        // from Object.prototype, which something else has polluted
+        proto.hash = hash;
+        try {
+          assertEquals(
+            await calculateJwkThumbprint(ML_DSA_65, pk, {}),
+            expected,
+          );
+          // and not in place of the one which the options have themselves
+          assertEquals(
+            await calculateJwkThumbprint(ML_DSA_65, pk, { hash: "SHA-384" }),
+            await referenceThumbprint("ML-DSA-65", pk, "SHA-384"),
+          );
+        } finally {
+          delete proto.hash;
+        }
+        // from a prototype of the options
+        assertEquals(
+          await calculateJwkThumbprint(ML_DSA_65, pk, Object.create({ hash })),
+          expected,
+        );
+      }
+      // Options without a prototype have their own.
+      assertEquals(
+        await calculateJwkThumbprint(
+          ML_DSA_65,
+          pk,
+          Object.assign(Object.create(null), { hash: "SHA-384" }),
+        ),
+        await referenceThumbprint("ML-DSA-65", pk, "SHA-384"),
+      );
+    });
+
     it("should reject for another hash function", async () => {
       // What a caller without the types can give: the Web Cryptography API
       // would take most of them.

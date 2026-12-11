@@ -268,12 +268,12 @@ compressed with `gzip -9`, in bytes:
 | `importPublicJwk`                                    | 1,729    | 903     |
 | `exportPublicJwk`                                    | 1,309    | 758     |
 | `checkJwkUsage`                                      | 1,170    | 569     |
-| `signJws`                                            | 2,154    | 1,102   |
+| `signJws`                                            | 2,173    | 1,106   |
 | `verifyJws`                                          | 3,709    | 1,736   |
 | `decodeJwsHeader`, `importPublicJwk` and `verifyJws` | 4,746    | 2,050   |
-| `signJwt`                                            | 2,978    | 1,364   |
+| `signJwt`                                            | 2,997    | 1,368   |
 | `verifyJwt`                                          | 5,848    | 2,392   |
-| the whole package                                    | 11,753   | 4,145   |
+| the whole package                                    | 11,793   | 4,152   |
 
 The [test](./test/treeshake/) fails if a bundle has a part of the package which
 the application does not use.

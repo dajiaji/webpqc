@@ -12,7 +12,13 @@ import {
   isNtruBasis,
   signTree,
 } from "./sign.ts";
-import { assertBytes, byteLengthOf, copyBytes, getCrypto } from "./utils.ts";
+import {
+  assertBytes,
+  byteLengthOf,
+  copyBytes,
+  getCrypto,
+  ownOption,
+} from "./utils.ts";
 import { completePrivate } from "./vrfy.ts";
 
 /** The header of a signature with the compressed encoding: 0x30 + logn. */
@@ -120,7 +126,7 @@ export class FnDsaSigner implements FnDsaSignerInterface {
     const rt = new Float64Array(n + n + (n >> 1));
     let signer: FnDsaSigner | undefined;
     try {
-      assertWebCryptoOption(opts?.useWebCrypto);
+      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       assertBytes(sk, "sk");
       if (byteLengthOf(sk) !== params.skSize) {
         throw new Error("invalid private key");

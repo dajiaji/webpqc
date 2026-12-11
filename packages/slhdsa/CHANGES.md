@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `sign()` reads the options `seed`, `context` and `deterministic` only if the
+  options have them themselves, and `verify()` the option `context`. An
+  inherited one was taken for an option of the caller: with a `seed` which
+  something else had put in `Object.prototype`, e.g. a merge of untrusted data
+  which is vulnerable to prototype pollution, `sign(msg, {})` signed with
+  randomness which whoever put it there knew, with a `deterministic` it signed
+  deterministically, and with a `context` a signature was made, or accepted, for
+  a context which the caller did not give. A call with no options was not
+  affected.
+- `generateSlhDsa*KeyPair()`, `createSlhDsa*Signer()` and
+  `createSlhDsa*Verifier()` read the option `useWebCrypto` in the same way. With
+  an inherited one, a call with options which have none, such as `{}`, failed if
+  the value was not valid, and otherwise delegated to the Web Cryptography API,
+  or did not, against the default.
 - `generateSlhDsa*KeyPair()` delegates key generation to the Web Cryptography
   API, as a signer and a verifier delegate their operations: by the option
   `useWebCrypto`, which `generateSlhDsa*KeyPair(opts?)` now takes, and by

@@ -28,7 +28,13 @@ import {
 } from "./native.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaTree } from "./slhDsaTree.ts";
-import { assertBytes, byteLengthOf, copyBytes, getCrypto } from "./utils.ts";
+import {
+  assertBytes,
+  byteLengthOf,
+  copyBytes,
+  getCrypto,
+  ownOption,
+} from "./utils.ts";
 
 /**
  * Signing of SLH-DSA.
@@ -75,9 +81,9 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
       // which must not run between the validation of the arguments and
       // their use: it could detach the message, which would then be signed
       // as an empty one, or destroy the signer.
-      const context = opts?.context;
-      const seed = opts?.seed;
-      const deterministic = opts?.deterministic;
+      const context = ownOption(opts, "context");
+      const seed = ownOption(opts, "seed");
+      const deterministic = ownOption(opts, "deterministic");
       if (!this.#hasKey) {
         throw new Error("the signer has been destroyed");
       }
@@ -223,7 +229,7 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
       signer = new SlhDsaSigner(params, getCrypto());
       // The option is read first, so that nothing runs between the
       // validation of the key and its copy.
-      const subtle = nativeSubtle(opts?.useWebCrypto);
+      const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
       signer._importKey(sk);
       signer.#native = await importNativeKey(
         subtle,
