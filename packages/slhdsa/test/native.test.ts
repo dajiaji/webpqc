@@ -447,7 +447,7 @@ describe("useWebCrypto", () => {
         const [pk, sk] = await p.generateKeyPair();
         if (!(await hasNative(p.name, pk))) return;
         const withContext = (args: unknown[]) =>
-          (args[0] as { context?: Uint8Array }).context !== undefined;
+          (args[0] as { context: Uint8Array }).context.byteLength > 0;
         const unsupported = () =>
           Promise.reject(new DOMException("no context", "NotSupportedError"));
         // as Deno 2.9 does for ML-DSA: sign throws, and verify rejects every
@@ -676,10 +676,9 @@ describe("useWebCrypto", () => {
         const bound = await js.signer.sign(msg, { context });
         fakeKeys();
         // a native one which does as this implementation does
-        const given = (args: unknown[]) => {
-          const ctx = (args[0] as { context?: Uint8Array }).context;
-          return ctx === undefined ? {} : { context: ctx };
-        };
+        const given = (args: unknown[]) => ({
+          context: (args[0] as { context: Uint8Array }).context,
+        });
         const contexts: unknown[] = [];
         const sign = stub("sign", async (args) => {
           contexts.push(given(args));
@@ -717,16 +716,17 @@ describe("useWebCrypto", () => {
         assertEquals(verified, 2);
         assertEquals(sign.calls, 2);
         assertEquals(verify.calls, 6);
-        // the context is given to the native one, and an empty one is not
+        // the context is given to the native one, an empty one as well
+        const none = { context: new Uint8Array(0) };
         assertEquals(contexts, [
           { context },
-          {},
+          none,
           { context },
-          {},
+          none,
           { context },
           { context },
-          {},
-          {},
+          none,
+          none,
         ]);
         signer.destroy();
         js.signer.destroy();

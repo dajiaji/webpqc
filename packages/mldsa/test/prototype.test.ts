@@ -70,21 +70,29 @@ async function delegations(fn: () => Promise<unknown>): Promise<number> {
 }
 
 /**
- * Runs `fn` and tells, for each call of sign and verify of SubtleCrypto,
- * whether the parameters which it was given have a context, be it one which
- * they inherit: the Web Cryptography API reads them as it reads their own.
+ * Runs `fn` and tells, for each call of sign and verify of SubtleCrypto, the
+ * size of the context which the parameters which it was given have
+ * themselves, or undefined if they have none: the Web Cryptography API would
+ * read one which they inherit as it reads their own, and a runtime may read
+ * one of `Object.prototype` where its own copy of the parameters has none.
  */
-async function contextsGiven(fn: () => Promise<unknown>): Promise<boolean[]> {
+async function contextsGiven(
+  fn: () => Promise<unknown>,
+): Promise<(number | undefined)[]> {
   const proto = SubtleCrypto.prototype as unknown as Record<
     "sign" | "verify",
     (...args: unknown[]) => Promise<unknown>
   >;
   const originals = { sign: proto.sign, verify: proto.verify };
-  const given: boolean[] = [];
+  const given: (number | undefined)[] = [];
   for (const method of ["sign", "verify"] as const) {
     const original = originals[method];
     proto[method] = function (this: SubtleCrypto, ...args: unknown[]) {
-      given.push("context" in (args[0] as object));
+      const own = Object.getOwnPropertyDescriptor(
+        args[0] as object,
+        "context",
+      );
+      given.push((own?.value as Uint8Array | undefined)?.byteLength);
       return original.apply(this, args);
     };
   }
@@ -242,7 +250,8 @@ describe("prototype pollution", () => {
           );
         }
         assertEquals(valid, [true, false, true, false, true, false]);
-        assertEquals(given.includes(true), false);
+        // an empty one of their own, and so none which they would inherit
+        assertEquals(given, given.map(() => 0));
 
         // The context which the options have themselves is the one which is
         // given, also while Object.prototype has another one.

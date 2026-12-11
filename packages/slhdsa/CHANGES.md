@@ -18,7 +18,8 @@
   context were a plain object: with a `context` in `Object.prototype`, whatever
   the options of the call, and with none, on a runtime which has SLH-DSA, such
   as Deno, `sign(msg)` signed for that context and `verify()` accepted a
-  signature for it.
+  signature for it. The parameters now have no prototype, and the context as a
+  member of their own, an empty one as well.
 - `generateSlhDsa*KeyPair()`, `createSlhDsa*Signer()` and
   `createSlhDsa*Verifier()` read the option `useWebCrypto` in the same way. With
   an inherited one, a call with options which have none, such as `{}`, failed if

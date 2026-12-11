@@ -18,7 +18,10 @@
   the options of the call, and with none, on a runtime whose ML-DSA takes a
   context, such as Node.js, `sign(msg)` signed for that context and `verify()`
   accepted a signature for it, and on one whose ML-DSA takes none, such as Deno,
-  the call failed and the signer or the verifier no longer delegated.
+  the call failed and the signer or the verifier no longer delegated. The
+  parameters now have no prototype, and the context as a member of their own, an
+  empty one as well: Node.js 25 reads an inherited `context` also for parameters
+  which have no prototype and no context.
 - `generateMlDsa*KeyPair()`, `createMlDsa*Signer()` and `createMlDsa*Verifier()`
   read the option `useWebCrypto` in the same way. With an inherited one, a call
   with options which have none, such as `{}`, failed if the value was not valid,
