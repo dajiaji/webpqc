@@ -14,6 +14,7 @@ import {
   type JwsDecodeOptions,
   type JwsHeaderParameters,
   type JwsSigner,
+  type JwsSignOptions,
   type JwsVerifier,
   type JwsVerifyOptions,
   type JwsVerifyResult,
@@ -468,6 +469,51 @@ describe("JWS", () => {
           "header must be an object",
         );
       }
+    });
+
+    it("should ignore a header which the options inherit", async () => {
+      const signer = toySigner(alg);
+      const headerOf = async (jws: Promise<string>): Promise<string> =>
+        new TextDecoder().decode(referenceDecode((await jws).split(".")[0]));
+      const inherited = { kid: "theirs", typ: "at+jwt" };
+      const proto = Object.prototype as unknown as Record<string, unknown>;
+      // from Object.prototype, which something else has polluted
+      proto.header = inherited;
+      try {
+        assertEquals(({} as JwsSignOptions).header, inherited);
+        assertEquals(
+          await headerOf(signJws(signer, payload, {})),
+          '{"alg":"ML-DSA-44"}',
+        );
+        assertEquals(
+          await headerOf(signJws(signer, payload)),
+          '{"alg":"ML-DSA-44"}',
+        );
+        // and not in place of the one which the options have themselves
+        assertEquals(
+          await headerOf(signJws(signer, payload, { header: { kid: "k" } })),
+          '{"alg":"ML-DSA-44","kid":"k"}',
+        );
+      } finally {
+        delete proto.header;
+      }
+      // from a prototype of the options
+      const opts = Object.create({ header: inherited }) as JwsSignOptions;
+      assertEquals(opts.header, inherited);
+      assertEquals(
+        await headerOf(signJws(signer, payload, opts)),
+        '{"alg":"ML-DSA-44"}',
+      );
+      // An invalid one is not rejected either, as it is not read.
+      await signJws(signer, payload, Object.create({ header: "kid" }));
+      // Options without a prototype have their own.
+      const bare = Object.assign(Object.create(null), {
+        header: { kid: "k" },
+      });
+      assertEquals(
+        await headerOf(signJws(signer, payload, bare)),
+        '{"alg":"ML-DSA-44","kid":"k"}',
+      );
     });
 
     it("should throw for a header which JSON cannot represent", async () => {

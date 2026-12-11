@@ -369,7 +369,7 @@ describe("useWebCrypto", () => {
         if (!(await hasNative(p.name, pk))) return;
         // as Deno 2.9 does: sign throws, and verify rejects every signature
         const withContext = (args: unknown[]) =>
-          (args[0] as { context?: Uint8Array }).context !== undefined;
+          (args[0] as { context: Uint8Array }).context.byteLength > 0;
         const sign = stub("sign", (args) =>
           withContext(args)
             ? Promise.reject(

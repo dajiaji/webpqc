@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- `sign()` reads the options `seed` and `context` only if the options have them
+  themselves, and `verify()` the option `context`. An inherited one was taken
+  for an option of the caller: with a `seed` which something else had put in
+  `Object.prototype`, e.g. a merge of untrusted data which is vulnerable to
+  prototype pollution, `sign(msg, {})` signed with randomness which whoever put
+  it there knew, and with a `context` a signature was made, or accepted, for a
+  context which the caller did not give. A call with no options was not
+  affected, but for one which is delegated to the Web Cryptography API: see
+  below.
+- A signer and a verifier give the Web Cryptography API no context which the
+  parameters of `sign` and `verify` would inherit. It reads their members as
+  properties, inherited ones as well, and the parameters of a call with no
+  context were a plain object: with a `context` in `Object.prototype`, whatever
+  the options of the call, and with none, on a runtime whose ML-DSA takes a
+  context, such as Node.js, `sign(msg)` signed for that context and `verify()`
+  accepted a signature for it, and on one whose ML-DSA takes none, such as Deno,
+  the call failed and the signer or the verifier no longer delegated. The
+  parameters now have no prototype, and the context as a member of their own, an
+  empty one as well: Node.js 25 reads an inherited `context` also for parameters
+  which have no prototype and no context.
+- `generateMlDsa*KeyPair()`, `createMlDsa*Signer()` and `createMlDsa*Verifier()`
+  read the option `useWebCrypto` in the same way. With an inherited one, a call
+  with options which have none, such as `{}`, failed if the value was not valid,
+  and otherwise delegated to the Web Cryptography API, or did not, against the
+  default.
 - `generateMlDsa*KeyPair()` delegates key generation to the Web Cryptography
   API, as a signer and a verifier delegate their operations: by the option
   `useWebCrypto`, which `generateMlDsa*KeyPair(opts?)` now takes, and by default

@@ -34,7 +34,7 @@ import {
   simpleBitUnpack,
   useHint,
 } from "./poly.ts";
-import { assertBytes, byteLengthOf, copyBytes } from "./utils.ts";
+import { assertBytes, byteLengthOf, copyBytes, ownOption } from "./utils.ts";
 
 /**
  * Verification of ML-DSA.
@@ -69,7 +69,7 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
       // which must not run between the validation of the arguments and
       // their use: it could detach the message, which would be verified as
       // an empty one. Nothing below runs code of the caller.
-      const context = opts?.context;
+      const context = ownOption(opts, "context");
       assertBytes(sig, "sig");
       assertBytes(msg, "msg");
       const ctx = this._checkContext(context);
@@ -157,7 +157,7 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
       if (key.byteLength !== verifier._pkSize) {
         throw new Error("invalid public key");
       }
-      const subtle = nativeSubtle(opts?.useWebCrypto);
+      const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
       verifier._importKey(key);
       const native = await importNativeKey(
         subtle,

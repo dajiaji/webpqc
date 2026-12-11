@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `signJws` and `signJwt` read the option `header`, and `calculateJwkThumbprint`
+  the option `hash`, only if the options have them themselves, as the other
+  options are read. An inherited one was taken for an option of the caller: with
+  a `header` which something else had put in `Object.prototype`, e.g. a merge of
+  untrusted data which is vulnerable to prototype pollution,
+  `signJws(signer, payload, {})` signed its parameters, such as "kid" and "typ",
+  and with a `hash` a thumbprint was computed with another hash function. A call
+  with no options was not affected.
 - Add JWT (RFC 7519) as `@webpqc/jose/jwt`, which `@webpqc/jose` also exports:
   `signJwt`, which is `signJws` of claims, and `verifyJwt`, which is `verifyJws`
   whose payload has to be a JSON object of claims, which are checked once the

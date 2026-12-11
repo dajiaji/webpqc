@@ -245,6 +245,29 @@ SUITES.forEach((p) =>
           );
         }
       });
+
+      it("should ignore a useWebCrypto which the options inherit", async () => {
+        const [pk, sk] = await keyPair(p);
+        // An invalid one, which would be rejected if it were taken for an
+        // option: from Object.prototype, which something else has polluted,
+        // or from a prototype of the options.
+        const objectProto = Object.prototype as { useWebCrypto?: unknown };
+        for (const polluted of [true, false]) {
+          const opts = polluted ? {} : Object.create({ useWebCrypto: "yes" });
+          if (polluted) objectProto.useWebCrypto = "yes";
+          try {
+            assertEquals(opts.useWebCrypto, "yes");
+            const signer = await p.createSigner(sk, opts);
+            const verifier = await p.createVerifier(pk, opts);
+            assertEquals(
+              await verifier.verify(await signer.sign(msg), msg),
+              true,
+            );
+          } finally {
+            if (polluted) delete objectProto.useWebCrypto;
+          }
+        }
+      });
     });
 
     describe("sign", () => {

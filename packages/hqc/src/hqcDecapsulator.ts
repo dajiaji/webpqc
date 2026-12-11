@@ -24,6 +24,7 @@ import {
   constantTimeCompare,
   copyBytes,
   getCrypto,
+  ownOption,
 } from "./utils.ts";
 
 /**
@@ -220,7 +221,7 @@ export class HqcDecapsulator implements HqcDecapsulatorInterface {
       if (byteLengthOf(sk) !== SEED_BYTES) {
         throw new Error("Invalid decapsulation key");
       }
-      assertWebCryptoOption(opts?.useWebCrypto);
+      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       // The key is read only once, here: see copyBytes().
       seed = copyBytes(sk);
       // Reading the option may have resized it.
@@ -251,7 +252,7 @@ export class HqcDecapsulator implements HqcDecapsulatorInterface {
     const decapsulator = new HqcDecapsulator(params);
     const seed = new Uint8Array(SEED_BYTES);
     try {
-      assertWebCryptoOption(opts?.useWebCrypto);
+      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       getCrypto().getRandomValues(seed);
       // Key generation gives the decoded private key, which is kept instead
       // of the seed.

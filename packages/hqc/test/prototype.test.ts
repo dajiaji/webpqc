@@ -1,7 +1,8 @@
-import { assertEquals, assertNotEquals } from "@std/assert";
+import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
-import type { HqcEncapOptions } from "../mod.ts";
+import { HqcError } from "../mod.ts";
+import type { HqcCreateOptions, HqcEncapOptions } from "../mod.ts";
 import { HQC_PARAMS } from "./params.ts";
 
 // What something else has put in Object.prototype, e.g. with a merge of
@@ -98,6 +99,32 @@ describe("prototype pollution", () => {
         // and options without a prototype
         const bare = Object.assign(Object.create(null), { seed });
         assertEquals(await sender.encap(bare), known);
+      });
+
+      it("ignores a useWebCrypto which the options inherit", async () => {
+        const [pk, sk] = await params.generateKeyPair();
+        // An invalid one, which would be rejected if it were taken for an
+        // option.
+        await assertRejects(
+          () => params.createEncapsulator(pk, { useWebCrypto: "yes" as never }),
+          HqcError,
+        );
+        const run = async (opts: HqcCreateOptions) => {
+          const sender = await params.createEncapsulator(pk, opts);
+          const recipient = await params.createDecapsulator(sk, opts);
+          const [ct, ss] = await sender.encap();
+          assertEquals(await recipient.decap(ct), ss);
+          recipient.destroy();
+          const [pk2, recipient2] = await params.generateDecapsulator(opts);
+          const [ct2, ss2] = await (await params.createEncapsulator(pk2))
+            .encap();
+          assertEquals(await recipient2.decap(ct2), ss2);
+          recipient2.destroy();
+        };
+        // from Object.prototype
+        await polluted({ useWebCrypto: "yes" }, () => run({}));
+        // from a prototype of the options
+        await run(Object.create({ useWebCrypto: "yes" }));
       });
 
       it("takes options which are not an object as no options", async () => {

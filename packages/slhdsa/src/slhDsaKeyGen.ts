@@ -7,7 +7,7 @@ import type { SlhDsaCreateOptions } from "./interfaces.ts";
 import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaTree } from "./slhDsaTree.ts";
-import { assertBytes, byteLengthOf, getCrypto } from "./utils.ts";
+import { assertBytes, byteLengthOf, getCrypto, ownOption } from "./utils.ts";
 
 /**
  * Key generation of SLH-DSA.
@@ -66,7 +66,7 @@ export async function generateKeyPair(
   let keyGen: SlhDsaKeyGen | undefined;
   try {
     const native = await generateNativeKeyPair(
-      nativeSubtle(opts?.useWebCrypto),
+      nativeSubtle(ownOption(opts, "useWebCrypto")),
       params.name,
       params.n,
     );

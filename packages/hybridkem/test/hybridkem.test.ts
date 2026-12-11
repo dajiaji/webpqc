@@ -19,6 +19,7 @@ import {
   type DeriveTraditionalKeyPair,
   generateHybridKemKeyPair,
   HybridKemError,
+  type KemCreateOptions,
   type KemEncapOptions,
   type X25519CreateOptions,
 } from "../mod.ts";
@@ -561,7 +562,19 @@ SUITES.forEach((s) => {
       // runtime, with the runtime made one which has no hybrid KEM.
       const opts = s.js ?? { useWebCrypto: true };
 
-      it("should be given the parts of the keys and the options as they are", async () => {
+      // The post-quantum component is given the useWebCrypto of the options
+      // alone, in an object without a prototype, and the traditional one the
+      // options as they are.
+      const assertPqOptions = (given: unknown) => {
+        assertEquals(Object.getPrototypeOf(given), null);
+        assertEquals(Object.getOwnPropertyNames(given), ["useWebCrypto"]);
+        assertStrictEquals(
+          (given as KemCreateOptions).useWebCrypto,
+          opts.useWebCrypto,
+        );
+      };
+
+      it("should be given the parts of the keys and the options", async () => {
         componentsOnly();
         const spy = spyOn(s);
         const { calls } = spy;
@@ -581,7 +594,7 @@ SUITES.forEach((s) => {
         assertEquals(calls.deriveT.length, 1);
         assertEquals(calls.derivePq[0].key, seedPq);
         assertEquals(calls.deriveT[0].key, seedT);
-        assertStrictEquals(calls.derivePq[0].opts, opts);
+        assertPqOptions(calls.derivePq[0].opts);
         assertStrictEquals(calls.deriveT[0].opts, opts);
         assertEquals(pk, await derive(seed, opts).then(([k]) => k));
 
@@ -602,7 +615,7 @@ SUITES.forEach((s) => {
           calls.createTEncapsulator[0].key,
           pk.subarray(s.pqPkSize),
         );
-        assertStrictEquals(calls.createPqEncapsulator[0].opts, opts);
+        assertPqOptions(calls.createPqEncapsulator[0].opts);
         assertStrictEquals(calls.createTEncapsulator[0].opts, opts);
 
         // the seed of each component, and none without one
@@ -631,7 +644,7 @@ SUITES.forEach((s) => {
         assertEquals(calls.createTDecapsulator.length, 1);
         assertEquals(calls.createPqDecapsulator[0].key, seedPq);
         assertEquals(calls.createTDecapsulator[0].key, seedT);
-        assertStrictEquals(calls.createPqDecapsulator[0].opts, opts);
+        assertPqOptions(calls.createPqDecapsulator[0].opts);
         assertStrictEquals(calls.createTDecapsulator[0].opts, opts);
 
         // and they are destroyed with it

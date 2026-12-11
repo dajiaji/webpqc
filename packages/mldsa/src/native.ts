@@ -117,12 +117,19 @@ export async function generateNativeKeyPair(
 }
 
 /**
- * An empty context is omitted, so that it works without context support.
+ * The parameters have the context themselves, an empty one as well, and no
+ * prototype: the Web Cryptography API reads the members of a dictionary as
+ * properties, inherited ones as well, so that a `context` of
+ * `Object.prototype`, which something else has polluted, would be taken for
+ * the context of parameters which have none. A runtime may read it from what
+ * it has made of the parameters as well, as Node.js 25 does, which only a
+ * member of their own prevents. An empty context is the default one, so that
+ * it also works without support of a context.
  * @internal
  */
 export function nativeParams(
   name: string,
   context: Uint8Array,
 ): Algorithm {
-  return context.byteLength === 0 ? { name } : { name, context } as Algorithm;
+  return { __proto__: null, name, context } as unknown as Algorithm;
 }

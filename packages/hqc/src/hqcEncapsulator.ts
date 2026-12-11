@@ -214,7 +214,7 @@ export class HqcEncapsulator implements HqcEncapsulatorInterface {
       if (byteLengthOf(pk) !== pkSizeOf(params)) {
         throw new Error("invalid encapsulation key");
       }
-      assertWebCryptoOption(opts?.useWebCrypto);
+      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       const api = getCrypto();
       // The key is read only once, here: see copyBytes().
       const copy = copyBytes(pk);

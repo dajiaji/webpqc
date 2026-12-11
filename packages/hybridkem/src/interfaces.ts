@@ -1,8 +1,10 @@
 import type { WebCryptoOption } from "./native.ts";
 
 /**
- * Options for the functions of a hybrid KEM, and for those of its components,
- * which are given the same object.
+ * Options for the functions of a hybrid KEM, and for those of its components:
+ * the function of the traditional component is given the same object, and the
+ * one of the post-quantum component the `useWebCrypto` which the object has
+ * itself, and nothing which it inherits.
  */
 export interface KemCreateOptions {
   /**

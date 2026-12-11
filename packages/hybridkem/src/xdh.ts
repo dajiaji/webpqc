@@ -10,7 +10,7 @@ import type {
 } from "./interfaces.ts";
 import { subtleOf } from "./native.ts";
 import { MLKEM768_X25519 } from "./params.ts";
-import { copyOf, randomBytes } from "./utils.ts";
+import { copyOf, ownOption, randomBytes } from "./utils.ts";
 
 /**
  * X25519 of RFC 7748: the u-coordinate (32 octets) of the point `u`
@@ -111,7 +111,7 @@ async function deriveBits(
 
 /** X25519 in TypeScript, of the options. */
 function fallbackOf(opts: X25519CreateOptions | undefined): X25519Function {
-  const x25519 = opts?.x25519;
+  const x25519 = ownOption(opts, "x25519");
   if (typeof x25519 !== "function") {
     throw new Error(
       "X25519 of the Web Cryptography API is not available: pass the option x25519",
@@ -128,7 +128,7 @@ async function scalarOf(
   k: Uint8Array,
   opts: X25519CreateOptions | undefined,
 ): Promise<Scalar> {
-  const subtle = subtleOf(opts?.useWebCrypto);
+  const subtle = subtleOf(ownOption(opts, "useWebCrypto"));
   if (subtle !== undefined) {
     const pkcs8 = new Uint8Array(16 + SIZE);
     for (let i = 0; i < 16; i++) {
@@ -245,7 +245,7 @@ export const createX25519Encapsulator: CreateTraditionalEncapsulator<
       // The key is read only once, here.
       const u = copyOf(pk, SIZE, "pk");
       const lowOrder = isLowOrder(u);
-      const subtle = subtleOf(opts?.useWebCrypto);
+      const subtle = subtleOf(ownOption(opts, "useWebCrypto"));
       let key: CryptoKey | undefined;
       if (subtle !== undefined) {
         try {
@@ -267,7 +267,7 @@ export const createX25519Encapsulator: CreateTraditionalEncapsulator<
         ): Promise<[Uint8Array, Uint8Array]> => {
           let k: Uint8Array | undefined;
           try {
-            const seed = o?.seed;
+            const seed = ownOption(o, "seed");
             if (seed === undefined && subtle !== undefined && publicKey) {
               try {
                 // The private key never leaves the Web Cryptography API.

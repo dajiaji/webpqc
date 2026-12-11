@@ -22,3 +22,11 @@
   - The option `useWebCrypto` is taken as in `@webpqc/mlkem`: the hybrid KEM of
     the runtime is used where it has one, except where Node.js prints an
     `ExperimentalWarning` for it with `"auto"`.
+  - The options of a call are the object's own properties: `seed`, `x25519` and
+    `useWebCrypto` which the options inherit, e.g. from `Object.prototype` which
+    something else has polluted, are not taken for options of the caller, and a
+    function of a traditional component is one only by a `hybrid` of its own.
+    The function of the post-quantum component is given the `useWebCrypto` which
+    the options have themselves, in an object without a prototype, and no
+    options if they have none: not the options of the caller, as it may read
+    what they inherit, which `@webpqc/mlkem` 3.1.0 does.

@@ -131,7 +131,7 @@ const ENTRIES: Entry[] = [
     name: "calculateJwkThumbprint",
     parts: [...JWK_WRITER, "thumbprint"],
     algorithms: ["ML-DSA-65"],
-    maxSize: 1700,
+    maxSize: 1850,
   },
   {
     // No algorithm: the signer has the name of its own.

@@ -15,7 +15,7 @@ import {
 } from "./native.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaBase } from "./slhDsaBase.ts";
-import { assertBytes, byteLengthOf, copyBytes } from "./utils.ts";
+import { assertBytes, byteLengthOf, copyBytes, ownOption } from "./utils.ts";
 
 /**
  * Verification of SLH-DSA.
@@ -49,7 +49,7 @@ export class SlhDsaVerifier extends SlhDsaBase
       // which must not run between the validation of the arguments and
       // their use: it could detach the message, which would then be
       // verified as an empty one.
-      const context = opts?.context;
+      const context = ownOption(opts, "context");
       assertBytes(sig, "sig");
       assertBytes(msg, "msg");
       const ctx = this._checkContext(context);
@@ -135,7 +135,7 @@ export class SlhDsaVerifier extends SlhDsaBase
       const verifier = new SlhDsaVerifier(params);
       // The option is read first, so that nothing runs between the
       // validation of the key and its copy.
-      const subtle = nativeSubtle(opts?.useWebCrypto);
+      const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
       verifier._importKey(pk);
       verifier._native = await importNativeKey(
         subtle,

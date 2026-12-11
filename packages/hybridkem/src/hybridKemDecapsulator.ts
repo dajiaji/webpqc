@@ -11,7 +11,7 @@ import type {
   TraditionalDecapsulator,
 } from "./interfaces.ts";
 import { importNativeKey, type NativeKey, nativeSubtle } from "./native.ts";
-import { copyOf, paramsOf } from "./utils.ts";
+import { copyOf, ownOption, paramsOf, pqOptionsOf } from "./utils.ts";
 
 const DESTROYED = "the decapsulator has been destroyed";
 
@@ -45,6 +45,8 @@ class HybridKemDecapsulator<O extends KemCreateOptions>
   #createPq: CreateKemDecapsulator;
   #createT: CreateTraditionalDecapsulator<O>;
   #opts: O | undefined;
+  // What the function of the post-quantum component is given of them.
+  #pqOpts: KemCreateOptions | undefined;
   // The key in the Web Cryptography API, if delegated to.
   #native: NativeKey | undefined;
 
@@ -54,12 +56,14 @@ class HybridKemDecapsulator<O extends KemCreateOptions>
     createPq: CreateKemDecapsulator,
     createT: CreateTraditionalDecapsulator<O>,
     opts: O | undefined,
+    pqOpts: KemCreateOptions | undefined,
   ) {
     this.#params = params;
     this.#seed = seed;
     this.#createPq = createPq;
     this.#createT = createT;
     this.#opts = opts;
+    this.#pqOpts = pqOpts;
   }
 
   /** The name of the hybrid KEM. */
@@ -137,7 +141,7 @@ class HybridKemDecapsulator<O extends KemCreateOptions>
     try {
       pq = await this.#createPq(
         expanded.subarray(0, p.pqSeedSize),
-        this.#opts,
+        this.#pqOpts,
       );
       t = await this.#createT(expanded.subarray(p.pqSeedSize), this.#opts);
       let pkT: Uint8Array;
@@ -199,7 +203,8 @@ class HybridKemDecapsulator<O extends KemCreateOptions>
     let decapsulator: HybridKemDecapsulator<O> | undefined;
     try {
       const p = paramsOf(createT);
-      const subtle = nativeSubtle(opts?.useWebCrypto, p);
+      const useWebCrypto = ownOption(opts, "useWebCrypto");
+      const subtle = nativeSubtle(useWebCrypto, p);
       // The key is read only once, here.
       const seed = copyOf(sk, SEED_SIZE, "sk");
       decapsulator = new HybridKemDecapsulator(
@@ -208,6 +213,7 @@ class HybridKemDecapsulator<O extends KemCreateOptions>
         createPq,
         createT,
         opts,
+        pqOptionsOf(useWebCrypto),
       );
       decapsulator.#native = await importNativeKey(
         subtle,

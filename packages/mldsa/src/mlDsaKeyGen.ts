@@ -29,7 +29,13 @@ import {
   simpleBitPack,
   zeroPolyVec,
 } from "./poly.ts";
-import { assertBytes, byteLengthOf, copyBytes, getCrypto } from "./utils.ts";
+import {
+  assertBytes,
+  byteLengthOf,
+  copyBytes,
+  getCrypto,
+  ownOption,
+} from "./utils.ts";
 
 /**
  * Key generation of ML-DSA.
@@ -189,7 +195,7 @@ export async function generateKeyPair(
   let xi: Uint8Array | undefined;
   try {
     const native = await generateNativeKeyPair(
-      nativeSubtle(opts?.useWebCrypto),
+      nativeSubtle(ownOption(opts, "useWebCrypto")),
       params.name,
       SEED_SIZE + params.k * T1_POLY_SIZE,
       SEED_SIZE,

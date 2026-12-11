@@ -1,5 +1,6 @@
 import { encodeBase64Url } from "../base64url/encode.ts";
 import { JoseError } from "../errors.ts";
+import { ownOf } from "../own.ts";
 import { algorithmOf } from "./algorithm.ts";
 import { encodeKey } from "./key.ts";
 import type { AkpAlgorithm } from "./types.ts";
@@ -51,8 +52,9 @@ export async function calculateJwkThumbprint(
   opts?: JwkThumbprintOptions,
 ): Promise<string> {
   // The Web Cryptography API has other hash functions, such as SHA-1, and
-  // takes their names in any case.
-  const hash = opts?.hash ?? "SHA-256";
+  // takes their names in any case. The option is the one which the options
+  // have themselves, and not one which they inherit.
+  const hash = (opts == null ? undefined : ownOf(opts, "hash")) ?? "SHA-256";
   if (hash !== "SHA-256" && hash !== "SHA-384" && hash !== "SHA-512") {
     throw new JoseError('hash must be "SHA-256", "SHA-384" or "SHA-512"');
   }

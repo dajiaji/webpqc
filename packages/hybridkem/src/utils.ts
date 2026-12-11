@@ -1,4 +1,4 @@
-import type { HybridKemParams } from "./interfaces.ts";
+import type { HybridKemParams, KemCreateOptions } from "./interfaces.ts";
 
 // The getters of %TypedArray%.prototype, which a value or a subclass of
 // Uint8Array cannot override, and which also work across realms.
@@ -39,6 +39,57 @@ export function copyOf(
   throw new Error(`${name} must be ${size} octets in length`);
 }
 
+/**
+ * Reads an option which the object has itself, and not one which it
+ * inherits.
+ *
+ * The options of a call are the object's own properties alone. One of its
+ * prototype, e.g. of `Object.prototype` which something else has polluted,
+ * would otherwise be taken for an option which the caller gave: a `seed` of
+ * an encapsulation which was given none, which whoever put it there knows,
+ * or an `x25519` which is given the private keys.
+ *
+ * @param opts The options, if any.
+ * @param name The name of the option.
+ * @returns The value, or `undefined` if the object does not have it itself.
+ */
+export function ownOption<T extends object, K extends keyof T & string>(
+  opts: T | undefined,
+  name: K,
+): T[K] | undefined {
+  // Not `Object.hasOwn`, which is of ES2022: dnt would add a polyfill of it
+  // to the npm build, i.e. code which runs when the package is loaded.
+  return opts == null ||
+      Object.getOwnPropertyDescriptor(opts, name) === undefined
+    ? undefined
+    : opts[name];
+}
+
+/**
+ * The options which a function of the post-quantum component is given: the
+ * `useWebCrypto` of the caller, which is read as {@link ownOption} reads it,
+ * and nothing else.
+ *
+ * The component is of another package, which may read its options with what
+ * they inherit, as `@webpqc/mlkem` 3.1.0 does. So it is not given the options
+ * of the caller, which inherit what something else has put in
+ * `Object.prototype`: it is given none if the caller gave no `useWebCrypto`,
+ * and otherwise an object without a prototype, which has nothing else.
+ *
+ * @param useWebCrypto The option which the options of the caller have
+ *   themselves, if any.
+ * @returns The options for the function of the post-quantum component.
+ */
+export function pqOptionsOf(
+  useWebCrypto: KemCreateOptions["useWebCrypto"],
+): KemCreateOptions | undefined {
+  if (useWebCrypto === undefined) {
+    return undefined;
+  }
+  const opts: Record<string, unknown> = { __proto__: null, useWebCrypto };
+  return opts as KemCreateOptions;
+}
+
 /** Random octets from the runtime. */
 export function randomBytes(size: number): Uint8Array {
   const api = globalThis.crypto;
@@ -62,7 +113,13 @@ export function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
 export function paramsOf(
   component: { readonly hybrid: HybridKemParams },
 ): HybridKemParams {
-  const p = (component as { hybrid?: HybridKemParams } | undefined)?.hybrid;
+  // Of the function itself: one of Function.prototype or Object.prototype,
+  // which something else has polluted, would make any function one of a
+  // hybrid KEM of its choice.
+  const p = ownOption(
+    component as { hybrid?: HybridKemParams } | undefined,
+    "hybrid",
+  );
   if (typeof p?.name !== "string") {
     throw new Error(
       "the function of the traditional component must be one of a hybrid KEM",
