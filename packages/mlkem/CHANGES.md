@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 3.2.0
+
+Released 2026-12-11
 
 - `generateMlKem*KeyPair()` and `generateMlKem*Decapsulator()` delegate key
   generation to the Web Cryptography API, as an encapsulator and a decapsulator
