@@ -81,6 +81,34 @@ async function delegations(fn: () => Promise<unknown>): Promise<number> {
   return calls;
 }
 
+/**
+ * Runs `fn` and tells, for each call of sign and verify of SubtleCrypto,
+ * whether the parameters which it was given have a context, be it one which
+ * they inherit: the Web Cryptography API reads them as it reads their own.
+ */
+async function contextsGiven(fn: () => Promise<unknown>): Promise<boolean[]> {
+  const proto = SubtleCrypto.prototype as unknown as Record<
+    "sign" | "verify",
+    (...args: unknown[]) => Promise<unknown>
+  >;
+  const originals = { sign: proto.sign, verify: proto.verify };
+  const given: boolean[] = [];
+  for (const method of ["sign", "verify"] as const) {
+    const original = originals[method];
+    proto[method] = function (this: SubtleCrypto, ...args: unknown[]) {
+      given.push("context" in (args[0] as object));
+      return original.apply(this, args);
+    };
+  }
+  try {
+    await fn();
+  } finally {
+    proto.sign = originals.sign;
+    proto.verify = originals.verify;
+  }
+  return given;
+}
+
 describe("prototype pollution", () => {
   for (const p of PARAMS) {
     describe(p.name, () => {
@@ -236,6 +264,66 @@ describe("prototype pollution", () => {
         const bare = Object.assign(Object.create(null), { context });
         assertEquals(await verifier.verify(sig, msg, bare), true);
         signer.destroy();
+      });
+
+      it("gives the Web Cryptography API no context which it would inherit", async () => {
+        // The runtime's own SLH-DSA, where it has one: it reads the context
+        // of the parameters of sign and verify as a property, which an
+        // object inherits from Object.prototype.
+        const native: SlhDsaCreateOptions = { useWebCrypto: true };
+        const [pk, sk] = await p.generateKeyPair();
+        const signer = await p.createSigner(sk, native);
+        const verifier = await p.createVerifier(pk, native);
+        const reference = await p.createSigner(sk, JS);
+        const referenceVerifier = await p.createVerifier(pk, JS);
+        const plain = await reference.sign(msg);
+        const withContext = await reference.sign(msg, { context });
+
+        const sigs: Uint8Array[] = [];
+        const valid: boolean[] = [];
+        const given = await contextsGiven(() =>
+          polluted({ context }, async () => {
+            for (
+              const opts of [undefined, {}, { context: new Uint8Array(0) }]
+            ) {
+              // signed with no context
+              sigs.push(await signer.sign(msg, opts));
+              // and verified with none
+              valid.push(
+                await verifier.verify(plain, msg, opts),
+                await verifier.verify(withContext, msg, opts),
+              );
+            }
+          })
+        );
+        for (const sig of sigs) {
+          assertEquals(await referenceVerifier.verify(sig, msg), true);
+          assertEquals(
+            await referenceVerifier.verify(sig, msg, { context }),
+            false,
+          );
+        }
+        assertEquals(valid, [true, false, true, false, true, false]);
+        assertEquals(given.includes(true), false);
+
+        // The context which the options have themselves is the one which is
+        // given, also while Object.prototype has another one.
+        const other = new TextEncoder().encode("other");
+        const [sig, ok] = await polluted({ context: other }, async () => {
+          const sig = await signer.sign(msg, { context });
+          return [sig, await verifier.verify(sig, msg, { context })] as const;
+        });
+        assertEquals(ok, true);
+        assertEquals(
+          await referenceVerifier.verify(sig, msg, { context }),
+          true,
+        );
+        assertEquals(
+          await referenceVerifier.verify(sig, msg, { context: other }),
+          false,
+        );
+        signer.destroy();
+        reference.destroy();
       });
 
       it("ignores a useWebCrypto which the options inherit", async () => {

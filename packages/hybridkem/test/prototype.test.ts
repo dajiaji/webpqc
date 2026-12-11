@@ -11,6 +11,7 @@ import type {
   CreateKemDecapsulator,
   CreateKemEncapsulator,
   DeriveKemKeyPair,
+  KemCreateOptions,
   KemEncapOptions,
   X25519CreateOptions,
 } from "../mod.ts";
@@ -142,24 +143,20 @@ describe("prototype pollution", () => {
             ),
           HybridKemError,
         );
-        // The post-quantum component is not given the options: how it reads
-        // them is its own, and @webpqc/mlkem tests it. The npm build of this
-        // package tests with a release of it from npm.
-        const createPqE: CreateKemEncapsulator = (pk) =>
-          s.createPqEncapsulator(pk);
-        const createPqD: CreateKemDecapsulator = (sk) =>
-          s.createPqDecapsulator(sk);
-        const derivePq: DeriveKemKeyPair = (seed) => s.derivePq(seed);
+        // With the post-quantum component as it is, whatever it does with
+        // options which inherit: the npm build of this package tests with a
+        // release of @webpqc/mlkem from npm, and 3.1.0 reads what they
+        // inherit.
         const run = async (opts: X25519CreateOptions) => {
           const sender = await createHybridKemEncapsulator(
             pk,
-            createPqE,
+            s.createPqEncapsulator,
             s.createTEncapsulator,
             opts,
           );
           const recipient = await createHybridKemDecapsulator(
             sk,
-            createPqD,
+            s.createPqDecapsulator,
             s.createTDecapsulator,
             opts,
           );
@@ -167,7 +164,7 @@ describe("prototype pollution", () => {
           assertEquals(await recipient.decap(ct), ss);
           recipient.destroy();
           const [pk2, sk2] = await generateHybridKemKeyPair(
-            derivePq,
+            s.derivePq,
             s.deriveT,
             opts,
           );
@@ -181,6 +178,77 @@ describe("prototype pollution", () => {
           await polluted({ useWebCrypto: option }, () => run({}));
           // from a prototype of the options
           await run(Object.create({ useWebCrypto: option }));
+        }
+      });
+
+      it("gives the post-quantum component no option which it would inherit", async () => {
+        const [pk, sk] = await generateHybridKemKeyPair(s.derivePq, s.deriveT);
+        // A component which reads its options with what they inherit, as
+        // @webpqc/mlkem 3.1.0 does.
+        const read: unknown[] = [];
+        const reading = (opts: KemCreateOptions | undefined) => {
+          read.push(opts?.useWebCrypto);
+          if (opts !== undefined) {
+            // Nothing but the option, be it inherited.
+            const names: string[] = [];
+            for (const name in opts) names.push(name);
+            assertEquals(names, ["useWebCrypto"]);
+          }
+        };
+        const createPqE: CreateKemEncapsulator = (pk, opts) => {
+          reading(opts);
+          return s.createPqEncapsulator(pk);
+        };
+        const createPqD: CreateKemDecapsulator = (sk, opts) => {
+          reading(opts);
+          return s.createPqDecapsulator(sk);
+        };
+        const derivePq: DeriveKemKeyPair = (seed, opts) => {
+          reading(opts);
+          return s.derivePq(seed);
+        };
+        const run = async (opts: X25519CreateOptions | undefined) => {
+          read.length = 0;
+          const sender = await createHybridKemEncapsulator(
+            pk,
+            createPqE,
+            s.createTEncapsulator,
+            opts,
+          );
+          // The components of the decapsulator, which it creates when it
+          // needs them: never, where the runtime has the hybrid KEM.
+          const recipient = await createHybridKemDecapsulator(
+            sk,
+            createPqD,
+            s.createTDecapsulator,
+            opts,
+          );
+          const [ct, ss] = await sender.encap();
+          assertEquals(await recipient.decap(ct), ss);
+          recipient.destroy();
+          await generateHybridKemKeyPair(derivePq, s.deriveT, opts);
+          return [...read];
+        };
+        const members = { useWebCrypto: "yes", seed: new Uint8Array(32) };
+        // no option of the caller: none is read, of Object.prototype or of a
+        // prototype of the options
+        for (const given of await polluted(members, () => run({}))) {
+          assertEquals(given, undefined);
+        }
+        for (const given of await polluted(members, () => run(undefined))) {
+          assertEquals(given, undefined);
+        }
+        for (const given of await run(Object.create(members))) {
+          assertEquals(given, undefined);
+        }
+        // the option of the caller: it is the one which is read
+        const own = await polluted(
+          members,
+          () => run({ useWebCrypto: true }),
+        );
+        assertEquals(own.length >= 2, true);
+        for (const given of own) {
+          assertEquals(given, true);
         }
       });
 

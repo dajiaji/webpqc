@@ -9,7 +9,16 @@
   prototype pollution, `sign(msg, {})` signed with randomness which whoever put
   it there knew, and with a `context` a signature was made, or accepted, for a
   context which the caller did not give. A call with no options was not
-  affected.
+  affected, but for one which is delegated to the Web Cryptography API: see
+  below.
+- A signer and a verifier give the Web Cryptography API no context which the
+  parameters of `sign` and `verify` would inherit. It reads their members as
+  properties, inherited ones as well, and the parameters of a call with no
+  context were a plain object: with a `context` in `Object.prototype`, whatever
+  the options of the call, and with none, on a runtime whose ML-DSA takes a
+  context, such as Node.js, `sign(msg)` signed for that context and `verify()`
+  accepted a signature for it, and on one whose ML-DSA takes none, such as Deno,
+  the call failed and the signer or the verifier no longer delegated.
 - `generateMlDsa*KeyPair()`, `createMlDsa*Signer()` and `createMlDsa*Verifier()`
   read the option `useWebCrypto` in the same way. With an inherited one, a call
   with options which have none, such as `{}`, failed if the value was not valid,

@@ -207,11 +207,11 @@ package. Sizes are in bytes, minified by `deno bundle --minify` (and with gzip):
 | What the application does                       | This package only | With ML-KEM-768 of `@webpqc/mlkem` |
 | ----------------------------------------------- | ----------------- | ---------------------------------- |
 | ML-KEM-768 only, encapsulation (for comparison) | -                 | 16,238 (6,240)                     |
-| MLKEM768-X25519, encapsulation                  | 12,005 (4,577)    | 28,222 (8,090)                     |
-| MLKEM768-X25519, encapsulation, with `x25519`   | 13,471 (5,325)    | 29,693 (8,791)                     |
-| MLKEM768-P256, encapsulation                    | 12,572 (4,705)    | -                                  |
+| MLKEM768-X25519, encapsulation                  | 12,085 (4,609)    | 28,302 (8,119)                     |
+| MLKEM768-X25519, encapsulation, with `x25519`   | 13,551 (5,347)    | 29,773 (8,819)                     |
+| MLKEM768-P256, encapsulation                    | 12,652 (4,736)    | -                                  |
 | `x25519` only                                   | 1,441 (820)       | -                                  |
-| Everything                                      | 20,692 (7,385)    | -                                  |
+| Everything                                      | 20,818 (7,441)    | -                                  |
 
 6,810 bytes of each are SHAKE256 and SHA3-256, which the hybrid KEMs hash with.
 `@webpqc/mlkem` has the same code of its own, as the packages do not depend on

@@ -1,4 +1,4 @@
-import type { HybridKemParams } from "./interfaces.ts";
+import type { HybridKemParams, KemCreateOptions } from "./interfaces.ts";
 
 // The getters of %TypedArray%.prototype, which a value or a subclass of
 // Uint8Array cannot override, and which also work across realms.
@@ -63,6 +63,31 @@ export function ownOption<T extends object, K extends keyof T & string>(
       Object.getOwnPropertyDescriptor(opts, name) === undefined
     ? undefined
     : opts[name];
+}
+
+/**
+ * The options which a function of the post-quantum component is given: the
+ * `useWebCrypto` of the caller, which is read as {@link ownOption} reads it,
+ * and nothing else.
+ *
+ * The component is of another package, which may read its options with what
+ * they inherit, as `@webpqc/mlkem` 3.1.0 does. So it is not given the options
+ * of the caller, which inherit what something else has put in
+ * `Object.prototype`: it is given none if the caller gave no `useWebCrypto`,
+ * and otherwise an object without a prototype, which has nothing else.
+ *
+ * @param useWebCrypto The option which the options of the caller have
+ *   themselves, if any.
+ * @returns The options for the function of the post-quantum component.
+ */
+export function pqOptionsOf(
+  useWebCrypto: KemCreateOptions["useWebCrypto"],
+): KemCreateOptions | undefined {
+  if (useWebCrypto === undefined) {
+    return undefined;
+  }
+  const opts: Record<string, unknown> = { __proto__: null, useWebCrypto };
+  return opts as KemCreateOptions;
 }
 
 /** Random octets from the runtime. */

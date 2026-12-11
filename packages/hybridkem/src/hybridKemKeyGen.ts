@@ -5,7 +5,14 @@ import type {
   DeriveTraditionalKeyPair,
   KemCreateOptions,
 } from "./interfaces.ts";
-import { concat, copyOf, paramsOf, randomBytes } from "./utils.ts";
+import {
+  concat,
+  copyOf,
+  ownOption,
+  paramsOf,
+  pqOptionsOf,
+  randomBytes,
+} from "./utils.ts";
 
 /** The seed of a hybrid KEM, which is its private key, in octets. */
 export const SEED_SIZE = 32;
@@ -49,7 +56,7 @@ export async function deriveHybridKemKeyPair<
     expanded = expandSeed(sk, p.pqSeedSize + p.tSeedSize);
     const [pkPq, skPq] = await derivePq(
       expanded.subarray(0, p.pqSeedSize),
-      opts,
+      pqOptionsOf(ownOption(opts, "useWebCrypto")),
     );
     // The private key of a component is not what the hybrid KEM keeps.
     skPq.fill(0);

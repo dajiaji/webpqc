@@ -10,7 +10,15 @@
   randomness which whoever put it there knew, with a `deterministic` it signed
   deterministically, and with a `context` a signature was made, or accepted, for
   a context which the caller did not give. A call with no options was not
-  affected.
+  affected, but for one which is delegated to the Web Cryptography API: see
+  below.
+- A signer and a verifier give the Web Cryptography API no context which the
+  parameters of `sign` and `verify` would inherit. It reads their members as
+  properties, inherited ones as well, and the parameters of a call with no
+  context were a plain object: with a `context` in `Object.prototype`, whatever
+  the options of the call, and with none, on a runtime which has SLH-DSA, such
+  as Deno, `sign(msg)` signed for that context and `verify()` accepted a
+  signature for it.
 - `generateSlhDsa*KeyPair()`, `createSlhDsa*Signer()` and
   `createSlhDsa*Verifier()` read the option `useWebCrypto` in the same way. With
   an inherited one, a call with options which have none, such as `{}`, failed if
