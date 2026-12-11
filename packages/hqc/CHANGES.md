@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.2.0
+
+Released 2026-12-11
 
 - `createHqc*Encapsulator()`, `createHqc*Decapsulator()` and
   `generateHqc*Decapsulator()` read the option `useWebCrypto` only if the
