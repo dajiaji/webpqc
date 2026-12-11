@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.3.0
+
+Released 2026-12-11
 
 - `sign()` reads the options `seed`, `context` and `deterministic` only if the
   options have them themselves, and `verify()` the option `context`. An
