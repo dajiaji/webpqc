@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.2.0
+
+Released 2026-12-11
 
 - `createFnDsa*Signer()` and `createFnDsa*Verifier()` read the option
   `useWebCrypto` only if the options have it themselves. With an inherited one,
