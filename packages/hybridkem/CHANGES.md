@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.1.0
+
+Released 2026-12-12
 
 - `generateHybridKemKeyPair()` delegates key generation to the hybrid KEM of the
   Web Cryptography API, as an encapsulator and a decapsulator delegate the other
