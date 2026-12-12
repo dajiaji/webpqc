@@ -13,6 +13,7 @@ This policy applies to all the packages of this repository.
 | [@webpqc/fndsa](./packages/fndsa/)         | FN-DSA (experimental: Falcon of the round 3 submission)         | The latest published release only |
 | [@webpqc/jose](./packages/jose/)           | JOSE (JWK and JWS) for post-quantum cryptography                | The latest published release only |
 | [@webpqc/hybridkem](./packages/hybridkem/) | Hybrid KEMs (MLKEM768-X25519, MLKEM768-P256 and MLKEM1024-P384) | The latest published release only |
+| [@webpqc/paseto](./packages/paseto/)       | PASETO (Version 5 and 6) for post-quantum cryptography          | The latest published release only |
 
 The packages whose version is `0.x` are at an early stage, and their API may
 change. A security fix for them is released as a new version, and is not
@@ -42,8 +43,8 @@ switch to `@webpqc/mlkem` on JSR.
 - [packages/sha3](./packages/sha3/) is not published by itself. It is the SHA-3
   implementation which is copied into the packages above, so a vulnerability in
   it is handled as one of the packages which have it.
-- A vulnerability in the code of the `main` branch which is not released yet,
-  including `@webpqc/paseto`, can be reported in the same way.
+- A vulnerability in the code of the `main` branch which is not released yet can
+  be reported in the same way.
 
 ## Reporting a Vulnerability
 

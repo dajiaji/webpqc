@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.0.1
+
+Released 2026-12-12
 
 - Add PASETO Version 5 and Version 6, the post-quantum versions of the
   specification of PASETO (v1.1.0), as `@webpqc/paseto/v5` and
