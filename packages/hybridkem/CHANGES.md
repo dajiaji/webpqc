@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.0.1
+
+Released 2026-12-12
 
 - Add the hybrid KEMs of
   [Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/#hybrid-kems):
