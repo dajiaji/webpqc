@@ -13,6 +13,9 @@
 <div class="tsd-signature"><span class="tsd-kind-type-alias">CreateMlDsaSigner</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">sk</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">)</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/MlDsaSigner.html" class="tsd-signature-type tsd-kind-interface">MlDsaSigner</a><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>The function of ML-DSA which creates a signer for a private key, which is
 the seed: <code>createMlDsa87Signer</code> of <code>@webpqc/mldsa</code>, for example.</p>
+<p>The seed which it is given is erased once the signer is created: the
+signer has to hold a copy of it, or what it makes out of it, as the one of
+<code>@webpqc/mldsa</code> does, and not the array itself.</p>
 </div>
 <div class="tsd-type-declaration">
 <h4>Type Declaration</h4>
@@ -27,7 +30,7 @@ the seed: <code>createMlDsa87Signer</code> of <code>@webpqc/mldsa</code>, for ex
 <li><span><span class="tsd-kind-parameter">sk</span>: <span class="tsd-signature-type">Uint8Array</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/MlDsaSigner.html" class="tsd-signature-type tsd-kind-interface">MlDsaSigner</a><span class="tsd-signature-symbol">&gt;</span></h4></li></ul></li></ul></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/d4c5c10b7d275e5e3737537147addd28b8395d2e/packages/paseto/src/types.ts#L222">packages/paseto/src/types.ts:222</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/1adac6706e9cc0880ccb151b427201653c87715b/packages/paseto/src/types.ts#L226">packages/paseto/src/types.ts:226</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
