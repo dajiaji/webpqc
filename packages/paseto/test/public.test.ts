@@ -220,6 +220,37 @@ VERSIONS.forEach((v) =>
         assertEquals(sk, new Uint8Array(32));
       });
 
+      it("should create the signer of ML-DSA from the seed, even if the function gives it back as the private key", async () => {
+        const toy = toyMlDsa(v.alg, v.pkSize, v.sigSize);
+        const seed = randomBytes(32);
+        let given: Uint8Array | undefined;
+        let signerKey: Uint8Array | undefined;
+        // The private key is the seed: the array which the function is given.
+        const deriveKeyPair: DeriveMlDsaKeyPair = (sk) => {
+          given = sk;
+          return Promise.resolve([toy.publicKeyOf(sk), sk]);
+        };
+        const signer = await v.createSigner(
+          secretKey(v, seed),
+          deriveKeyPair,
+          (sk) => {
+            signerKey = sk.slice();
+            return toy.createSigner(sk);
+          },
+        );
+        // Not the zeros which the private key is erased to.
+        assertEquals(signerKey, seed);
+        assertEquals(given, new Uint8Array(32));
+        const verifier = await v.createVerifier(
+          publicKey(v, toy.publicKeyOf(seed)),
+          toy.createVerifier,
+        );
+        const { payload } = await verifier.verify(
+          await signer.sign(utf8("hello")),
+        );
+        assertEquals(textOf(payload), "hello");
+      });
+
       it("should reject after destroy(), and destroy the signer of ML-DSA", async () => {
         const { toy, signer } = await setup();
         assertEquals(toy.calls.destroyed, 0);

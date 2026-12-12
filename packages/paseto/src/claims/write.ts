@@ -25,7 +25,9 @@ const MAX_SECONDS = 253402300799;
  * @returns The payload.
  * @throws {PasetoError} if the claims are not an object which JSON can
  *   represent, have a registered claim which is not of its type, or have
- *   "toJSON", "__proto__" or a lone surrogate, or if an option is not valid.
+ *   "toJSON", "__proto__" or a lone surrogate, if they have an "exp" which
+ *   is written as nothing, e.g. a function, unless the option `nonExpiring`
+ *   is true, or if an option is not valid.
  */
 export function payloadOf(
   claims: PasetoClaims,
@@ -63,6 +65,12 @@ export function payloadOf(
   // What is written is checked, as what reads the token checks it: not the
   // claims before they are written, as a value such as a Date is written as
   // another, and a "toJSON" of one claim may change another.
-  checkClaims(parseMembers(json, "claims") as Record<string, unknown>);
+  // The "exp" has to be there, unless the token may never expire: one which
+  // is written as nothing, e.g. a function, is given no default above, and
+  // is no "exp" of the token, which would never expire.
+  checkClaims(
+    parseMembers(json, "claims") as Record<string, unknown>,
+    !nonExpiring,
+  );
   return new TextEncoder().encode(json);
 }

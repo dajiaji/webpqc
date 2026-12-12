@@ -45,12 +45,16 @@ export async function signerOf(
 ): Promise<PasetoSigner> {
   // The seed, in an array of its own, which is erased below.
   const sk = keyOf(key, version, "secret", SEED_SIZE);
+  // A copy of the seed for what derives the key pair, which may give the
+  // array which it is given back as the private key: it is erased below, and
+  // the seed would be zeros for the signer, which would be created for them.
+  const seed = sk.slice();
   let pk: Uint8Array;
   let held: MlDsaSigner | undefined;
   try {
     // The public key is the one of the seed, and not one which the
     // application gives: the tokens are signed together with it.
-    const pair = await deriveKeyPair(sk);
+    const pair = await deriveKeyPair(seed);
     const derived = pair?.[0];
     // The other of the pair is the private key, which is not needed.
     if (sizeOfBytes(pair?.[1]) >= 0) {
@@ -65,6 +69,7 @@ export async function signerOf(
     held = await createSigner(sk);
   } finally {
     sk.fill(0);
+    seed.fill(0);
   }
   // The algorithm is bound to the key: a signer of another parameter set
   // makes no token of the version.
