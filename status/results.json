@@ -1,8 +1,8 @@
 {
   "runtimes": {
     "safari": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T03:58:16.459Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T07:12:51.568Z",
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -272,10 +272,11 @@
             "generateKey": "TypeError: Type error",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-seed)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM768-P256": {
@@ -284,10 +285,11 @@
             "generateKey": "TypeError: Type error",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "HybridKemError: Data provided to an operation does not meet requirements",
+            "importKey (raw-seed)": "HybridKemError: Data provided to an operation does not meet requirements",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM1024-P384": {
@@ -296,10 +298,11 @@
             "generateKey": "TypeError: Type error",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "HybridKemError: Data provided to an operation does not meet requirements",
+            "importKey (raw-seed)": "HybridKemError: Data provided to an operation does not meet requirements",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "encapsulateBits / decapsulateBits": {
@@ -337,6 +340,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -354,6 +358,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -371,6 +376,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -388,7 +394,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -413,7 +421,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -438,7 +448,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -463,7 +475,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -488,7 +502,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -513,7 +529,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -538,7 +556,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -563,7 +583,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -588,7 +610,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -607,6 +631,76 @@
               "by": "typescript"
             }
           }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": false,
+          "native": null,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "failed",
+              "note": "HybridKemError: Data provided to an operation does not meet requirements"
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "not-run"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "not-run"
+            }
+          },
+          "error": "HybridKemError: Data provided to an operation does not meet requirements"
+        },
+        "MLKEM1024-P384": {
+          "works": false,
+          "native": null,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "failed",
+              "note": "HybridKemError: Data provided to an operation does not meet requirements"
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "not-run"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "not-run"
+            }
+          },
+          "error": "HybridKemError: Data provided to an operation does not meet requirements"
         },
         "FN-DSA-512": {
           "works": true,
@@ -686,8 +780,8 @@
       }
     },
     "node-24": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T05:32:49.579Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T09:05:44.231Z",
       "runtime": {
         "name": "Node.js",
         "version": "24.22.3"
@@ -978,7 +1072,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -991,7 +1086,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -1004,7 +1100,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -1043,6 +1140,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -1060,6 +1158,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -1077,6 +1176,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -1094,6 +1194,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1119,6 +1220,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1144,6 +1246,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1169,6 +1272,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1194,6 +1298,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1219,6 +1324,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1244,6 +1350,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1269,6 +1376,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1294,6 +1402,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1311,6 +1420,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -1392,8 +1591,8 @@
       }
     },
     "node-22": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T05:33:20.299Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T09:06:25.978Z",
       "runtime": {
         "name": "Node.js",
         "version": "22.23.5"
@@ -1663,10 +1862,11 @@
             "generateKey": "TypeError: Failed to execute 'generateKey' on 'SubtleCrypto': 3rd argument, index 0 value 'encapsulateBits' is not a valid enum value of type KeyUsage.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-seed)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-seed' is not a valid enum value of type KeyFormat.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM768-P256": {
@@ -1675,10 +1875,11 @@
             "generateKey": "TypeError: Failed to execute 'generateKey' on 'SubtleCrypto': 3rd argument, index 0 value 'encapsulateBits' is not a valid enum value of type KeyUsage.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-seed)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-seed' is not a valid enum value of type KeyFormat.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM1024-P384": {
@@ -1687,10 +1888,11 @@
             "generateKey": "TypeError: Failed to execute 'generateKey' on 'SubtleCrypto': 3rd argument, index 0 value 'encapsulateBits' is not a valid enum value of type KeyUsage.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-seed)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-seed' is not a valid enum value of type KeyFormat.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "encapsulateBits / decapsulateBits": {
@@ -1728,6 +1930,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -1745,6 +1948,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -1762,6 +1966,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -1779,6 +1984,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1804,6 +2010,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1829,6 +2036,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1854,6 +2062,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1879,6 +2088,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1904,6 +2114,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1929,6 +2140,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1954,6 +2166,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1979,6 +2192,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -1996,6 +2210,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -2077,8 +2381,8 @@
       }
     },
     "electron": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T05:33:53.025Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T09:07:09.113Z",
       "runtime": {
         "name": "Electron",
         "version": "45.6.1"
@@ -2366,10 +2670,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2379,10 +2684,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2392,10 +2698,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2434,6 +2741,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -2451,7 +2759,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -2468,7 +2777,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -2485,7 +2795,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -2510,7 +2821,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -2535,7 +2847,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -2560,6 +2873,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -2585,6 +2899,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -2610,6 +2925,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -2635,6 +2951,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -2660,6 +2977,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -2685,6 +3003,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -2702,6 +3021,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -2783,8 +3192,8 @@
       }
     },
     "deno": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T05:35:52.040Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T09:09:32.805Z",
       "runtime": {
         "name": "Deno",
         "version": "2.9.9"
@@ -3072,10 +3481,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name: MLKEM768-X25519",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -3085,10 +3495,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name: MLKEM768-P256",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -3098,10 +3509,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name: MLKEM1024-P384",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -3140,7 +3552,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3157,7 +3570,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3174,7 +3588,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3191,7 +3606,8 @@
           "native": "partial",
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3218,7 +3634,8 @@
           "native": "partial",
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3245,7 +3662,8 @@
           "native": "partial",
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3272,7 +3690,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3297,7 +3716,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3322,7 +3742,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3347,7 +3768,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3372,7 +3794,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3397,7 +3820,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3414,6 +3838,96 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -3495,8 +4009,8 @@
       }
     },
     "bun": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T05:36:28.070Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T09:10:12.694Z",
       "runtime": {
         "name": "Bun",
         "version": "1.4.5"
@@ -3784,10 +4298,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -3797,10 +4312,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -3810,10 +4326,11 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized algorithm name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -3852,7 +4369,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3869,7 +4388,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3886,7 +4406,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3903,7 +4424,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3928,7 +4450,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3953,7 +4476,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -3978,7 +4502,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "sign": {
               "method": "sign",
@@ -4003,7 +4529,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "sign": {
               "method": "sign",
@@ -4028,7 +4556,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "sign": {
               "method": "sign",
@@ -4053,7 +4583,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "sign": {
               "method": "sign",
@@ -4078,7 +4610,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "sign": {
               "method": "sign",
@@ -4103,7 +4637,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "sign": {
               "method": "sign",
@@ -4120,6 +4656,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -4201,8 +4827,8 @@
       }
     },
     "llrt": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T05:37:03.498Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T09:10:58.710Z",
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -4493,7 +5119,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -4506,7 +5133,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -4519,7 +5147,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -4558,7 +5187,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -4575,7 +5205,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -4592,7 +5223,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -4609,7 +5241,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -4634,7 +5267,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -4659,7 +5293,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -4684,7 +5319,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
             },
             "sign": {
               "method": "sign",
@@ -4709,7 +5346,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
             },
             "sign": {
               "method": "sign",
@@ -4734,7 +5373,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
             },
             "sign": {
               "method": "sign",
@@ -4759,7 +5400,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
             },
             "sign": {
               "method": "sign",
@@ -4784,7 +5427,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
             },
             "sign": {
               "method": "sign",
@@ -4809,7 +5454,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
             },
             "sign": {
               "method": "sign",
@@ -4826,6 +5473,72 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
             }
           }
         },
@@ -4907,8 +5620,8 @@
       }
     },
     "workerd": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T06:24:44.341Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T10:12:57.769Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261207.1"
@@ -5178,10 +5891,11 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"MLKEM768-X25519\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-seed)": "NotSupportedError: Key format \"raw-seed\" requires the webcrypto_modern_algorithms flag.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM768-P256": {
@@ -5190,10 +5904,11 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"MLKEM768-P256\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-seed)": "NotSupportedError: Key format \"raw-seed\" requires the webcrypto_modern_algorithms flag.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM1024-P384": {
@@ -5202,10 +5917,11 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"MLKEM1024-P384\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-seed)": "NotSupportedError: Key format \"raw-seed\" requires the webcrypto_modern_algorithms flag.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "encapsulateBits / decapsulateBits": {
@@ -5243,6 +5959,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -5260,6 +5977,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -5277,6 +5995,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -5294,7 +6013,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"ML-DSA-44\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5319,7 +6040,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"ML-DSA-65\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5344,7 +6067,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"ML-DSA-87\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5369,7 +6094,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-128s\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5394,7 +6121,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-128f\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5419,7 +6148,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-192s\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5444,7 +6175,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-192f\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5469,7 +6202,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-256s\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5494,7 +6229,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-256f\" requested."
             },
             "sign": {
               "method": "sign",
@@ -5511,6 +6248,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -5592,8 +6419,8 @@
       }
     },
     "workerd-flag": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T06:25:16.359Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T10:13:42.921Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261207.1",
@@ -5887,7 +6714,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -5897,10 +6725,11 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"MLKEM768-P256\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"MLKEM768-P256\" requested.",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized key import algorithm \"MLKEM768-P256\" requested.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -5910,10 +6739,11 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"MLKEM1024-P384\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"MLKEM1024-P384\" requested.",
+            "importKey (raw-seed)": "NotSupportedError: Unrecognized key import algorithm \"MLKEM1024-P384\" requested.",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -5952,7 +6782,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"ML-KEM-512\" requested."
             },
             "encap": {
               "method": "encapsulateBits",
@@ -5969,7 +6801,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -5986,7 +6819,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -6003,7 +6837,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -6028,7 +6863,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -6053,7 +6889,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -6078,7 +6915,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-128s\" requested."
             },
             "sign": {
               "method": "sign",
@@ -6103,7 +6942,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-128f\" requested."
             },
             "sign": {
               "method": "sign",
@@ -6128,7 +6969,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-192s\" requested."
             },
             "sign": {
               "method": "sign",
@@ -6153,7 +6996,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-192f\" requested."
             },
             "sign": {
               "method": "sign",
@@ -6178,7 +7023,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-256s\" requested."
             },
             "sign": {
               "method": "sign",
@@ -6203,7 +7050,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHAKE-256f\" requested."
             },
             "sign": {
               "method": "sign",
@@ -6220,6 +7069,88 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -6301,8 +7232,8 @@
       }
     },
     "fastly": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T06:26:22.495Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T10:15:06.391Z",
       "runtime": {
         "name": "Fastly Compute",
         "version": "js-compute 4.4.2 (viceroy 0.23.0)"
@@ -6311,7 +7242,7 @@
         "ML-KEM-512": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6324,7 +7255,7 @@
         "ML-KEM-768": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6337,7 +7268,7 @@
         "ML-KEM-1024": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6350,7 +7281,7 @@
         "ML-DSA-44": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6365,7 +7296,7 @@
         "ML-DSA-65": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6380,7 +7311,7 @@
         "ML-DSA-87": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6395,7 +7326,7 @@
         "SLH-DSA-SHA2-128s": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": null,
@@ -6409,7 +7340,7 @@
         "SLH-DSA-SHA2-128f": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": null,
@@ -6423,7 +7354,7 @@
         "SLH-DSA-SHA2-192s": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": null,
@@ -6437,7 +7368,7 @@
         "SLH-DSA-SHA2-192f": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": null,
@@ -6451,7 +7382,7 @@
         "SLH-DSA-SHA2-256s": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": null,
@@ -6465,7 +7396,7 @@
         "SLH-DSA-SHA2-256f": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": null,
@@ -6479,7 +7410,7 @@
         "SLH-DSA-SHAKE-128s": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6494,7 +7425,7 @@
         "SLH-DSA-SHAKE-128f": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6509,7 +7440,7 @@
         "SLH-DSA-SHAKE-192s": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6524,7 +7455,7 @@
         "SLH-DSA-SHAKE-192f": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6539,7 +7470,7 @@
         "SLH-DSA-SHAKE-256s": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6554,7 +7485,7 @@
         "SLH-DSA-SHAKE-256f": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
             "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
@@ -6569,37 +7500,40 @@
         "MLKEM768-X25519": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-seed)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM768-P256": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "HybridKemError: Supplied algorithm is not yet supported",
+            "importKey (raw-seed)": "HybridKemError: Supplied algorithm is not yet supported",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM1024-P384": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: t12.generateKey is not a function",
+            "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "HybridKemError: Supplied algorithm is not yet supported",
+            "importKey (raw-seed)": "HybridKemError: Supplied algorithm is not yet supported",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "encapsulateBits / decapsulateBits": {
@@ -6637,6 +7571,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -6654,6 +7589,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -6671,6 +7607,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -6688,6 +7625,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6713,6 +7651,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6738,6 +7677,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6763,6 +7703,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6788,6 +7729,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6813,6 +7755,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6838,6 +7781,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6863,6 +7807,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6888,6 +7833,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -6907,6 +7853,76 @@
               "by": "typescript"
             }
           }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": false
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "typescript",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": false
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "typescript",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": false
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": false,
+          "native": null,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "failed",
+              "note": "HybridKemError: Supplied algorithm is not yet supported"
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "not-run"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "not-run"
+            }
+          },
+          "error": "HybridKemError: Supplied algorithm is not yet supported"
+        },
+        "MLKEM1024-P384": {
+          "works": false,
+          "native": null,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "failed",
+              "note": "HybridKemError: Supplied algorithm is not yet supported"
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "not-run"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "not-run"
+            }
+          },
+          "error": "HybridKemError: Supplied algorithm is not yet supported"
         },
         "FN-DSA-512": {
           "works": true,
@@ -6986,8 +8002,8 @@
       }
     },
     "chrome": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:01:21.202Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:53:30.298Z",
       "runtime": {
         "name": "Chrome",
         "version": "159.0.8154.58"
@@ -7278,7 +8294,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -7288,10 +8305,11 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-seed)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -7301,10 +8319,11 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-seed)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -7343,7 +8362,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -7360,7 +8381,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -7377,7 +8399,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -7394,7 +8417,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -7419,7 +8443,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -7444,7 +8469,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -7469,7 +8495,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -7494,7 +8522,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -7519,7 +8549,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -7544,7 +8576,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -7569,7 +8603,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -7594,7 +8630,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -7611,6 +8649,88 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -7692,8 +8812,8 @@
       }
     },
     "edge": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:01:52.910Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:54:13.214Z",
       "runtime": {
         "name": "Edge",
         "version": "159.0.4402.55"
@@ -7984,7 +9104,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -7994,10 +9115,11 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-seed)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8007,10 +9129,11 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-seed)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8049,7 +9172,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8066,7 +9191,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8083,7 +9209,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8100,7 +9227,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -8125,7 +9253,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -8150,7 +9279,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -8175,7 +9305,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8200,7 +9332,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8225,7 +9359,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8250,7 +9386,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8275,7 +9413,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8300,7 +9440,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8317,6 +9459,88 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -8398,8 +9622,8 @@
       }
     },
     "chromium": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:02:24.973Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:54:56.293Z",
       "runtime": {
         "name": "Chromium",
         "version": "159.0.8154.6"
@@ -8690,7 +9914,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -8700,10 +9925,11 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-seed)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8713,10 +9939,11 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-seed)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8755,7 +9982,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8772,7 +10001,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8789,7 +10019,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8806,7 +10037,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -8831,7 +10063,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -8856,7 +10089,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -8881,7 +10115,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8906,7 +10142,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8931,7 +10169,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8956,7 +10196,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -8981,7 +10223,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -9006,7 +10250,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "sign": {
               "method": "sign",
@@ -9023,6 +10269,88 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -9104,8 +10432,8 @@
       }
     },
     "firefox": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:02:58.144Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:55:40.483Z",
       "runtime": {
         "name": "Firefox",
         "version": "159.0"
@@ -9375,10 +10703,11 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-seed)": "NotSupportedError: Operation is not supported",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM768-P256": {
@@ -9387,10 +10716,11 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-seed)": "NotSupportedError: Operation is not supported",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM1024-P384": {
@@ -9399,10 +10729,11 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-seed)": "NotSupportedError: Operation is not supported",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "encapsulateBits / decapsulateBits": {
@@ -9440,6 +10771,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -9457,6 +10789,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -9474,6 +10807,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -9491,7 +10825,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9516,7 +10852,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9541,7 +10879,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9566,7 +10906,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9591,7 +10933,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9616,7 +10960,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9641,7 +10987,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9666,7 +11014,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9691,7 +11041,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
             },
             "sign": {
               "method": "sign",
@@ -9708,6 +11060,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -9789,8 +11231,8 @@
       }
     },
     "webkit": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:04:05.474Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:56:49.952Z",
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -10060,10 +11502,11 @@
             "generateKey": "TypeError: Type error",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-seed)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM768-P256": {
@@ -10072,10 +11515,11 @@
             "generateKey": "TypeError: Type error",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-seed)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "MLKEM1024-P384": {
@@ -10084,10 +11528,11 @@
             "generateKey": "TypeError: Type error",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-seed)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           }
         },
         "encapsulateBits / decapsulateBits": {
@@ -10125,6 +11570,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -10142,6 +11588,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -10159,6 +11606,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -10176,7 +11624,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10201,7 +11651,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10226,7 +11678,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10251,7 +11705,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10276,7 +11732,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10301,7 +11759,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10326,7 +11786,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10351,7 +11813,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10376,7 +11840,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
             },
             "sign": {
               "method": "sign",
@@ -10393,6 +11859,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -10474,8 +12030,8 @@
       }
     },
     "servo": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:04:34.872Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:57:36.783Z",
       "runtime": {
         "name": "Servo",
         "version": "0.9.0"
@@ -10766,7 +12322,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -10776,10 +12333,11 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: MLKEM768-P256",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: MLKEM768-P256",
+            "importKey (raw-seed)": "NotSupportedError: Unsupported algorithm: MLKEM768-P256",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -10789,10 +12347,11 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: MLKEM1024-P384",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: MLKEM1024-P384",
+            "importKey (raw-seed)": "NotSupportedError: Unsupported algorithm: MLKEM1024-P384",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -10831,7 +12390,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -10848,7 +12408,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -10865,7 +12426,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -10882,7 +12444,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -10907,7 +12470,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -10932,7 +12496,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -10957,7 +12522,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHAKE-128s"
             },
             "sign": {
               "method": "sign",
@@ -10982,7 +12549,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHAKE-128f"
             },
             "sign": {
               "method": "sign",
@@ -11007,7 +12576,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHAKE-192s"
             },
             "sign": {
               "method": "sign",
@@ -11032,7 +12603,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHAKE-192f"
             },
             "sign": {
               "method": "sign",
@@ -11057,7 +12630,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHAKE-256s"
             },
             "sign": {
               "method": "sign",
@@ -11082,7 +12657,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHAKE-256f"
             },
             "sign": {
               "method": "sign",
@@ -11099,6 +12676,88 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -11180,8 +12839,8 @@
       }
     },
     "ladybird": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:05:34.003Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:58:32.060Z",
       "runtime": {
         "name": "Ladybird",
         "version": "2026.50.1"
@@ -11469,10 +13128,11 @@
             "generateKey": "NotSupportedError: Algorithm 'MLKEM768-X25519' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'MLKEM768-X25519' is not supported for operation 'importKey'",
+            "importKey (raw-seed)": "NotSupportedError: Algorithm 'MLKEM768-X25519' is not supported for operation 'importKey'",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -11482,10 +13142,11 @@
             "generateKey": "NotSupportedError: Algorithm 'MLKEM768-P256' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'MLKEM768-P256' is not supported for operation 'importKey'",
+            "importKey (raw-seed)": "NotSupportedError: Algorithm 'MLKEM768-P256' is not supported for operation 'importKey'",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -11495,10 +13156,11 @@
             "generateKey": "NotSupportedError: Algorithm 'MLKEM1024-P384' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-seed)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'MLKEM1024-P384' is not supported for operation 'importKey'",
+            "importKey (raw-seed)": "NotSupportedError: Algorithm 'MLKEM1024-P384' is not supported for operation 'importKey'",
             "encapsulateBits": null,
-            "decapsulateBits": null
+            "decapsulateBits": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -11537,7 +13199,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -11554,7 +13217,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -11571,7 +13235,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -11588,7 +13253,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -11613,7 +13279,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -11638,7 +13305,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -11663,7 +13331,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHAKE-128s' is not supported for operation 'generateKey'"
             },
             "sign": {
               "method": "sign",
@@ -11688,7 +13358,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHAKE-128f' is not supported for operation 'generateKey'"
             },
             "sign": {
               "method": "sign",
@@ -11713,7 +13385,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHAKE-192s' is not supported for operation 'generateKey'"
             },
             "sign": {
               "method": "sign",
@@ -11738,7 +13412,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHAKE-192f' is not supported for operation 'generateKey'"
             },
             "sign": {
               "method": "sign",
@@ -11763,7 +13439,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHAKE-256s' is not supported for operation 'generateKey'"
             },
             "sign": {
               "method": "sign",
@@ -11788,7 +13466,9 @@
           "native": false,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHAKE-256f' is not supported for operation 'generateKey'"
             },
             "sign": {
               "method": "sign",
@@ -11805,6 +13485,96 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "X25519": true
+              }
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
@@ -11886,8 +13656,8 @@
       }
     },
     "node-26": {
-      "probeVersion": 11,
-      "probedAt": "2026-12-12T08:06:16.105Z",
+      "probeVersion": 12,
+      "probedAt": "2026-12-12T11:59:19.742Z",
       "runtime": {
         "name": "Node.js",
         "version": "26.13.1"
@@ -12178,7 +13948,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -12191,7 +13962,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -12204,7 +13976,8 @@
             "importKey (raw-public)": true,
             "importKey (raw-seed)": true,
             "encapsulateBits": true,
-            "decapsulateBits": true
+            "decapsulateBits": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -12243,6 +14016,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "encap": {
@@ -12260,7 +14034,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -12277,7 +14052,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -12294,7 +14070,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -12319,7 +14096,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -12344,7 +14122,8 @@
           "native": true,
           "operations": {
             "keygen": {
-              "by": "typescript"
+              "method": "generateKey",
+              "by": "native"
             },
             "sign": {
               "method": "sign",
@@ -12369,6 +14148,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -12394,6 +14174,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -12419,6 +14200,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -12444,6 +14226,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -12469,6 +14252,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -12494,6 +14278,7 @@
           "native": false,
           "operations": {
             "keygen": {
+              "method": "generateKey",
               "by": "typescript"
             },
             "sign": {
@@ -12511,6 +14296,88 @@
             "verify-context": {
               "method": "verify",
               "by": "typescript"
+            }
+          }
+        },
+        "MLKEM768-X25519": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "X25519": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "native"
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "native"
+            }
+          }
+        },
+        "MLKEM768-P256": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": false,
+                "ECDH P-256": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-768": true,
+                "ECDH P-256": true
+              }
+            }
+          }
+        },
+        "MLKEM1024-P384": {
+          "works": true,
+          "native": "partial",
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": false,
+                "ECDH P-384": true
+              }
+            },
+            "encap": {
+              "method": "encapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
+            },
+            "decap": {
+              "method": "decapsulateBits",
+              "by": "components",
+              "components": {
+                "ML-KEM-1024": true,
+                "ECDH P-384": true
+              }
             }
           }
         },
