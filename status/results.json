@@ -2,7 +2,7 @@
   "runtimes": {
     "safari": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T07:12:51.568Z",
+      "probedAt": "2026-12-12T08:06:39.664Z",
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -781,7 +781,7 @@
     },
     "node-24": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T09:05:44.231Z",
+      "probedAt": "2026-12-12T12:51:32.414Z",
       "runtime": {
         "name": "Node.js",
         "version": "24.22.3"
@@ -1592,7 +1592,7 @@
     },
     "node-22": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T09:06:25.978Z",
+      "probedAt": "2026-12-12T12:52:04.505Z",
       "runtime": {
         "name": "Node.js",
         "version": "22.23.5"
@@ -2382,7 +2382,7 @@
     },
     "electron": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T09:07:09.113Z",
+      "probedAt": "2026-12-12T12:52:39.083Z",
       "runtime": {
         "name": "Electron",
         "version": "45.6.1"
@@ -3034,7 +3034,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "X25519": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3193,7 +3194,7 @@
     },
     "deno": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T09:09:32.805Z",
+      "probedAt": "2026-12-12T12:54:44.946Z",
       "runtime": {
         "name": "Deno",
         "version": "2.9.9"
@@ -3851,7 +3852,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "X25519": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized algorithm name: MLKEM768-X25519"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3881,7 +3883,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized algorithm name: MLKEM768-P256"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -3911,7 +3914,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized algorithm name: MLKEM1024-P384"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -4010,7 +4014,7 @@
     },
     "bun": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T09:10:12.694Z",
+      "probedAt": "2026-12-12T12:55:16.945Z",
       "runtime": {
         "name": "Bun",
         "version": "1.4.5"
@@ -4669,7 +4673,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "X25519": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -4699,7 +4704,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -4729,7 +4735,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized algorithm name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -4828,7 +4835,7 @@
     },
     "llrt": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T09:10:58.710Z",
+      "probedAt": "2026-12-12T12:55:57.260Z",
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -5478,15 +5485,11 @@
         },
         "MLKEM768-X25519": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "X25519": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -5500,15 +5503,11 @@
         },
         "MLKEM768-P256": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "ECDH P-256": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -5522,15 +5521,11 @@
         },
         "MLKEM1024-P384": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-1024": false,
-                "ECDH P-384": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -5621,7 +5616,7 @@
     },
     "workerd": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T10:12:57.769Z",
+      "probedAt": "2026-12-12T13:42:47.746Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261207.1"
@@ -6420,7 +6415,7 @@
     },
     "workerd-flag": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T10:13:42.921Z",
+      "probedAt": "2026-12-12T13:43:20.883Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261207.1",
@@ -7074,15 +7069,11 @@
         },
         "MLKEM768-X25519": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "X25519": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -7104,7 +7095,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"MLKEM768-P256\" requested."
             },
             "encap": {
               "method": "encapsulateBits",
@@ -7134,7 +7126,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"MLKEM1024-P384\" requested."
             },
             "encap": {
               "method": "encapsulateBits",
@@ -7233,7 +7226,7 @@
     },
     "fastly": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T10:15:06.391Z",
+      "probedAt": "2026-12-12T13:44:23.308Z",
       "runtime": {
         "name": "Fastly Compute",
         "version": "js-compute 4.4.2 (viceroy 0.23.0)"
@@ -8003,7 +7996,7 @@
     },
     "chrome": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:53:30.298Z",
+      "probedAt": "2026-12-12T14:49:51.354Z",
       "runtime": {
         "name": "Chrome",
         "version": "159.0.8154.58"
@@ -8654,15 +8647,11 @@
         },
         "MLKEM768-X25519": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "X25519": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8684,7 +8673,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8714,7 +8704,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -8813,7 +8804,7 @@
     },
     "edge": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:54:13.214Z",
+      "probedAt": "2026-12-12T14:50:24.569Z",
       "runtime": {
         "name": "Edge",
         "version": "159.0.4402.55"
@@ -9464,15 +9455,11 @@
         },
         "MLKEM768-X25519": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "X25519": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -9494,7 +9481,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -9524,7 +9512,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -9623,7 +9612,7 @@
     },
     "chromium": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:54:56.293Z",
+      "probedAt": "2026-12-12T14:50:57.677Z",
       "runtime": {
         "name": "Chromium",
         "version": "159.0.8154.6"
@@ -10274,15 +10263,11 @@
         },
         "MLKEM768-X25519": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "X25519": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -10304,7 +10289,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -10334,7 +10320,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -10433,7 +10420,7 @@
     },
     "firefox": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:55:40.483Z",
+      "probedAt": "2026-12-12T14:51:31.440Z",
       "runtime": {
         "name": "Firefox",
         "version": "159.0"
@@ -11232,7 +11219,7 @@
     },
     "webkit": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:56:49.952Z",
+      "probedAt": "2026-12-12T14:52:26.953Z",
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -12031,7 +12018,7 @@
     },
     "servo": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:57:36.783Z",
+      "probedAt": "2026-12-12T14:52:58.762Z",
       "runtime": {
         "name": "Servo",
         "version": "0.9.0"
@@ -12681,15 +12668,11 @@
         },
         "MLKEM768-X25519": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "X25519": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -12711,7 +12694,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Unsupported algorithm: MLKEM768-P256"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -12741,7 +12725,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Unsupported algorithm: MLKEM1024-P384"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -12840,7 +12825,7 @@
     },
     "ladybird": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:58:32.060Z",
+      "probedAt": "2026-12-12T14:53:45.055Z",
       "runtime": {
         "name": "Ladybird",
         "version": "2026.50.1"
@@ -13498,7 +13483,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "X25519": true
-              }
+              },
+              "note": "NotSupportedError: Algorithm 'MLKEM768-X25519' is not supported for operation 'generateKey'"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -13528,7 +13514,8 @@
               "components": {
                 "ML-KEM-768": false,
                 "ECDH P-256": true
-              }
+              },
+              "note": "NotSupportedError: Algorithm 'MLKEM768-P256' is not supported for operation 'generateKey'"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -13558,7 +13545,8 @@
               "components": {
                 "ML-KEM-1024": false,
                 "ECDH P-384": true
-              }
+              },
+              "note": "NotSupportedError: Algorithm 'MLKEM1024-P384' is not supported for operation 'generateKey'"
             },
             "encap": {
               "method": "encapsulateBits",
@@ -13657,7 +13645,7 @@
     },
     "node-26": {
       "probeVersion": 12,
-      "probedAt": "2026-12-12T11:59:19.742Z",
+      "probedAt": "2026-12-12T14:54:21.701Z",
       "runtime": {
         "name": "Node.js",
         "version": "26.13.1"
@@ -14301,15 +14289,11 @@
         },
         "MLKEM768-X25519": {
           "works": true,
-          "native": "partial",
+          "native": true,
           "operations": {
             "keygen": {
               "method": "generateKey",
-              "by": "components",
-              "components": {
-                "ML-KEM-768": false,
-                "X25519": true
-              }
+              "by": "native"
             },
             "encap": {
               "method": "encapsulateBits",
