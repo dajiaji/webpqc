@@ -5,6 +5,8 @@ import {
   createHybridKemDecapsulator,
   createHybridKemEncapsulator,
   type CreateKemDecapsulator,
+  deriveHybridKemKeyPair,
+  type DeriveKemKeyPair,
   generateHybridKemKeyPair,
   HybridKemError,
   type WebCryptoOption,
@@ -580,6 +582,191 @@ SUITES.forEach((s) => {
       assertEquals(encap.calls, 5);
       assertEquals(decap.calls, 15);
       recipient.destroy();
+    });
+
+    describe("key generation", () => {
+      /**
+       * The methods which a runtime with the hybrid KEM has, without which
+       * key generation is not delegated: Node.js 20 and 22 have none.
+       */
+      function fakeKem() {
+        stub("encapsulateBits", isHybrid, notSupported);
+        stub("decapsulateBits", isHybrid, notSupported);
+      }
+
+      /** A key pair which the runtime "generates": one of the reference. */
+      async function fakeGenerated() {
+        fakeKem();
+        const seed = random(32);
+        const [pk] = await deriveHybridKemKeyPair(
+          seed,
+          s.derivePq,
+          s.deriveT,
+          s.js,
+        );
+        const pair = {
+          publicKey: { algorithm: { name: s.name }, type: "public" },
+          privateKey: { algorithm: { name: s.name }, type: "private" },
+        };
+        const generateKey = stub(
+          "generateKey",
+          isHybrid,
+          () => Promise.resolve(pair),
+        );
+        const exportKey = stub("exportKey", isHybrid, (args) => {
+          const [format, key] = args as [string, unknown];
+          return Promise.resolve(
+            bufferOf(
+              format === "raw-public" && key === pair.publicKey
+                ? pk
+                : format === "raw-seed" && key === pair.privateKey
+                ? seed
+                : new Uint8Array(0),
+            ),
+          );
+        });
+        return { pk, seed, generateKey, exportKey };
+      }
+
+      it("should generate the key pair in the runtime unless useWebCrypto is false", async () => {
+        for (const option of OPTIONS) {
+          const generated = await fakeGenerated();
+          const [pk, sk] = await generateHybridKemKeyPair(
+            s.derivePq,
+            s.deriveT,
+            optsOf(option),
+          );
+          assertEquals(pk.length, pkSize);
+          assertEquals(sk.length, 32);
+          const expected = delegates(option);
+          assertEquals(
+            generated.generateKey.calls,
+            expected ? 1 : 0,
+            `${option}`,
+          );
+          if (expected) {
+            assertEquals([pk, sk], [generated.pk, generated.seed]);
+            assertEquals(generated.exportKey.calls, 2);
+          } else {
+            assertNotEquals(sk, generated.seed);
+          }
+          // a key pair either way
+          const [ct, ss] = await referenceEncap(s, pk);
+          assertEquals(await referenceDecap(s, sk, ct), ss);
+          restore();
+        }
+      });
+
+      it("should ask the runtime for an extractable key pair which decapsulates", async () => {
+        const seen: unknown[][] = [];
+        fakeKem();
+        stub("generateKey", isHybrid, (args) => {
+          seen.push(args);
+          return notSupported();
+        });
+        await generateHybridKemKeyPair(s.derivePq, s.deriveT, {
+          useWebCrypto: true,
+        });
+        assertEquals(seen, [[{ name: s.name }, true, ["decapsulateBits"]]]);
+      });
+
+      it("should not call the functions of the components if the runtime generates the key pair", async () => {
+        const generated = await fakeGenerated();
+        let calls = 0;
+        const derivePq: DeriveKemKeyPair = (seed, opts) => {
+          calls++;
+          return s.derivePq(seed, opts);
+        };
+        const [, sk] = await generateHybridKemKeyPair(derivePq, s.deriveT, {
+          useWebCrypto: true,
+        });
+        assertEquals(sk, generated.seed);
+        assertEquals(calls, 0);
+        // but it has to be a function, and the traditional one a component
+        await assertRejects(
+          () =>
+            generateHybridKemKeyPair(
+              undefined as unknown as DeriveKemKeyPair,
+              s.deriveT,
+              { useWebCrypto: true },
+            ),
+          HybridKemError,
+          "the function of the post-quantum component must be a function",
+        );
+        await assertRejects(
+          () =>
+            generateHybridKemKeyPair(
+              s.derivePq,
+              s.derivePq as unknown as typeof s.deriveT,
+              { useWebCrypto: true },
+            ),
+          HybridKemError,
+          "the function of the traditional component must be one of a hybrid KEM",
+        );
+        await assertRejects(
+          () =>
+            generateHybridKemKeyPair(
+              s.derivePq,
+              { hybrid: s.deriveT.hybrid } as unknown as typeof s.deriveT,
+              { useWebCrypto: true },
+            ),
+          HybridKemError,
+          "the function of the traditional component must be a function",
+        );
+        assertEquals(generated.generateKey.calls, 1);
+      });
+
+      it("should fall back if the runtime fails to generate or export the key pair", async () => {
+        const fakes: (() => void)[] = [
+          // as the runtimes which do not implement the hybrid KEM
+          () => stub("generateKey", isHybrid, notSupported),
+          () => stub("generateKey", isHybrid, () => Promise.resolve(undefined)),
+          () => stub("exportKey", isHybrid, () => Promise.reject(new Error())),
+          // keys which are not of the sizes of the hybrid KEM
+          () =>
+            stub(
+              "exportKey",
+              isHybrid,
+              (args) =>
+                Promise.resolve(
+                  new ArrayBuffer(args[0] === "raw-seed" ? 31 : pkSize),
+                ),
+            ),
+          () =>
+            stub(
+              "exportKey",
+              isHybrid,
+              (args) =>
+                Promise.resolve(
+                  new ArrayBuffer(args[0] === "raw-seed" ? 32 : pkSize + 1),
+                ),
+            ),
+        ];
+        for (const [i, fake] of fakes.entries()) {
+          const generated = await fakeGenerated();
+          fake();
+          const [pk, sk] = await generateHybridKemKeyPair(
+            s.derivePq,
+            s.deriveT,
+            { ...s.js, useWebCrypto: true },
+          );
+          assertNotEquals(sk, generated.seed, `${i}`);
+          const [ct, ss] = await referenceEncap(s, pk);
+          assertEquals(await referenceDecap(s, sk, ct), ss, `${i}`);
+          restore();
+        }
+      });
+
+      it("should fall back if the runtime has no encapsulateBits()", async () => {
+        const generated = await fakeGenerated();
+        remove("encapsulateBits");
+        const [, sk] = await generateHybridKemKeyPair(s.derivePq, s.deriveT, {
+          ...s.js,
+          useWebCrypto: true,
+        });
+        assertNotEquals(sk, generated.seed);
+        assertEquals(generated.generateKey.calls, 0);
+      });
     });
   });
 });

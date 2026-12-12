@@ -226,6 +226,8 @@ describe("prototype pollution", () => {
           const [ct, ss] = await sender.encap();
           assertEquals(await recipient.decap(ct), ss);
           recipient.destroy();
+          // The components of the key generation, which it calls only where
+          // the runtime does not generate the key pair.
           await generateHybridKemKeyPair(derivePq, s.deriveT, opts);
           return [...read];
         };
@@ -246,7 +248,8 @@ describe("prototype pollution", () => {
           members,
           () => run({ useWebCrypto: true }),
         );
-        assertEquals(own.length >= 2, true);
+        // At least the encapsulator, which always creates its components.
+        assertEquals(own.length >= 1, true);
         for (const given of own) {
           assertEquals(given, true);
         }
