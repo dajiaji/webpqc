@@ -1,11 +1,11 @@
 # State of PQC in Web Runtimes
 
 The source of <https://dajiaji.github.io/webpqc/status/>: a page which shows
-which JavaScript runtimes have ML-KEM, ML-DSA and SLH-DSA in the Web
-Cryptography API
+which JavaScript runtimes have ML-KEM, ML-DSA, SLH-DSA and the hybrid KEMs in
+the Web Cryptography API
 ([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/)),
-and what `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` do on each of
-them.
+and what `@webpqc/mlkem`, `@webpqc/mldsa`, `@webpqc/slhdsa` and
+`@webpqc/hybridkem` do on each of them.
 
 ## How it works
 
@@ -20,13 +20,28 @@ its checks passed, `no` if none did, and `partial` otherwise.
 
 The probe also watches the calls of `crypto.subtle` made by `@webpqc/*`, to see
 per operation whether a package delegated to the native implementation or fell
-back to TypeScript, and why.
+back to TypeScript, and why. Key generation counts like the other operations: it
+is native only if the public key which the package returned is the one of the
+key pair which `generateKey` gave. A package is "all via Web Crypto" only if
+every operation, key generation included, was native. `@webpqc/hybridkem` is
+run with the ML-KEM of `@webpqc/mlkem`, and with its TypeScript X25519 for the
+runtimes which have none. Where a hybrid KEM is not delegated as a whole, the
+probe tells which of its components the Web Cryptography API did: ML-KEM by the
+same rule as above (its ciphertext is the one in the hybrid ciphertext; its key
+pair is derived from the seed in TypeScript), X25519 unless the TypeScript
+X25519 was called, and ECDH always, as `@webpqc/hybridkem` has ECDH only through
+the API. Such an operation is shown as "components", and counts as partly via
+Web Crypto.
+
+Results of a probe before version 12 did not watch key generation: it is shown
+as "not watched" there, and such a package is at most "partly via Web Crypto".
 
 `@webpqc/slhdsa` is run with every parameter set. The ones for small signatures
-(`s`) take seconds in TypeScript and minutes without a JIT compiler, so they use
-fixed test key pairs. The page probes the browser which opens it when its
-**check** button is pressed, in a worker; if it cannot, it probes in the main
-thread without the `s` parameter sets.
+(`s`) take seconds in TypeScript and minutes without a JIT compiler. The runtime
+is checked against fixed test key pairs of them, while `@webpqc/slhdsa`
+generates its own key pairs as an application does. The page probes the browser
+which opens it when its **check** button is pressed, in a worker; if it cannot,
+it probes in the main thread without the `s` parameter sets.
 
 FN-DSA (`@webpqc/fndsa`) and HQC (`@webpqc/hqc`) are shown in gray: they are not
 in the Web Cryptography API, so only `@webpqc/*` in TypeScript is checked.

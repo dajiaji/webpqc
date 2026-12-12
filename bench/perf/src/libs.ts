@@ -357,10 +357,12 @@ function webpqcEntry(suite: Suite, native: boolean): string {
   const forPrivateKey = kem ? w.createDecapsulator : w.createSigner;
   const names = [w.generateKeyPair, forPublicKey, forPrivateKey];
   if (expand !== undefined) names.push(expand);
-  const opts = w.native === undefined ? "" : `, { useWebCrypto: ${native} }`;
+  const option = w.native === undefined ? "" : `{ useWebCrypto: ${native} }`;
+  const opts = option && `, ${option}`;
+  // Key generation as well: by default, it is delegated where it can be.
   const lines = [
     `import { ${names.join(", ")} } from "${w.pkg}";
-export const keygen = () => ${w.generateKeyPair}();
+export const keygen = () => ${w.generateKeyPair}(${option});
 export async function generateKeyPair() {
 ${
       expand === undefined

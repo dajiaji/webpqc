@@ -5,7 +5,13 @@
 
 // Resolved to ./probe.js, the bundle which the browsers are probed with (see
 // build.ts).
-import { GROUPS, NOT_TAKEN, runProbe, UNSPECIFIED } from "./runner.ts";
+import {
+  GROUPS,
+  KEYGEN_WATCHED_SINCE,
+  NOT_TAKEN,
+  runProbe,
+  UNSPECIFIED,
+} from "./runner.ts";
 import type { BundleData, BundleRow, Sizes } from "./bundle.ts";
 import type { PerfData, PerfFile, PerfRow, Speed } from "./perf.ts";
 import type { WorkerMessage } from "./probe-worker.ts";
@@ -103,8 +109,16 @@ const TEXT = {
       "sign-context": "signing with a context",
       "verify-context": "verification with a context",
     } as Record<string, string>,
-    opKeygen: "webpqc always generates key pairs by itself",
     opNotInApi: "not in the Web Cryptography API",
+    opNotWatched: "not watched",
+    opKeygenEarlier:
+      "probed by an earlier version of the probe, which did not watch key generation",
+    byComponents: "components",
+    opComponents: (done: Record<string, boolean>) =>
+      "components: " +
+      Object.entries(done).map(([name, native]) =>
+        `${name} by ${native ? "Web Crypto" : "TypeScript"}`
+      ).join(", "),
     opNotCalled: (method: string) => `${method} was not called`,
     opNotTaken: "webpqc did not take its result",
     opNotRun: "not run",
@@ -155,7 +169,8 @@ const TEXT = {
     speedTitle: (s: Speed) =>
       `${s.mean.toPrecision(3)} ms per operation` +
       (s.rme === null ? "" : `, ±${s.rme.toFixed(1)}%`),
-    keygenNotNative: "webpqc generates key pairs by itself",
+    keygenNotNative:
+      "Not measured: the benchmark does not measure native key generation",
     notDelegated: "Not measured: webpqc did not delegate it in this run",
     noPerf:
       "No performance: the performance benchmark has not been run for this page.",
@@ -186,8 +201,15 @@ const TEXT = {
       "sign-context": "コンテキスト付きの署名",
       "verify-context": "コンテキスト付きの検証",
     } as Record<string, string>,
-    opKeygen: "webpqc は常に鍵ペアを自分で生成します",
     opNotInApi: "Web Cryptography API にありません",
+    opNotWatched: "未監視",
+    opKeygenEarlier: "鍵生成を監視しない以前のバージョンの調査による結果です",
+    byComponents: "コンポーネント",
+    opComponents: (done: Record<string, boolean>) =>
+      "コンポーネント: " +
+      Object.entries(done).map(([name, native]) =>
+        `${name} は ${native ? "Web Crypto" : "TypeScript"}`
+      ).join("、"),
     opNotCalled: (method: string) => `${method} は呼ばれませんでした`,
     opNotTaken: "webpqc が結果を採用しませんでした",
     opNotRun: "not run",
@@ -241,7 +263,8 @@ const TEXT = {
     speedTitle: (s: Speed) =>
       `1 回あたり ${s.mean.toPrecision(3)} ms` +
       (s.rme === null ? "" : `、±${s.rme.toFixed(1)}%`),
-    keygenNotNative: "webpqc は鍵ペアを自分で生成します",
+    keygenNotNative:
+      "測定なし: ベンチマークがネイティブの鍵生成を測定していないため",
     notDelegated: "測定なし: この実行では webpqc が委譲しませんでした",
     noPerf:
       "測定なし: このページのためにパフォーマンスのベンチマークが実行されていません。",
@@ -286,7 +309,7 @@ const UNSPECIFIED_GROUPS: Group[] = UNSPECIFIED.map((group) => ({
 // are in the API, but not in webpqc.
 const WEBPQC: Group[] = [
   ...GROUPS.filter((group) =>
-    ["ML-KEM", "ML-DSA", "SLH-DSA"].includes(group.name)
+    ["ML-KEM", "ML-DSA", "SLH-DSA", "Hybrid KEMs"].includes(group.name)
   ).map((group) => ({
     name: group.name,
     rows: group.features.map((f) => ({
@@ -294,12 +317,6 @@ const WEBPQC: Group[] = [
       features: [f],
       unsupported: f.includes("-SHA2-") || undefined,
     })),
-  })),
-  // In the API, but not in webpqc.
-  ...GROUPS.filter((group) => group.name === "Hybrid KEMs").map((group) => ({
-    name: group.name,
-    rows: group.features.map((f) => ({ label: f, features: [f] })),
-    unsupported: true,
   })),
   ...UNSPECIFIED_GROUPS,
 ];
@@ -548,24 +565,41 @@ function showDetail(
 
 /**
  * An operation of webpqc: what did it, and why, if that is not the method
- * which webpqc can delegate it to.
+ * which webpqc can delegate it to. `version` is the one of the probe.
  */
-function operationItem(name: string, o: WebpqcOperation): HTMLElement {
+function operationItem(
+  name: string,
+  o: WebpqcOperation,
+  version = KEYGEN_WATCHED_SINCE,
+): HTMLElement {
   const method = o.method === undefined
     ? undefined
     : `crypto.subtle.${o.method}()`;
   let cell: [kind: string, text: string];
   let note: string | undefined;
-  if (o.by === "native") {
+  if (
+    name === "keygen" && method === undefined && o.by === "typescript" &&
+    version < KEYGEN_WATCHED_SINCE
+  ) {
+    // An earlier probe did not watch key generation, which it recorded as
+    // done by webpqc if it did not fail.
+    cell = ["unknown", t().opNotWatched];
+    note = t().opKeygenEarlier;
+  } else if (o.by === "native") {
     cell = ["yes", t().native];
     note = method;
-  } else if (o.by === "typescript") {
-    cell = ["ts", "TypeScript"];
+  } else if (o.by === "typescript" || o.by === "components") {
+    cell = o.by === "typescript"
+      ? ["ts", "TypeScript"]
+      : ["partial", t().byComponents];
     note = method === undefined
-      ? name === "keygen" ? t().opKeygen : t().opNotInApi
+      ? t().opNotInApi
       : o.note === undefined
       ? t().opNotCalled(method)
       : `${method}: ${o.note === NOT_TAKEN ? t().opNotTaken : o.note}`;
+    if (o.components !== undefined) {
+      note += ` (${t().opComponents(o.components)})`;
+    }
   } else if (o.by === "failed") {
     cell = ["fail", t().failed];
     note = o.note;
@@ -601,7 +635,7 @@ function showWebpqcDetail(
     list.append(el("li", {}, t().notRunTitle));
   } else if (r.operations !== undefined) {
     for (const [name, o] of Object.entries(r.operations)) {
-      list.append(operationItem(name, o));
+      list.append(operationItem(name, o, column[1]?.probeVersion));
     }
   } else {
     // A result of a probe before the operations.
@@ -715,7 +749,11 @@ function renderNative(kind: Kinds, list: Column[]): void {
   table.append(body);
 }
 
-function webpqcStatus(r: WebpqcResult): HTMLElement {
+/** `version` is the one of the probe. */
+function webpqcStatus(
+  r: WebpqcResult,
+  version = KEYGEN_WATCHED_SINCE,
+): HTMLElement {
   // A result of an earlier probe, which did not run every parameter set.
   // Not run, here or by an earlier probe: the reason is shown.
   if (r.notRun) {
@@ -731,13 +769,15 @@ function webpqcStatus(r: WebpqcResult): HTMLElement {
     return el("span", { class: "cell fail", title: r.error }, t().failed);
   }
   // Supported, whatever does it: the color and the title tell which.
-  if (r.native === true) {
+  // An earlier probe did not watch key generation: it is not known that it
+  // was via Web Crypto too.
+  if (r.native === true && version >= KEYGEN_WATCHED_SINCE) {
     return el("span", {
       class: "cell yes",
       title: t().supportedNative,
     }, t().supported);
   }
-  if (r.native === "partial") {
+  if (r.native === true || r.native === "partial") {
     return el("span", {
       class: "cell partial",
       title: t().supportedPartly,
@@ -765,7 +805,7 @@ function webpqcCell(
   const button = el(
     "button",
     { type: "button", "aria-pressed": "false" },
-    webpqcStatus(r),
+    webpqcStatus(r, column[1]?.probeVersion),
   );
   button.addEventListener(
     "click",
@@ -1067,9 +1107,9 @@ function renderPerf(data: PerfData | undefined): void {
             ),
           );
         }
-        // Why there is no native number: webpqc generates key pairs itself,
-        // and delegates ML-KEM, ML-DSA and SLH-DSA only, where the runtime
-        // has them.
+        // Why there is no native number: the benchmark does not measure the
+        // native key generation, and webpqc delegates ML-KEM, ML-DSA and
+        // SLH-DSA only, where the runtime has them.
         const notNative = row.op === "keygen"
           ? t().keygenNotNative
           : prefix === "mlkem" || prefix === "mldsa" || prefix === "slhdsa"

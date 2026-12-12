@@ -5,6 +5,7 @@
  */
 declare module "@webpqc/fndsa";
 declare module "@webpqc/hqc";
+declare module "@webpqc/hybridkem";
 declare module "@webpqc/mlkem";
 declare module "@webpqc/mldsa";
 declare module "@webpqc/slhdsa";
