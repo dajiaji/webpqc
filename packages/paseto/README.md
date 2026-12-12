@@ -5,6 +5,8 @@
 <h1 align="center">@webpqc/paseto</h1>
 
 <div align="center">
+<a href="https://jsr.io/@webpqc/paseto"><img src="https://jsr.io/badges/@webpqc/paseto" alt="JSR"/></a>
+<a href="https://www.npmjs.com/package/@webpqc/paseto"><img src="https://img.shields.io/npm/v/@webpqc/paseto?color=%23EE3214" alt="NPM"/></a>
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_browsers.yml/badge.svg" alt="Browser CI" />
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_node.yml/badge.svg" alt="Node.js CI" />
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_deno.yml/badge.svg" alt="Deno CI" />
@@ -46,9 +48,19 @@ PASETO (Platform-Agnostic Security Tokens) for post-quantum cryptography, writte
 
 ## Installation
 
-`@webpqc/paseto` is unreleased. In this repository's Deno workspace, import it
-by name as shown below. For the signed token example, run `deno task sync:sha3`
-from the repository root first.
+`@webpqc/paseto` is published on [JSR](https://jsr.io/@webpqc/paseto) and
+[npm](https://www.npmjs.com/package/@webpqc/paseto). This ESM-only package
+requires Node.js 20 or later. The signed token example also uses
+`@webpqc/mldsa`.
+
+```sh
+# Node.js, Cloudflare Workers and Bun, using npm:
+npm install @webpqc/paseto @webpqc/mldsa
+# Node.js, Cloudflare Workers and Bun, using jsr:
+npx jsr add @webpqc/paseto @webpqc/mldsa
+# Deno:
+deno add jsr:@webpqc/paseto jsr:@webpqc/mldsa
+```
 
 ## Usage
 
