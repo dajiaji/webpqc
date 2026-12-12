@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.1.0
+
+Released 2026-12-12
 
 - `encryptClaims` and `signClaims` reject an "exp" which `JSON.stringify` writes
   as nothing: a function, a symbol, or an object whose `toJSON` gives
