@@ -5,6 +5,8 @@
 <h1 align="center">@webpqc/hybridkem</h1>
 
 <div align="center">
+<a href="https://jsr.io/@webpqc/hybridkem"><img src="https://jsr.io/badges/@webpqc/hybridkem" alt="JSR"/></a>
+<a href="https://www.npmjs.com/package/@webpqc/hybridkem"><img src="https://img.shields.io/npm/v/@webpqc/hybridkem?color=%23EE3214" alt="NPM"/></a>
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_browsers.yml/badge.svg" alt="Browser CI" />
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_node.yml/badge.svg" alt="Node.js CI" />
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_deno.yml/badge.svg" alt="Deno CI" />
@@ -44,9 +46,19 @@ Hybrid KEMs combining ML-KEM with traditional key exchange in TypeScript.<br>
 
 ## Installation
 
-`@webpqc/hybridkem` is unreleased. Run `deno task sync:sha3` from the repository
-root, then import `@webpqc/hybridkem` and `@webpqc/mlkem` by name in this
-repository's Deno workspace.
+`@webpqc/hybridkem` is published on [JSR](https://jsr.io/@webpqc/hybridkem) and
+[npm](https://www.npmjs.com/package/@webpqc/hybridkem). This ESM-only package
+requires Node.js 20 or later. Install `@webpqc/mlkem` 3.1.0 or later for the
+ML-KEM component.
+
+```sh
+# Node.js, Cloudflare Workers and Bun, using npm:
+npm install @webpqc/hybridkem @webpqc/mlkem
+# Node.js, Cloudflare Workers and Bun, using jsr:
+npx jsr add @webpqc/hybridkem @webpqc/mlkem
+# Deno:
+deno add jsr:@webpqc/hybridkem jsr:@webpqc/mlkem
+```
 
 ## Usage
 
