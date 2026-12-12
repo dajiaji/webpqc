@@ -17,12 +17,17 @@ const PARTS = {
   error: "HybridKemError",
   /** src/hash.ts with src/sha3/keccak.ts: SHAKE256 and SHA3-256 */
   hash: "Uint32Array(50)",
-  /** src/hybridKemEncapsulator.ts */
-  hybridEncapsulator: '"raw-public"',
-  /** src/hybridKemDecapsulator.ts */
-  hybridDecapsulator: '"raw-seed"',
-  /** What encapsulates in src/xdh.ts and src/ecdh.ts */
-  encapsulation: "generateKey",
+  /** src/hybridKemEncapsulator.ts: the usage of the key which it imports */
+  hybridEncapsulator: '"encapsulateBits"',
+  /** src/hybridKemDecapsulator.ts: the name of the private key */
+  hybridDecapsulator: '"sk"',
+  /** The key generation of the hybrid KEM in the Web Cryptography API */
+  hybridKeyGen: '["decapsulateBits"]',
+  /**
+   * What encapsulates in src/xdh.ts and src/ecdh.ts: the ephemeral key pair,
+   * which is not extractable.
+   */
+  encapsulation: '!1,["deriveBits"]);',
   /** What decapsulates, of the hybrid KEM and of its traditional component */
   decapsulation: "has been destroyed",
   /** src/xdh.ts: the PrivateKeyInfo of an X25519 private key */
@@ -73,9 +78,9 @@ const ENTRIES: Entry[] = [
   },
   {
     name: "x25519KeyGen",
-    parts: ["error", "hash", "xdh"],
+    parts: ["error", "hash", "hybridKeyGen", "xdh"],
     names: ["MLKEM768-X25519"],
-    maxSize: 11300,
+    maxSize: 12800,
   },
   {
     // No X25519 in TypeScript: it is not asked for.
@@ -135,7 +140,7 @@ const ENTRIES: Entry[] = [
     name: "allKems",
     parts: Object.keys(PARTS) as Part[],
     names: NAMES,
-    maxSize: 23600,
+    maxSize: 24500,
   },
 ];
 

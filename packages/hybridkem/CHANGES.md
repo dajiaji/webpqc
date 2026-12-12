@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+- `generateHybridKemKeyPair()` delegates key generation to the hybrid KEM of the
+  Web Cryptography API, as an encapsulator and a decapsulator delegate the other
+  operations: with the option `useWebCrypto` on the same terms, `"auto"`
+  included. It generates an extractable key pair there and exports it as
+  `raw-public` and `raw-seed`, and derives one from a random seed by the
+  components as before if the runtime cannot. The functions of the components
+  are then not called, as those of a decapsulator are not where the runtime has
+  the hybrid KEM.
+
 ## Version 0.0.1
 
 Released 2026-12-12

@@ -78,6 +78,7 @@ const LOW_ORDER = [
  */
 function componentsOnly(): void {
   stub("importKey", (name) => name.startsWith("MLKEM"), notSupported);
+  stub("generateKey", (name) => name.startsWith("MLKEM"), notSupported);
 }
 
 /** A call of a function of a component: its first argument and its options. */
