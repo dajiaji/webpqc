@@ -33,12 +33,39 @@ See the README of each package for installation and usage.
 
 ## Design Direction
 
-The algorithms are implemented in TypeScript. This project uses the native
-implementations defined by
+The algorithms are implemented in TypeScript. ML-KEM, ML-DSA and SLH-DSA also
+support the native implementations defined by
 [Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/)
-when available, and falls back to the TypeScript ones otherwise. This is done
-for ML-KEM (`@webpqc/mlkem`), ML-DSA (`@webpqc/mldsa`) and SLH-DSA
-(`@webpqc/slhdsa`) so far, and is planned for the other algorithms.
+and fall back to TypeScript when the runtime lacks support.
+
+### Web Cryptography API
+
+Set `useWebCrypto` when generating a key pair or creating a signer, verifier,
+encapsulator or decapsulator. Each call has its own setting.
+
+| `useWebCrypto`     | Behavior                                                                      |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `"auto"` (default) | Use native support when available, avoiding experimental warnings on Node.js. |
+| `true`             | Prefer native support even if Node.js warns. Fall back when unavailable.      |
+| `false`            | Use only TypeScript implementations.                                          |
+
+For example, `await createMlDsa65Signer(sk, { useWebCrypto: false })` selects
+TypeScript for signing.
+
+ML-DSA and SLH-DSA always use TypeScript to derive key pairs from seeds and to
+sign with an explicit `seed`. Signing and verification also fall back to
+TypeScript when the runtime lacks support for a nonempty `context`, as with
+ML-DSA on Deno 2.9.8.
+
+- ML-DSA uses TypeScript to expand private keys and to sign with expanded keys.
+- SLH-DSA uses TypeScript for deterministic signing and, with `"auto"`, for all
+  operations on Node.js.
+- HQC and FN-DSA currently use TypeScript regardless of the setting.
+
+[`@webpqc/hybridkem`](./packages/hybridkem/) applies the setting to both the
+hybrid KEM and its components. With `false`, X-Wing requires the package's
+`x25519` function as an option. The P-256 and P-384 variants require Web Crypto
+ECDH and reject `false`.
 
 ## State of PQC in Web Runtimes
 
