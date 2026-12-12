@@ -3,8 +3,9 @@
 `v5.json` and `v6.json` are the test vectors of PASETO Version 5 and Version 6,
 as they are in
 [paseto-standard/test-vectors](https://github.com/paseto-standard/test-vectors)
-at the commit `4170fae676d9769b72957fa0231a3c6d865e6dad` ("post-quantum test
-vectors", 2026-12-05). They are for the specification of PASETO v1.1.0
+at the commit `ab6a5cc6cb5ce3a833051e299a9e4e60db426699` ("Fix #23",
+2026-12-11), which makes every payload of a token to be accepted a JSON object.
+They are for the specification of PASETO v1.1.0
 ([paseto-standard/paseto-spec](https://github.com/paseto-standard/paseto-spec/tree/v1.1.0)).
 
 The files in `paserk/` are the test vectors of PASERK for the types which the

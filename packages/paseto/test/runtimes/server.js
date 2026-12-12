@@ -54,8 +54,8 @@ const VERSIONS = {
         name: "5-E-5",
         key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
         token:
-          "v5.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh-b7uId7cwz9fk52--X4VVH1jUNFN-yONjWdg68st9AtURC3l4zWZnyLxzf9FYq5qJ6StZLvRAOrGuUZ4fmXwWZnfM.eyAia2lkIjogInRlc3Qta2V5IiB9",
-        payload: "PASETO ☃\u0000message",
+          "v5.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh-wjdU5zeIxLUPqmtG3xmkGU8hhrgRLRhmmwFB59TEcKUvUGaIxCrGzkj8H5fbqoakkHkfY1G5YnTmxmhcHZPlR8VT_PooM867VwdIDXJH9PHUW.eyAia2lkIjogInRlc3Qta2V5IiB9",
+        payload: '{"data":"PASETO ☃\\u0000message"}',
         footer: '{ "kid": "test-key" }',
         implicit: "tenant:test",
       },
@@ -63,7 +63,7 @@ const VERSIONS = {
         name: "5-F-1",
         key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
         token:
-          "v5.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh-b7uId7cwz9fk52--X4VVH1jUNFN-yONjWdg68st9AtURC3l4zWZnyLxzf9FYq5qJ6StZLvRAOrGuUZ4fmXwWZnfI.eyAia2lkIjogInRlc3Qta2V5IiB9",
+          "v5.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh-wjdU5zeIxLUPqmtG3xmkGU8hhrgRLRhmmwFB59TEcKUvUGaIxCrGzkj8H5fbqoakkHkfY1G5YnTmxmhcHZPlR8VT_PooM867VwdIDXJH9PHUX.eyAia2lkIjogInRlc3Qta2V5IiB9",
         footer: '{ "kid": "test-key" }',
         implicit: "tenant:test",
       },
@@ -97,8 +97,8 @@ const VERSIONS = {
         name: "6-E-5",
         key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
         token:
-          "v6.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh_5ewPzRclKkK54CmzvmLakvAos4BGAfV1O3UpefxI51VkKet_PKHqiwP9XlyPUuz_AIg.eyAia2lkIjogInRlc3Qta2V5IiB9",
-        payload: "PASETO ☃\u0000message",
+          "v6.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh_SGDTXZedISBSrS1LPv4rlOfdWfg_uqIW-CjhJiz9MV-YgQ6iDKBNJ7iQ3q0ag_ugl553u5xU2duZgBKN2RIvy5x0.eyAia2lkIjogInRlc3Qta2V5IiB9",
+        payload: '{"data":"PASETO ☃\\u0000message"}',
         footer: '{ "kid": "test-key" }',
         implicit: "tenant:test",
       },
@@ -106,7 +106,7 @@ const VERSIONS = {
         name: "6-F-1",
         key: "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
         token:
-          "v6.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh_5ewPzRclKkK54CmzvmLakvAos4BGAfV1O3UpefxI51VkKet_PKHqiwP9XlyPUuz_AIw.eyAia2lkIjogInRlc3Qta2V5IiB9",
+          "v6.local.AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh_SGDTXZedISBSrS1LPv4rlOfdWfg_uqIW-CjhJiz9MV-YgQ6iDKBNJ7iQ3q0ag_ugl553u5xU2duZgBKN2RIvy5xw.eyAia2lkIjogInRlc3Qta2V5IiB9",
         footer: '{ "kid": "test-key" }',
         implicit: "tenant:test",
       },

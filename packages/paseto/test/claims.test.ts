@@ -113,7 +113,8 @@ describe("the test vectors whose payloads are claims", () => {
         PasetoError,
         'the token has expired ("exp")',
       );
-      // The tests whose payloads are not claims.
+      // The tests whose claims have no "exp": "{}" (E-1), and one with a
+      // footer and an implicit assertion (E-5).
       for (
         const other of [
           `${v.version.slice(1)}-E-1`,
@@ -121,15 +122,18 @@ describe("the test vectors whose payloads are claims", () => {
         ]
       ) {
         const u = (await loadVectors(v.version)).find((t) => t.name === other)!;
+        const implicitAssertion = utf8(u["implicit-assertion"]);
         await assertRejects(
-          () =>
-            decryptClaims(decryptor, u.token, {
-              implicitAssertion: utf8(u["implicit-assertion"]),
-              nonExpiring: true,
-            }),
+          () => decryptClaims(decryptor, u.token, { implicitAssertion }),
           PasetoError,
-          "the payload must be a JSON object",
+          '"exp" must be present',
         );
+        const { claims, footer } = await decryptClaims(decryptor, u.token, {
+          implicitAssertion,
+          nonExpiring: true,
+        });
+        assertEquals(claims, JSON.parse(u.payload!));
+        assertEquals(footer, utf8(u.footer));
       }
     })
   );
