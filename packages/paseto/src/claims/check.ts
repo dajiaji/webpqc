@@ -7,6 +7,8 @@ import { secondsOf } from "./datetime.ts";
 /**
  * Reads a claim which is a DateTime: "exp", "nbf" or "iat".
  *
+ * @param required Whether the claims have to have it: what is not there is
+ *   then not a DateTime either.
  * @returns The seconds since 1970-01-01T00:00:00Z, or undefined if the
  *   claims do not have it.
  * @throws {PasetoError} if it is not a DateTime.
@@ -14,9 +16,10 @@ import { secondsOf } from "./datetime.ts";
 export function dateOf(
   claims: Record<string, unknown>,
   name: string,
+  required?: boolean,
 ): number | undefined {
   const value = ownOf(claims, name);
-  if (value === undefined) {
+  if (value === undefined && !required) {
     return undefined;
   }
   const seconds = secondsOf(value);
@@ -34,10 +37,17 @@ export function dateOf(
  * token checks so the claims which it writes, as what reads one does the
  * ones which it reads, so that no token is made which is rejected for them.
  *
- * @throws {PasetoError} if one is not of its type.
+ * @param expiring Whether the claims have to have "exp": the ones of a token
+ *   which is made to expire.
+ * @throws {PasetoError} if one is not of its type, or if "exp" has to be
+ *   there and is not.
  */
-export function checkClaims(claims: Record<string, unknown>): void {
-  for (const name of ["exp", "nbf", "iat"]) {
+export function checkClaims(
+  claims: Record<string, unknown>,
+  expiring?: boolean,
+): void {
+  dateOf(claims, "exp", expiring);
+  for (const name of ["nbf", "iat"]) {
     dateOf(claims, name);
   }
   for (const name of ["iss", "sub", "aud", "jti"]) {

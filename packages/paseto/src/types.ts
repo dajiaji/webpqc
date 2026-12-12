@@ -218,6 +218,10 @@ export type DeriveMlDsaKeyPair = (
 /**
  * The function of ML-DSA which creates a signer for a private key, which is
  * the seed: `createMlDsa87Signer` of `@webpqc/mldsa`, for example.
+ *
+ * The seed which it is given is erased once the signer is created: the
+ * signer has to hold a copy of it, or what it makes out of it, as the one of
+ * `@webpqc/mldsa` does, and not the array itself.
  */
 export type CreateMlDsaSigner = (sk: Uint8Array) => Promise<MlDsaSigner>;
 

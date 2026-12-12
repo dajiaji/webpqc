@@ -359,6 +359,32 @@ PURPOSES.forEach((p) =>
         );
       });
 
+      it("should reject an exp which is written as nothing, unless the token may never expire", async () => {
+        // JSON.stringify leaves each of them out: the token would have no
+        // "exp", and no default one either, as the claims have one.
+        const values: unknown[] = [
+          () => 1,
+          Symbol("exp"),
+          { toJSON: () => undefined },
+        ];
+        for (const exp of values) {
+          for (const opts of [{ now: NOW }, { now: NOW, expiresIn: 60 }]) {
+            await assertRejects(
+              () => p.write({ sub: "alice", exp: exp as string }, opts),
+              PasetoError,
+              '"exp" must be a DateTime',
+            );
+          }
+          // It is not a claim of a token which is not to expire, as any
+          // other value which is written as nothing is not.
+          const token = await p.write(
+            { sub: "alice", exp: exp as string },
+            { nonExpiring: true },
+          );
+          assertEquals(textOf(await p.payloadOf(token)), '{"sub":"alice"}');
+        }
+      });
+
       it("should reject claims which JSON cannot represent", async () => {
         const cyclic: Record<string, unknown> = {};
         cyclic.self = cyclic;

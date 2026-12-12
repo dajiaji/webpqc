@@ -1,5 +1,23 @@
 # Changes
 
+## Unreleased
+
+- `encryptClaims` and `signClaims` reject an "exp" which `JSON.stringify` writes
+  as nothing: a function, a symbol, or an object whose `toJSON` gives
+  `undefined`. The claims were given no default "exp", as they had one, and the
+  token was made without any: one which never expires, which only the option
+  `nonExpiring` is to make. With `nonExpiring`, such an "exp" is still left out,
+  as any other claim which is written as nothing is. `decryptClaims` and
+  `verifyClaims` rejected the token, unless they were given `nonExpiring`.
+  Claims of the type `PasetoClaims`, whose "exp" is a string, were not affected.
+- `createV5Signer` and `createV6Signer` give the function which derives the key
+  pair a copy of the seed of its own. One which gives the array which it is
+  given back as the private key, which is erased, had the signer of ML-DSA
+  created for a seed of zeros: its tokens were rejected by a verifier of the
+  public key. The functions of `@webpqc/mldsa`, which copy the seed, were not
+  affected. The function which creates the signer is still given a seed which is
+  erased once the signer is created, of which the signer has to hold a copy.
+
 ## Version 0.0.1
 
 Released 2026-12-12
