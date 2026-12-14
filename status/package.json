@@ -16,7 +16,7 @@
   "devDependencies": {
     "@fastly/js-compute": "4.4.2",
     "@types/node": "26.6.11",
-    "electron": "45.6.1",
+    "electron": "45.7.0",
     "esbuild": "0.28.2",
     "playwright": "1.65.2",
     "typescript": "7.0.2",
