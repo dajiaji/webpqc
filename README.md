@@ -84,38 +84,21 @@ sending PRs.
 
 ## References
 
-- [NIST FIPS 202](https://csrc.nist.gov/pubs/fips/202/final): SHA-3 Standard:
-  Permutation-Based Hash and Extendable-Output Functions
-- [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final):
-  Module-Lattice-Based Key-Encapsulation Mechanism Standard
-- [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final):
-  Module-Lattice-Based Digital Signature Standard
-- [NIST FIPS 205](https://csrc.nist.gov/pubs/fips/205/final): Stateless
-  Hash-Based Digital Signature Standard
-- [Falcon specification v1.2](https://falcon-sign.info/falcon.pdf): Falcon:
-  Fast-Fourier Lattice-based Compact Signatures over NTRU
-- [HQC specifications v5.1](https://pqc-hqc.org/resources.html): Hamming
-  Quasi-Cyclic
+- [NIST FIPS 202: SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions](https://csrc.nist.gov/pubs/fips/202/final)
+- [NIST FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard](https://csrc.nist.gov/pubs/fips/203/final)
+- [NIST FIPS 204: Module-Lattice-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/204/final)
+- [NIST FIPS 205: Stateless Hash-Based Digital Signature Standard](https://csrc.nist.gov/pubs/fips/205/final)
+- [Falcon specification v1.2: Falcon: Fast-Fourier Lattice-based Compact Signatures over NTRU](https://falcon-sign.info/falcon.pdf)
+- [HQC specifications v5.1: Hamming Quasi-Cyclic](https://pqc-hqc.org/resources.html)
 - [Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/)
-- [draft-irtf-cfrg-hybrid-kems-12](https://datatracker.ietf.org/doc/draft-irtf-cfrg-hybrid-kems/12/):
-  Hybrid PQ/T Key Encapsulation Mechanisms
-- [draft-irtf-cfrg-concrete-hybrid-kems-04](https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/04/):
-  Concrete Hybrid PQ/T Key Encapsulation Mechanisms
-- [draft-connolly-cfrg-xwing-kem-10](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/10/):
-  X-Wing: general-purpose hybrid post-quantum KEM
-- [RFC 7748](https://www.rfc-editor.org/rfc/rfc7748.html): Elliptic Curves for
-  Security
-- [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515.html): JSON Web Signature
-  (JWS)
-- [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html): JSON Web Token (JWT)
-- [RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html): JSON Web Key (JWK)
-  Thumbprint
-- [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html): ML-DSA for JSON
-  Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption
-  (COSE)
-- [draft-ietf-cose-sphincs-plus-11](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/11/):
-  SLH-DSA for JOSE and COSE
-- [PASETO specification](https://github.com/paseto-standard/paseto-spec/tree/v1.1.0):
-  Platform-Agnostic Security Tokens
-- [PASERK](https://github.com/paseto-standard/paserk/tree/v1.1.0):
-  Platform-Agnostic Serialized Keys
+- [draft-irtf-cfrg-hybrid-kems-12: Hybrid PQ/T Key Encapsulation Mechanisms](https://datatracker.ietf.org/doc/draft-irtf-cfrg-hybrid-kems/12/)
+- [draft-irtf-cfrg-concrete-hybrid-kems-04: Concrete Hybrid PQ/T Key Encapsulation Mechanisms](https://datatracker.ietf.org/doc/draft-irtf-cfrg-concrete-hybrid-kems/04/)
+- [draft-connolly-cfrg-xwing-kem-10: X-Wing: general-purpose hybrid post-quantum KEM](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/10/)
+- [RFC 7748: Elliptic Curves for Security](https://www.rfc-editor.org/rfc/rfc7748.html)
+- [RFC 7515: JSON Web Signature (JWS)](https://www.rfc-editor.org/rfc/rfc7515.html)
+- [RFC 7519: JSON Web Token (JWT)](https://www.rfc-editor.org/rfc/rfc7519.html)
+- [RFC 7638: JSON Web Key (JWK) Thumbprint](https://www.rfc-editor.org/rfc/rfc7638.html)
+- [RFC 9964: ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
+- [draft-ietf-cose-sphincs-plus-11: SLH-DSA for JOSE and COSE](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/11/)
+- [PASETO specification: Platform-Agnostic Security Tokens](https://github.com/paseto-standard/paseto-spec/tree/v1.1.0)
+- [PASERK: Platform-Agnostic Serialized Keys](https://github.com/paseto-standard/paserk/tree/v1.1.0)
