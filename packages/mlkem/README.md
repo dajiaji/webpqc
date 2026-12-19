@@ -6,7 +6,7 @@
 
 <div align="center">
 <a href="https://jsr.io/@webpqc/mlkem"><img src="https://jsr.io/badges/@webpqc/mlkem" alt="JSR"/></a>
-<a href="https://www.npmjs.com/package/mlkem"><img src="https://img.shields.io/npm/v/mlkem?color=%23EE3214" alt="NPM"/></a>
+<a href="https://www.npmjs.com/package/@webpqc/mlkem"><img src="https://img.shields.io/npm/v/@webpqc/mlkem?color=%23EE3214" alt="NPM"/></a>
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_browsers.yml/badge.svg" alt="Browser CI" />
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_node.yml/badge.svg" alt="Node.js CI" />
 <img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_deno.yml/badge.svg" alt="Deno CI" />
@@ -52,28 +52,30 @@ Based on
 
 ## Installation
 
-The same code is published as `@webpqc/mlkem` on
-[JSR](https://jsr.io/@webpqc/mlkem) and
-[npm](https://www.npmjs.com/package/@webpqc/mlkem), and as
-[`mlkem`](https://www.npmjs.com/package/mlkem) and
-[`crystals-kyber-js`](https://www.npmjs.com/package/crystals-kyber-js) (v2 and
-later; v1 is CRYSTALS-KYBER) on npm. It is an ESM-only package, and requires
-Node.js 20 or later.
+`@webpqc/mlkem` is published on [JSR](https://jsr.io/@webpqc/mlkem) and
+[npm](https://www.npmjs.com/package/@webpqc/mlkem). It is an ESM-only package,
+and requires Node.js 20 or later.
 
 ```sh
 # Node.js, Cloudflare Workers and Bun, using npm:
-npm install mlkem
+npm install @webpqc/mlkem # or mlkem (@webpqc/mlkem is recommended)
 # Node.js, Cloudflare Workers and Bun, using jsr:
 npx jsr add @webpqc/mlkem
 # Deno:
 deno add jsr:@webpqc/mlkem
 ```
 
-In browsers, import it from a CDN such as `https://esm.sh/mlkem@<SEMVER>`.
+In browsers, import it from a CDN such as
+`https://esm.sh/@webpqc/mlkem@<SEMVER>`.
 
-> [!NOTE]
-> The JSR package was formerly `@dajiaji/mlkem` (`2.0.0` - `3.0.0`), which is no
-> longer updated.
+The same code is, or was, also published under other names:
+
+| Package             | Registry                                                                                | Status                                                      |
+| ------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `@webpqc/mlkem`     | [JSR](https://jsr.io/@webpqc/mlkem), [npm](https://www.npmjs.com/package/@webpqc/mlkem) | Recommended.                                                |
+| `mlkem`             | [npm](https://www.npmjs.com/package/mlkem)                                              | Maintained: the same content as `@webpqc/mlkem`.            |
+| `crystals-kyber-js` | [npm](https://www.npmjs.com/package/crystals-kyber-js)                                  | Archived at `3.2.0`. ML-KEM since v2: v1 is CRYSTALS-KYBER. |
+| `@dajiaji/mlkem`    | [JSR](https://jsr.io/@dajiaji/mlkem)                                                    | Archived: `3.0.0` is the last version.                      |
 
 ## Usage
 
@@ -82,7 +84,7 @@ import {
   createMlKem768Decapsulator,
   createMlKem768Encapsulator,
   generateMlKem768KeyPair,
-} from "mlkem"; // or "@webpqc/mlkem"
+} from "@webpqc/mlkem"; // or "mlkem" (@webpqc/mlkem is recommended)
 
 // A recipient generates a key pair. The private key is a 64-octet seed.
 // The functions of ML-KEM-512 and ML-KEM-1024 are also available, and

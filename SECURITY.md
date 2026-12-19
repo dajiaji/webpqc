@@ -29,14 +29,13 @@ backported to the earlier ones.
 | < 2.7.0 | :x:                |
 
 This package is also published as [mlkem](https://www.npmjs.com/package/mlkem)
-and [crystals-kyber-js](https://www.npmjs.com/package/crystals-kyber-js) on npm,
-which have the same content and the same versions: the table applies to them as
-well.
+on npm, which has the same content and the same versions: the table applies to
+it as well.
 
-Security fixes for `2.7.x` are released as `mlkem` and `crystals-kyber-js` on
-npm only. `@webpqc/mlkem` starts at `3.0.0`, and the former JSR package
-`@dajiaji/mlkem`, which has `2.7.0` - `2.7.2`, is no longer updated: please
-switch to `@webpqc/mlkem` on JSR.
+Security fixes for `2.7.x` are released as `mlkem` on npm only. `@webpqc/mlkem`
+starts at `3.0.0`, and the former JSR package `@dajiaji/mlkem`, which has
+`2.7.0` - `2.7.2`, is no longer updated: please switch to `@webpqc/mlkem` on
+JSR.
 
 ### Others
 

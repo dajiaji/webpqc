@@ -125,9 +125,8 @@ jobs:
           }
           # A staging failure does not stop the remaining packages; the step
           # fails at the end if any package could not be staged.
-          stage_if_needed crystals-kyber-js
-          stage_if_needed mlkem
           stage_if_needed webpqc-mlkem
+          stage_if_needed mlkem
           stage_if_needed webpqc-mldsa
           stage_if_needed webpqc-hqc
           stage_if_needed webpqc-slhdsa

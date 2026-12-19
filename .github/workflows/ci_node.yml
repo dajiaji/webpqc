@@ -37,14 +37,10 @@ jobs:
           deno task npm-link
           deno task npm-pack
       - name: Run npm publish --dry-run
-        working-directory: ./npm/mlkem
-        if: matrix.node-version < 24
-        run: npm publish --dry-run
-      - name: Run npm publish --dry-run
-        working-directory: ./npm/crystals-kyber-js
-        if: matrix.node-version < 24
-        run: npm publish --dry-run
-      - name: Run npm publish --dry-run
         working-directory: ./npm/webpqc-mlkem
+        if: matrix.node-version < 24
+        run: npm publish --dry-run
+      - name: Run npm publish --dry-run
+        working-directory: ./npm/mlkem
         if: matrix.node-version < 24
         run: npm publish --dry-run
