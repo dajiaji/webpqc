@@ -164,7 +164,7 @@ async function main(): Promise<void> {
   }
   const opList: readonly Op[] = opts.op === undefined
     ? OPS
-    : opts.op.map((op) => {
+    : [...new Set(opts.op)].map((op) => {
       if (!(OPS as readonly string[]).includes(op)) {
         throw new Error(`Unknown operation: ${op}`);
       }
