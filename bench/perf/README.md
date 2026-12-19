@@ -1,8 +1,8 @@
 # Performance benchmark
 
 Compares the runtime performance of `@webpqc/mlkem`, `@webpqc/mldsa`,
-`@webpqc/hqc`, `@webpqc/slhdsa` and `@webpqc/fndsa` on Node.js, Deno or Chrome
-with two other implementations, using the same parameter sets as
+`@webpqc/hqc`, `@webpqc/slhdsa` and `@webpqc/fndsa` on Node.js, Deno, Bun or
+Chrome with two other implementations, using the same parameter sets as
 [`bench/bundle`](../bundle/README.md):
 
 - [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), the
@@ -39,6 +39,7 @@ The tool runs on Node.js and runs the measurement
 | ---------------- | -------------------------------------------------------- |
 | `node` (default) | The Node.js which runs the tool                          |
 | `deno`           | The Deno in `PATH`                                       |
+| `bun`            | The Bun in `PATH`                                        |
 | `chrome`         | The installed stable Chrome, headless through Playwright |
 
 Chrome runs on a cross-origin-isolated page, so that `performance.now()` has a
@@ -46,7 +47,7 @@ resolution of 5 µs. To install Chrome, run `npx playwright install chrome`.
 
 ## Usage
 
-Requires Node.js >= 24, npm and Deno, and Chrome to measure on it.
+Requires Node.js >= 24, npm and Deno, and Bun or Chrome to measure on it.
 
 ```sh
 cd bench/perf
@@ -64,6 +65,7 @@ npm start -- --filter slhdsashake128f --time 3000 --rounds 6
 npm start -- --filter mldsa --message 1024
 npm start -- --filter jose
 npm start -- --runtime deno --json results.deno.json
+npm start -- --runtime bun --json results.bun.json
 npm start -- --runtime chrome --json results.chrome.json
 ```
 

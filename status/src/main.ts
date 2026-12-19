@@ -8,8 +8,8 @@
  * results are written to results.json, and the page which shows them to
  * dist/site. The page also shows the sizes of the bundles which the bundle
  * size benchmark (bench/bundle) measured, and the performance which the
- * performance benchmark (bench/perf) measured on Chrome, Node.js and Deno, if
- * they have been run.
+ * performance benchmark (bench/perf) measured on Chrome, Node.js, Deno and
+ * Bun, if they have been run.
  */
 
 import { execFileSync } from "node:child_process";
@@ -46,9 +46,10 @@ Options:
                   shows (default: bench/bundle/results.json); the page shows
                   no sizes if there are none
   --perf <path>   The results of the performance benchmark on a runtime
-                  (Chrome, Node.js or Deno), which the page shows; repeatable
-                  (default: bench/perf/results.json, results.chrome.json and
-                  results.deno.json); the page shows no performance of a
+                  (Chrome, Node.js, Deno or Bun), which the page shows;
+                  repeatable (default: bench/perf/results.json,
+                  results.chrome.json, results.deno.json and
+                  results.bun.json); the page shows no performance of a
                   runtime which has none
   -h, --help      Show this help
 

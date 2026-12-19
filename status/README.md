@@ -59,7 +59,7 @@ the browser which opens the page. A runtime which is not installed is skipped.
 
 The page also shows bundle sizes and performance, taken from the results of the
 [bundle size benchmark](../bench/bundle/) (esbuild) and the
-[performance benchmark](../bench/perf/) (Chrome, Node.js and Deno). Without
+[performance benchmark](../bench/perf/) (Chrome, Node.js, Deno and Bun). Without
 those results, the page leaves them out.
 
 ## Usage
@@ -86,6 +86,7 @@ npm start -- --bundler esbuild --json results.json
 npm start -- --runtime node --json results.json
 npm start -- --runtime chrome --json results.chrome.json
 npm start -- --runtime deno --json results.deno.json
+npm start -- --runtime bun --json results.bun.json
 ```
 
 or give their paths with `--bundle <path>` and `--perf <path>` (repeatable).

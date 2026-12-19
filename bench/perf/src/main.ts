@@ -6,7 +6,8 @@
  * `@webpqc/*` (repository sources), for `@noble/post-quantum` and for
  * `@oqs/liboqs-js` (liboqs compiled to WebAssembly) is bundled with esbuild
  * for the algorithms which the library implements, and loaded into the
- * runtime which is measured: Node.js, which runs this tool, Deno or Chrome.
+ * runtime which is measured: Node.js, which runs this tool, Deno, Bun or
+ * Chrome.
  * There the adapters are checked for interoperability, then key generation,
  * encap / decap and sign / verify are timed (measure.ts).
  *
@@ -37,8 +38,8 @@ const USAGE = `Usage: node src/main.ts [options]
 Options:
   --runtime <id>      The runtime to measure in (default: node):
                       node, the Node.js which runs this tool; deno, the Deno
-                      in PATH; or chrome, the stable Chrome which is
-                      installed, through Playwright
+                      in PATH; bun, the Bun in PATH; or chrome, the stable
+                      Chrome which is installed, through Playwright
   --filter <substr>   Only run suites whose id contains <substr>
   --op <op>           Only run the given operation; repeatable
                       (${OPS.join(" | ")})
