@@ -27,11 +27,12 @@ export const BUNDLE_RESULTS: string = join(
 );
 /**
  * The results of the performance benchmark (bench/perf), whose performance
- * the page shows: those on Node.js, Chrome and Deno, as the workflow of the
- * page writes them. The runtime of each is the one which its results name.
+ * the page shows: those on Node.js, Chrome, Deno and Bun, as the workflow of
+ * the page writes them. The runtime of each is the one which its results name.
  */
 export const PERF_RESULTS: readonly string[] = [
   "results.json",
   "results.chrome.json",
   "results.deno.json",
+  "results.bun.json",
 ].map((name) => join(REPO_ROOT, "bench", "perf", name));

@@ -1,7 +1,7 @@
 /**
  * The performance which the page shows, taken from the results of the
  * performance benchmark (bench/perf) on each runtime which it ran in
- * (Chrome, Node.js and Deno): that of `@webpqc/*` in TypeScript, of
+ * (Chrome, Node.js, Deno and Bun): that of `@webpqc/*` in TypeScript, of
  * `@webpqc/*` delegating to the Web Cryptography API of the runtime, and of
  * `@oqs/liboqs-js` (liboqs compiled to WebAssembly).
  */
@@ -49,15 +49,20 @@ export interface Runner {
 
 /** The runtime which ran the benchmark. */
 export interface PerfRuntime {
-  /** `chrome`, `node` or `deno`. */
+  /** `chrome`, `node`, `deno` or `bun`. */
   id: string;
-  /** e.g. `Chrome`, `Node.js` and `Deno`. */
+  /** e.g. `Chrome`, `Node.js`, `Deno` and `Bun`. */
   name: string;
   version: string;
 }
 
 /** The order of the runtimes on the page. */
-export const PERF_RUNTIMES: readonly string[] = ["chrome", "node", "deno"];
+export const PERF_RUNTIMES: readonly string[] = [
+  "chrome",
+  "node",
+  "deno",
+  "bun",
+];
 
 /** perf.json of the page: a run for each runtime, in that order. */
 export interface PerfFile {

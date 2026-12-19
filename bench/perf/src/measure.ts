@@ -1,7 +1,7 @@
 /**
- * The measurement, which runs in the runtime that is measured: Node.js, Deno
- * or a browser. It uses only what they all have, so that esbuild can bundle
- * it for each of them, and is given the adapters to load by their URLs.
+ * The measurement, which runs in the runtime that is measured: Node.js, Deno,
+ * Bun or a browser. It uses only what they all have, so that esbuild can
+ * bundle it for each of them, and is given the adapters to load by their URLs.
  */
 
 import { prepare, prepareJose, sample, stats, warmup } from "./bench.ts";
