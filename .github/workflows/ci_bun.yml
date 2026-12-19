@@ -89,6 +89,10 @@ jobs:
           nohup bun src/index.js &
           sleep 3
           deno test --import-map=../../../../../npm/import_map.json jose.spec.ts --allow-net --config=../../../../../deno.json
+      - name: Test COSE signatures on Bun
+        run: |
+          deno task bundle:cose
+          bun packages/cose/test/runtimes/check.js
       # The post-quantum component is not a part of hybridkem: ML-KEM is
       # bundled next to it.
       - name: Build test bundle for hybridkem

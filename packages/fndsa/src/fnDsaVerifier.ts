@@ -32,7 +32,10 @@ export class FnDsaVerifier implements FnDsaVerifierInterface {
   // representation.
   protected _h: Uint16Array;
 
+  readonly alg: string;
+
   constructor(params: FnDsaParams) {
+    this.alg = params.name;
     this._logn = params.logn;
     this._sigSize = params.sigSize;
     this._sigMaxSize =

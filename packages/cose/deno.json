@@ -1,0 +1,26 @@
+{
+  "name": "@webpqc/cose",
+  "version": "0.1.0",
+  "exports": {
+    ".": "./mod.ts",
+    "./key": "./key.ts",
+    "./sign1": "./sign1.ts",
+    "./cwt": "./cwt.ts"
+  },
+  "publish": {
+    "exclude": [
+      "dnt.ts",
+      "coverage/",
+      "test/",
+      "tsconfig.json",
+      "CHANGES.md"
+    ]
+  },
+  "tasks": {
+    "sync:sha3": "deno run --allow-read --allow-write ../../scripts/sync_sha3.ts",
+    "test": "deno task sync:sha3 && deno test ./test ./src mod.ts key.ts sign1.ts cwt.ts README.md --ignore=test/runtimes/ --doc --coverage=coverage --parallel --allow-read --allow-run=deno",
+    "cov": "deno coverage ./coverage --lcov --include='/packages/cose/' --exclude='/test/'",
+    "dnt": "deno task dnt:webpqc-cose",
+    "dnt:webpqc-cose": "deno run -A dnt.ts"
+  }
+}

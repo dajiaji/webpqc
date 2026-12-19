@@ -27,6 +27,7 @@ This repository is a monorepo that has the following packages:
 | [@webpqc/hqc](./packages/hqc/)             | [![npm](https://img.shields.io/npm/v/@webpqc/hqc?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/hqc) [![JSR](https://jsr.io/badges/@webpqc/hqc)](https://jsr.io/@webpqc/hqc)                         | An experimental HQC (HQC specifications v5.1) implementation. Published as `@webpqc/hqc` on JSR and npm. At an early stage: the API may change.                                                                              |
 | [@webpqc/hybridkem](./packages/hybridkem/) | [![npm](https://img.shields.io/npm/v/@webpqc/hybridkem?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/hybridkem) [![JSR](https://jsr.io/badges/@webpqc/hybridkem)](https://jsr.io/@webpqc/hybridkem) | An experimental PQ/T hybrid KEM implementation for the Web Cryptography API. Published as `@webpqc/hybridkem` on JSR and npm. At an early stage: the API may change.                                                         |
 | [@webpqc/jose](./packages/jose/)           | [![npm](https://img.shields.io/npm/v/@webpqc/jose?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/jose) [![JSR](https://jsr.io/badges/@webpqc/jose)](https://jsr.io/@webpqc/jose)                     | An experimental JOSE (JWK, JWS and JWT) implementation for PQC. Published as `@webpqc/jose` on JSR and npm. At an early stage: the API may change.                                                                           |
+| [@webpqc/cose](./packages/cose/)           | In development                                                                                                                                                                                                | Experimental COSE_Key, COSE_Sign1 and CWT support for PQC signatures.                                                                                                                                                        |
 | [@webpqc/paseto](./packages/paseto/)       | [![npm](https://img.shields.io/npm/v/@webpqc/paseto?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/paseto) [![JSR](https://jsr.io/badges/@webpqc/paseto)](https://jsr.io/@webpqc/paseto)             | An experimental PASETO (Version 5 and 6) implementation for PQC. Published as `@webpqc/paseto` on JSR and npm. At an early stage: the API may change.                                                                        |
 
 See the README of each package for installation and usage.
@@ -98,7 +99,12 @@ sending PRs.
 - [RFC 7515: JSON Web Signature (JWS)](https://www.rfc-editor.org/rfc/rfc7515.html)
 - [RFC 7519: JSON Web Token (JWT)](https://www.rfc-editor.org/rfc/rfc7519.html)
 - [RFC 7638: JSON Web Key (JWK) Thumbprint](https://www.rfc-editor.org/rfc/rfc7638.html)
+- [RFC 8392: CBOR Web Token (CWT)](https://www.rfc-editor.org/rfc/rfc8392.html)
+- [RFC 8949: Concise Binary Object Representation (CBOR)](https://www.rfc-editor.org/rfc/rfc8949.html)
+- [RFC 9052: COSE Structures and Process](https://www.rfc-editor.org/rfc/rfc9052.html)
+- [RFC 9679: COSE Key Thumbprint](https://www.rfc-editor.org/rfc/rfc9679.html)
 - [RFC 9964: ML-DSA for JOSE and COSE](https://www.rfc-editor.org/rfc/rfc9964.html)
-- [draft-ietf-cose-sphincs-plus-11: SLH-DSA for JOSE and COSE](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/11/)
+- [draft-ietf-cose-sphincs-plus-12: SLH-DSA for JOSE and COSE](https://datatracker.ietf.org/doc/draft-ietf-cose-sphincs-plus/12/)
+- [draft-ietf-cose-falcon-07: FN-DSA for JOSE and COSE](https://datatracker.ietf.org/doc/draft-ietf-cose-falcon/07/)
 - [PASETO specification: Platform-Agnostic Security Tokens](https://github.com/paseto-standard/paseto-spec/tree/v1.1.0)
 - [PASERK: Platform-Agnostic Serialized Keys](https://github.com/paseto-standard/paserk/tree/v1.1.0)

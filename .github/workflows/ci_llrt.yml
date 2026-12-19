@@ -83,6 +83,10 @@ jobs:
       - name: Run test for jose
         working-directory: ./packages/jose/test/runtimes/llrt
         run: llrt index.js
+      - name: Test COSE signatures on LLRT
+        run: |
+          deno task bundle:cose
+          llrt packages/cose/test/runtimes/check.js
       # The post-quantum component is not a part of hybridkem: ML-KEM is
       # bundled next to it.
       - name: Build test bundle for hybridkem

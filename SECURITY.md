@@ -12,6 +12,7 @@ This policy applies to all the packages of this repository.
 | [@webpqc/hqc](./packages/hqc/)             | HQC (HQC specifications v5.1)                                   | The latest published release only |
 | [@webpqc/fndsa](./packages/fndsa/)         | FN-DSA (experimental: Falcon of the round 3 submission)         | The latest published release only |
 | [@webpqc/jose](./packages/jose/)           | JOSE (JWK and JWS) for post-quantum cryptography                | The latest published release only |
+| [@webpqc/cose](./packages/cose/)           | COSE signatures and CWT for post-quantum cryptography           | The latest published release only |
 | [@webpqc/hybridkem](./packages/hybridkem/) | Hybrid KEMs (MLKEM768-X25519, MLKEM768-P256 and MLKEM1024-P384) | The latest published release only |
 | [@webpqc/paseto](./packages/paseto/)       | PASETO (Version 5 and 6) for post-quantum cryptography          | The latest published release only |
 

@@ -50,11 +50,13 @@ SUITES.forEach((p) =>
         assertEquals(sk.length, p.sk);
 
         const signer = await p.createSigner(sk);
+        assertEquals(signer.alg, p.name);
         const sig = await signer.sign(msg);
         assertEquals(sig.length, p.sig);
         signer.destroy();
 
         const verifier = await p.createVerifier(pk);
+        assertEquals(verifier.alg, p.name);
         assertEquals(await verifier.verify(sig, msg), true);
       });
     });
@@ -339,12 +341,12 @@ SUITES.forEach((p) =>
         assertEquals(keys[0].some((x) => x !== 0), true);
         recorded.destroy();
         assertEquals(keys[0].every((x) => x === 0), true);
-        // nothing but sign and destroy can be reached
+        // Only the algorithm name and the two public methods are reachable.
         const handle = await p.createSigner(sk);
         assertEquals(Reflect.ownKeys(handle), []);
         assertEquals(
           Reflect.ownKeys(Object.getPrototypeOf(handle)).sort(),
-          ["constructor", "destroy", "sign"],
+          ["alg", "constructor", "destroy", "sign"],
         );
         handle.destroy();
       });
