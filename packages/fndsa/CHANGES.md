@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Expose the parameter set name as `alg` on signers and verifiers for use with
+  `@webpqc/cose`.
+
 ## Version 0.2.0
 
 Released 2026-12-11

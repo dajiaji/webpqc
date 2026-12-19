@@ -137,6 +137,7 @@ npm/webpqc-hqc
 npm/webpqc-slhdsa
 npm/webpqc-fndsa
 npm/webpqc-jose
+npm/webpqc-cose
 npm/webpqc-hybridkem
 npm/webpqc-paseto
 npm/test

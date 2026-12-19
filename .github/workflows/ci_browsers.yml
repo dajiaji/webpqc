@@ -86,6 +86,14 @@ jobs:
           npm ci
           npx playwright install
           npx playwright test
+      - name: Build COSE test bundles
+        run: deno task bundle:cose
+      - name: Test COSE signatures in browsers
+        working-directory: ./packages/cose/test/runtimes/browsers
+        run: |
+          npm ci
+          npx playwright install
+          npx playwright test
       # The post-quantum component is not a part of hybridkem: ML-KEM is
       # bundled next to it.
       - name: Build the test page for hybridkem
@@ -208,6 +216,9 @@ jobs:
           deno task minify:webpqc-fndsa > packages/fndsa/test/runtimes/browsers/pages/src/fndsa.js
           mkdir pages/tests/fndsa
           cp -rf packages/fndsa/test/runtimes/browsers/pages/* pages/tests/fndsa
+      - name: Build docs for cose
+        working-directory: ./packages/cose
+        run: typedoc --name "API reference for cose/main" --out ../../pages/docs/cose/main mod.ts
       - name: Build docs for jose
         run: |
           (cd packages/jose && typedoc --name "API reference for jose/main" --out ../../pages/docs/jose/main mod.ts)

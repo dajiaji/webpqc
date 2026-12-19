@@ -32,6 +32,7 @@ const SIG_HEADER = 0x30;
  * instance: `createFnDsa512Signer` or `createFnDsa1024Signer`.
  */
 export class FnDsaSigner implements FnDsaSignerInterface {
+  readonly alg: string;
   protected _api: Crypto;
   protected _logn: number;
   protected _sigSize: number;
@@ -46,6 +47,7 @@ export class FnDsaSigner implements FnDsaSignerInterface {
   #expandedKey: Float64Array;
 
   constructor(params: FnDsaParams, api: Crypto) {
+    this.alg = params.name;
     this._api = api;
     this._logn = params.logn;
     this._sigSize = params.sigSize;
@@ -198,8 +200,7 @@ export class FnDsaSigner implements FnDsaSignerInterface {
 }
 
 /**
- * What the factory functions return: a signer of which nothing but sign()
- * and destroy() can be reached.
+ * The signer handle exposes only alg, sign() and destroy().
  *
  * The implementation is in a private field of JavaScript. Its methods and
  * its work areas, which handle the private key, are properties which who
@@ -211,6 +212,10 @@ class FnDsaSignerHandle implements FnDsaSignerInterface {
 
   constructor(signer: FnDsaSigner) {
     this.#signer = signer;
+  }
+
+  get alg(): string {
+    return this.#signer.alg;
   }
 
   /** Signs a message: returns signature. */

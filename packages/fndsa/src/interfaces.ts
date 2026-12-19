@@ -24,6 +24,8 @@ export interface FnDsaCreateOptions {
  * interface.
  */
 export interface FnDsaSignerInterface {
+  /** The name of the parameter set. */
+  readonly alg: string;
   /**
    * Signs a message: returns signature. The signature is randomized: signing
    * the same message again gives another signature.
@@ -46,6 +48,8 @@ export interface FnDsaSignerInterface {
  * the code for key generation and signing.
  */
 export interface FnDsaVerifierInterface {
+  /** The name of the parameter set. */
+  readonly alg: string;
   /** Verifies a signature: resolves to true if the signature is valid. */
   verify(sig: Uint8Array, msg: Uint8Array): Promise<boolean>;
 }

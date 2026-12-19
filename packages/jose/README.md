@@ -95,6 +95,8 @@ console.log(claims.sub); // "alice"
 
 ### Security considerations
 
+- When you pass an `@webpqc/fndsa` signer directly to `signJws` or `signJwt`,
+  treat the resulting round 3 Falcon signatures as incompatible with FIPS 206.
 - Use `verifyJwt` to validate JWT claims. `verifyJws` checks the signature but
   leaves the payload uninterpreted.
 - A JWT without `exp` is accepted by default. The example includes `exp` in
