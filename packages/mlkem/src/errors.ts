@@ -1,5 +1,5 @@
 /**
- * The base error class of mlkem / crystals-kyber-js.
+ * The base error class of @webpqc/mlkem.
  */
 export class MlKemError extends Error {
   public constructor(e: unknown) {

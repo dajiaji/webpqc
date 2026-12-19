@@ -38,7 +38,7 @@ jobs:
       - name: Add npm binaries to PATH
         run: echo "${GITHUB_WORKSPACE}/npm/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Build the test page for mlkem
-        run: deno task minify:mlkem > packages/mlkem/test/runtimes/browsers/pages/src/mlkem.js
+        run: deno task minify:webpqc-mlkem > packages/mlkem/test/runtimes/browsers/pages/src/mlkem.js
       - name: Run Playwright tests against the local test page
         working-directory: ./packages/mlkem/test/runtimes/browsers
         run: |
@@ -181,7 +181,7 @@ jobs:
       - name: Build docs for mlkem
         run: |
           (cd packages/mlkem && typedoc --name "API reference for mlkem/main" --out ../../pages/docs/main mod.ts)
-          deno task minify:mlkem > packages/mlkem/test/runtimes/browsers/pages/src/mlkem.js
+          deno task minify:webpqc-mlkem > packages/mlkem/test/runtimes/browsers/pages/src/mlkem.js
           mkdir pages/tests
           cp -rf packages/mlkem/test/runtimes/browsers/pages/* pages/tests
       - name: Build docs for mldsa

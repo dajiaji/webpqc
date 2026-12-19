@@ -54,7 +54,7 @@ jobs:
       - name: Show the version of LLRT
         run: llrt --version
       - name: Build test bundle
-        run: deno task minify:mlkem > packages/mlkem/test/runtimes/mlkem.js
+        run: deno task minify:webpqc-mlkem > packages/mlkem/test/runtimes/mlkem.js
       - name: Run test
         working-directory: ./packages/mlkem/test/runtimes/llrt
         run: llrt index.js

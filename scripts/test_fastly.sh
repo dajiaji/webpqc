@@ -54,7 +54,7 @@ test_package() {
   pid=
 }
 
-test_package mlkem mlkem /mlkem512 /mlkem768 /mlkem1024
+test_package mlkem webpqc-mlkem /mlkem512 /mlkem768 /mlkem1024
 test_package mldsa webpqc-mldsa /mldsa44 /mldsa65 /mldsa87
 test_package hqc webpqc-hqc /hqc1 /hqc3 /hqc5
 test_package slhdsa webpqc-slhdsa /shake128f /shake192f /shake256f

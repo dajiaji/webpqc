@@ -3,9 +3,9 @@ import { copySync, ensureDirSync } from "@std/fs";
 
 const denoPkg = JSON.parse(await Deno.readTextFile("./deno.json"));
 
-// The npm package name to build (e.g., "mlkem", "@webpqc/mlkem").
+// The npm package name to build ("@webpqc/mlkem" or "mlkem").
 const pkgName = Deno.args[0];
-// The output directory name under npm/ (e.g., "mlkem", "webpqc-mlkem").
+// The output directory name under npm/ ("webpqc-mlkem" or "mlkem").
 const dirName = pkgName.replace(/^@/, "").replace("/", "-");
 const isScoped = pkgName.startsWith("@");
 
@@ -160,10 +160,10 @@ for (const dir of ["esm"]) {
 // in the test directory of the sources (ignored by Git), so that the test
 // also runs from there.
 // The copy in the sources is shared by all the npm package names this script
-// builds, which may be built in parallel, so only the build of "mlkem" (the
-// one scripts/test_cloudflare.sh uses) updates it.
+// builds, which may be built in parallel, so only the build of
+// "@webpqc/mlkem" (the one scripts/test_cloudflare.sh uses) updates it.
 const builtPackageDirs = [`../../npm/test/${dirName}/runtimes/cloudflare`];
-if (pkgName === "mlkem") {
+if (pkgName === "@webpqc/mlkem") {
   builtPackageDirs.push("test/runtimes/cloudflare");
 }
 for (const dir of builtPackageDirs) {
