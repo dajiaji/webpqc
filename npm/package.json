@@ -1,5 +1,5 @@
 {
-  "name": "crystals-kyber-js-ci",
+  "name": "mlkem-ci",
   "private": true,
   "devDependencies": {
     "esbuild": "0.28.2",

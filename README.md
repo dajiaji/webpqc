@@ -1,15 +1,15 @@
-<h1 align="center">mlkem / crystals-kyber-js</h1>
+<h1 align="center">mlkem</h1>
 
 <div align="center">
 <a href="https://jsr.io/@dajiaji/mlkem"><img src="https://jsr.io/badges/@dajiaji/mlkem" alt="JSR"/></a>
 <a href="https://www.npmjs.com/package/mlkem"><img src="https://img.shields.io/npm/v/mlkem?color=%23EE3214" alt="NPM"/></a>
-<img src="https://github.com/dajiaji/crystals-kyber-js/actions/workflows/ci_browsers.yml/badge.svg" alt="Browser CI" />
-<img src="https://github.com/dajiaji/crystals-kyber-js/actions/workflows/ci_node.yml/badge.svg" alt="Node.js CI" />
-<img src="https://github.com/dajiaji/crystals-kyber-js/actions/workflows/ci_deno.yml/badge.svg" alt="Deno CI" />
-<img src="https://github.com/dajiaji/crystals-kyber-js/actions/workflows/ci_cloudflare.yml/badge.svg" alt="Cloudflare Workers CI" />
-<img src="https://github.com/dajiaji/crystals-kyber-js/actions/workflows/ci_bun.yml/badge.svg" alt="bun CI" />
-<a href="https://codecov.io/gh/dajiaji/crystals-kyber-js">
-  <img src="https://codecov.io/gh/dajiaji/crystals-kyber-js/branch/main/graph/badge.svg?token=7I7JGKDDJ2" alt="codecov" />
+<img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_browsers.yml/badge.svg" alt="Browser CI" />
+<img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_node.yml/badge.svg" alt="Node.js CI" />
+<img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_deno.yml/badge.svg" alt="Deno CI" />
+<img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_cloudflare.yml/badge.svg" alt="Cloudflare Workers CI" />
+<img src="https://github.com/dajiaji/webpqc/actions/workflows/ci_bun.yml/badge.svg" alt="bun CI" />
+<a href="https://codecov.io/gh/dajiaji/webpqc">
+  <img src="https://codecov.io/gh/dajiaji/webpqc/branch/main/graph/badge.svg?token=7I7JGKDDJ2" alt="codecov" />
 </a>
 </div>
 
@@ -20,7 +20,7 @@ An ML-KEM (NIST FIPS 203) and CRYSTALS-KYBER implementation written in TypeScrip
 
 <div align="center">
 
-[Documentation for main](https://dajiaji.github.io/crystals-kyber-js/docs/main/)
+[Documentation for main](https://dajiaji.github.io/webpqc/docs/main/)
 
 </div>
 
@@ -51,24 +51,20 @@ This repository has the following packages:
 
 | package           | registry                                                                                                                  | description                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| crystals-kyber-js | [![npm](https://img.shields.io/npm/v/crystals-kyber-js?color=%23EE3214)](https://www.npmjs.com/package/crystals-kyber-js) | `v1.x` implements CRYSTALS-KYBER, and `v2.x-` implements ML-KEM (NIST FIPS 203). `crystals-kyber-js` may become deprecated in the near future. Instead, we recommend switching to the following `mlkem` or `@dajiaji/mlkem`.         |
-| mlkem             | [![npm](https://img.shields.io/npm/v/mlkem?color=%23EE3214)](https://www.npmjs.com/package/mlkem)                         | Implements only ML-KEM (NIST FIPS 203). It is an alias for the above `crystals-kyber-js` starting from `v2` onwards. We recommend using this package going forward.                                                                  |
+| mlkem             | [![npm](https://img.shields.io/npm/v/mlkem?color=%23EE3214)](https://www.npmjs.com/package/mlkem)                         | Implements only ML-KEM (NIST FIPS 203). We recommend using this package.                                                                                                                                                             |
 | @dajiaji/mlkem    | [![JSR](https://jsr.io/badges/@dajiaji/mlkem)](https://jsr.io/@dajiaji/mlkem)                                             | Implements only ML-KEM (NIST FIPS 203). It is an ML-KEM package for [jsr.io](https://jsr.io/). The above `mlkem` is an npm package of `@dajiaji/mlkem`, which has been converted using [@deno/dnt](https://github.com/denoland/dnt). |
+| crystals-kyber-js | [![npm](https://img.shields.io/npm/v/crystals-kyber-js?color=%23EE3214)](https://www.npmjs.com/package/crystals-kyber-js) | Archived. `v1.x` implements CRYSTALS-KYBER, and `v2.x-` implements ML-KEM (NIST FIPS 203).                                                                                                                                           |
 
-For Node.js, you can install `mlkem` or `crystals-kyber-js` via npm, yarn or
-pnpm:
+For Node.js, you can install `mlkem` via npm, yarn or pnpm:
 
 ```sh
-# RECOMMENDED using `mlkem`
 npm install mlkem
-# `crystals-kyber-js` is still available for use, but it may become deprecated in the near future.
-npm install crystals-kyber-js
 ```
 
 Then, you can use it as follows:
 
 ```ts
-import { createMlKem768 } from "mlkem"; // or from "crystals-kyber-js"
+import { createMlKem768 } from "mlkem";
 
 async function doMlKem() {
   // Create a pre-initialized instance (available since v2.7.0).
@@ -115,9 +111,9 @@ doMlKem().catch((err: unknown) => {
 
 ```sh
 # Using npm:
-npm install mlkem  # or crystals-kyber-js
-yarn add mlkem  # or crystals-kyber-js
-pnpm install mlkem  # or crystals-kyber-js
+npm install mlkem
+yarn add mlkem
+pnpm install mlkem
 # Using jsr:
 npx jsr add @dajiaji/mlkem
 yarn dlx jsr add @dajiaji/mlkem
@@ -162,9 +158,9 @@ import {
 
 ```sh
 # Using npm:
-npm install mlkem  # or crystals-kyber-js
-yarn add mlkem  # or crystals-kyber-js
-pnpm install mlkem  # or crystals-kyber-js
+npm install mlkem
+yarn add mlkem
+pnpm install mlkem
 # Using jsr:
 npx jsr add @dajiaji/mlkem
 yarn dlx jsr add @dajiaji/mlkem
@@ -183,9 +179,9 @@ import {
 
 ```sh
 # Using npm:
-npm install mlkem  # or crystals-kyber-js
-yarn add mlkem  # or crystals-kyber-js
-pnpm install mlkem  # or crystals-kyber-js
+npm install mlkem
+yarn add mlkem
+pnpm install mlkem
 # Using jsr:
 bunx jsr add @dajiaji/mlkem
 ```

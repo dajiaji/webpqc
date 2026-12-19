@@ -5,24 +5,6 @@ on:
     types: [created]
 
 jobs:
-  publish-to-jsr:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
-        with:
-          deno-version: 2.x
-      - name: Run test
-        run: deno task test
-      - name: Run deno publish
-        # A version that already exists on JSR is skipped by `deno publish`.
-        run: deno publish
-
   publish-to-npm:
     runs-on: ubuntu-latest
     permissions:
@@ -90,9 +72,6 @@ jobs:
             echo "::error::Failed to stage $name@$version"
             failed+=("$name@$version")
           }
-          # A staging failure does not stop the remaining package; the step
-          # fails at the end if any package could not be staged.
-          stage_if_needed crystals-kyber-js
           stage_if_needed mlkem
           if [ ${#failed[@]} -gt 0 ]; then
             echo "::error::Failed to stage: ${failed[*]}"

@@ -50,9 +50,9 @@ await build({
       "An ML-KEM/CRYSTALS-KYBER implementation written in TypeScript for various JavaScript runtimes",
     repository: {
       type: "git",
-      url: "git+https://github.com/dajiaji/crystals-kyber-js.git",
+      url: "git+https://github.com/dajiaji/webpqc.git",
     },
-    homepage: "https://github.com/dajiaji/crystals-kyber-js#readme",
+    homepage: "https://github.com/dajiaji/webpqc/tree/release/2.7.x#readme",
     license: "MIT",
     module: "./esm/mod.js",
     main: "./script/mod.js",
@@ -82,7 +82,7 @@ await build({
     },
     author: "Ajitomi Daisuke",
     bugs: {
-      url: "https://github.com/dajiaji/crystals-kyber-js/issues",
+      url: "https://github.com/dajiaji/webpqc/issues",
     },
   },
 });
