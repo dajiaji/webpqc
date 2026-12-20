@@ -5,13 +5,19 @@ import {
   deriveMlKem1024KeyPair,
   generateMlKem1024Decapsulator,
   generateMlKem1024KeyPair,
+  mlKem1024Decap,
+  mlKem1024Encap,
+  mlKem1024KeyGen,
 } from "../mod.ts";
 import { variantsOf } from "./webcrypto.ts";
 
 // "mlkem" is the TypeScript implementation. "mlkem-webcrypto" is only for
 // the operations which the Web Cryptography API does in this runtime.
-const JS = { useWebCrypto: false };
+const KEYGEN = { fallback: mlKem1024KeyGen, forceFallback: true };
+const ENCAP = { fallback: mlKem1024Encap, forceFallback: true };
 const VARIANTS = await variantsOf({
+  encap: mlKem1024Encap,
+  decap: mlKem1024Decap,
   generateDecapsulator: generateMlKem1024Decapsulator,
   createEncapsulator: createMlKem1024Encapsulator,
 });
@@ -20,12 +26,12 @@ Deno.bench("deriveKeyPair:mlkem", async (b) => {
   const seed = new Uint8Array(64);
   globalThis.crypto.getRandomValues(seed);
   b.start();
-  const [_pk, _sk] = await deriveMlKem1024KeyPair(seed);
+  const [_pk, _sk] = await deriveMlKem1024KeyPair(seed, KEYGEN);
   b.end();
 });
 
 Deno.bench("keygen:mlkem", async () => {
-  const [_pk, _sk] = await generateMlKem1024KeyPair();
+  const [_pk, _sk] = await generateMlKem1024KeyPair(KEYGEN);
 });
 
 Deno.bench("keygen:crystals-kyber", () => {
@@ -38,8 +44,11 @@ Deno.bench("keygen:noble", () => {
 
 for (const v of VARIANTS.encap) {
   Deno.bench(`encap:${v.name}`, async (b) => {
-    const [pk, _sk] = await generateMlKem1024KeyPair();
-    const sender = await createMlKem1024Encapsulator(pk, v.opts);
+    const [pk, _sk] = await generateMlKem1024KeyPair(KEYGEN);
+    const sender = await createMlKem1024Encapsulator(
+      pk,
+      v.opts(mlKem1024Encap),
+    );
     const check = v.watch("encapsulateBits");
     b.start();
     const [_ct, _ss] = await sender.encap();
@@ -64,8 +73,10 @@ Deno.bench("encap:noble", (b) => {
 
 for (const v of VARIANTS.decap) {
   Deno.bench(`decap:${v.name}`, async (b) => {
-    const [pk, recipient] = await generateMlKem1024Decapsulator(v.opts);
-    const [ct, _ss1] = await (await createMlKem1024Encapsulator(pk, JS))
+    const [pk, recipient] = await generateMlKem1024Decapsulator(
+      v.opts(mlKem1024Decap),
+    );
+    const [ct, _ss1] = await (await createMlKem1024Encapsulator(pk, ENCAP))
       .encap();
     const check = v.watch("decapsulateBits");
     b.start();
@@ -95,8 +106,13 @@ Deno.bench("decap:noble", (b) => {
 for (const v of VARIANTS.all) {
   Deno.bench(`all (keygen/encap/decap):${v.name}`, async () => {
     const check = v.watch("encapsulateBits", "decapsulateBits");
-    const [pk, recipient] = await generateMlKem1024Decapsulator(v.opts);
-    const sender = await createMlKem1024Encapsulator(pk, v.opts);
+    const [pk, recipient] = await generateMlKem1024Decapsulator(
+      v.opts(mlKem1024Decap),
+    );
+    const sender = await createMlKem1024Encapsulator(
+      pk,
+      v.opts(mlKem1024Encap),
+    );
     const [ct, _ss1] = await sender.encap();
     const _ss2 = await recipient.decap(ct);
     check();

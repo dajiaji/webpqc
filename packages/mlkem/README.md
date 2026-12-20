@@ -34,12 +34,14 @@ An ML-KEM (NIST FIPS 203) and CRYSTALS-KYBER implementation written in TypeScrip
   ML-KEM-512, ML-KEM-768 and ML-KEM-1024.
 - ✅ Written in TypeScript, with no dependencies. Runs on browsers, Node.js,
   Deno, Cloudflare Workers, Bun, etc.
-- ✅ Uses the native ML-KEM of the Web Cryptography API when the runtime has it,
-  and falls back to the TypeScript implementation otherwise.
+- ✅ Uses the native ML-KEM of the Web Cryptography API, and the TypeScript
+  implementation, which an application passes as a fallback, where the runtime
+  does not have it.
 - ✅ The fastest pure TypeScript/JavaScript ML-KEM implementation available
   (`deno task bench`).
 - ✅ Tree-shaking friendly: key generation, encapsulation and decapsulation are
-  separated.
+  separated, and an application which passes no fallback bundles nothing of the
+  TypeScript implementation: about 3 KB minified for an operation.
 - ✅ Deterministic key generation, constant-time ciphertext validation, and a
   fix for [KyberSlash](https://kyberslash.cr.yp.to/index.html).
 - ✅ Passed all the tests published by
@@ -84,19 +86,26 @@ import {
   createMlKem768Decapsulator,
   createMlKem768Encapsulator,
   generateMlKem768KeyPair,
+  mlKem768Decap,
+  mlKem768Encap,
+  mlKem768KeyGen,
 } from "@webpqc/mlkem"; // or "mlkem" (@webpqc/mlkem is recommended)
 
 // A recipient generates a key pair. The private key is a 64-octet seed.
 // The functions of ML-KEM-512 and ML-KEM-1024 are also available, and
 // deriveMlKem768KeyPair(seed) derives a key pair deterministically.
-const [pkR, skR] = await generateMlKem768KeyPair();
+const [pkR, skR] = await generateMlKem768KeyPair({ fallback: mlKem768KeyGen });
 
 // A sender encapsulates to pkR.
-const sender = await createMlKem768Encapsulator(pkR);
+const sender = await createMlKem768Encapsulator(pkR, {
+  fallback: mlKem768Encap,
+});
 const [ct, ssS] = await sender.encap();
 
 // The recipient decapsulates ct with skR.
-const recipient = await createMlKem768Decapsulator(skR);
+const recipient = await createMlKem768Decapsulator(skR, {
+  fallback: mlKem768Decap,
+});
 const ssR = await recipient.decap(ct);
 
 // Erase the private key which the decapsulator holds.
@@ -105,56 +114,87 @@ recipient.destroy();
 // ssS and ssR contain the same bytes
 ```
 
+### Web Cryptography API and fallbacks
+
+The functions use the native ML-KEM of the runtime
+([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/)).
+Not every runtime has it, nor every parameter set: Firefox and Safari have none
+so far, and Chromium and Bun do not have ML-KEM-512. The TypeScript
+implementation of this package does there what the option `fallback` is given
+for, with the same results:
+
+| Functions                                                | `fallback` (of ML-KEM-768) |
+| -------------------------------------------------------- | -------------------------- |
+| `generateMlKem*KeyPair`, `deriveMlKem*KeyPair`           | `mlKem768KeyGen`           |
+| `createMlKem*Encapsulator`                               | `mlKem768Encap`            |
+| `createMlKem*Decapsulator`, `generateMlKem*Decapsulator` | `mlKem768Decap`            |
+
+The fallback also does what the Web Cryptography API cannot do: encapsulation
+with a `seed`, and decapsulation with a private key in the expanded form. And it
+goes on where the native one fails.
+
+Without `fallback`, a function rejects where the runtime cannot do what it is
+asked. An application which only runs where the native ML-KEM is, e.g. on a
+server, may leave it out, and then bundles nothing of the TypeScript
+implementation:
+
+```ts
+// The Web Cryptography API only: rejects where it does not have ML-KEM-768.
+const sender = await createMlKem768Encapsulator(pk);
+```
+
+Minified with esbuild, an application which encapsulates with ML-KEM-768 is 3.4
+KB without the fallback and 17.5 KB with it, and one which generates a key pair,
+encapsulates and decapsulates is 5.6 KB and 23.8 KB.
+
+The option `forceFallback` makes a function use the fallback always, and the Web
+Cryptography API never:
+
+```ts
+const sender = await createMlKem768Encapsulator(pk, {
+  fallback: mlKem768Encap,
+  forceFallback: true,
+});
+```
+
+The native one is not always faster: on Node.js 26.14 and Deno 2.9.8 the
+TypeScript implementation is, on Bun 1.4.5 the native one is.
+
+Node.js prints an `ExperimentalWarning` for its native ML-KEM before 24.23 and
+26.12, and for ML-KEM-512 in every version so far. A function which is given a
+`fallback` uses it there, and prints none.
+
 ### Ephemeral key pairs
 
 `generateMlKem*Decapsulator` generates a key pair for one exchange, and resolves
 to the public key and a decapsulator which already holds the private key.
 
 ```ts
-const [pk, recipient] = await generateMlKem768Decapsulator();
+const [pk, recipient] = await generateMlKem768Decapsulator({
+  fallback: mlKem768Decap,
+});
 ```
 
-If the native ML-KEM of the runtime generates the key pair (see
-[Web Cryptography API](#web-cryptography-api)), the private key stays there and
-cannot be exported: it is never in the memory of JavaScript. `decap` then
-rejects if the native one fails, as there is no key to fall back with.
+If the native ML-KEM of the runtime generates the key pair, the private key
+stays there and cannot be exported: it is never in the memory of JavaScript.
+`decap` then rejects if the native one fails, as there is no key to fall back
+with.
 
 ### Private key formats
 
 The private key is the 64-octet seed of FIPS 203 (`d || z`), which the Web
 Cryptography API also uses (`raw-seed`). `createMlKem*Decapsulator` also accepts
 a decapsulation key of FIPS 203, which `expandMlKem*PrivateKey` converts a seed
-to.
+to, with the option `fallback`: the Web Cryptography API takes a seed only.
 
 ```ts
 const expanded = await expandMlKem768PrivateKey(sk); // 2400 octets
+const recipient = await createMlKem768Decapsulator(expanded, {
+  fallback: mlKem768Decap,
+});
 ```
 
-### Web Cryptography API
-
-Key generation (`generateMlKem*KeyPair` and `generateMlKem*Decapsulator`), an
-encapsulator and a decapsulator delegate to the native ML-KEM of the runtime
-([Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/))
-if it has one, with the same results. The option `useWebCrypto` controls it:
-
-| `useWebCrypto`     | Delegates                                                                    |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `"auto"` (default) | If the runtime has the native ML-KEM, except where Node.js prints a warning. |
-| `true`             | If the runtime has the native ML-KEM, also there.                            |
-| `false`            | Never.                                                                       |
-
-```ts
-const [pk, sk] = await generateMlKem768KeyPair({ useWebCrypto: false });
-const sender = await createMlKem768Encapsulator(pk, { useWebCrypto: false });
-```
-
-Node.js prints an `ExperimentalWarning` for its native ML-KEM before 24.23 and
-26.12, and for ML-KEM-512 in every version so far. The TypeScript implementation
-is also used for what is not delegated: `deriveMlKem*KeyPair` and
-`expandMlKem*PrivateKey`, a decapsulation key of FIPS 203, encapsulation with a
-`seed`, and a parameter set which the runtime does not have. The native one is
-not always faster: on Node.js 26.14 and Deno 2.9.8 the TypeScript implementation
-is, on Bun 1.4.5 the native one is.
+`expandMlKem*PrivateKey` is the TypeScript implementation on every runtime.
 
 ### Deprecated API
 
@@ -162,7 +202,8 @@ is, on Bun 1.4.5 the native one is.
 `MlKem512`, `MlKem768` and `MlKem1024`, are deprecated since v3.1.0 and will be
 removed in v4. The functions above give the same public keys, ciphertexts and
 shared secrets, and `createMlKem*Decapsulator` accepts the private keys of the
-deprecated API.
+deprecated API, with the option `fallback`. The deprecated API is the TypeScript
+implementation, and does not use the Web Cryptography API.
 
 ```ts
 // DEPRECATED

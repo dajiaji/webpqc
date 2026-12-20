@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+- **Breaking change:** the functions use the runtime's Web Cryptography API, and
+  the TypeScript implementation only where an application passes it as the new
+  option `fallback`: `mlKem*KeyGen` for `generateMlKem*KeyPair()` and
+  `deriveMlKem*KeyPair()`, `mlKem*Encap` for `createMlKem*Encapsulator()`, and
+  `mlKem*Decap` for `createMlKem*Decapsulator()` and
+  `generateMlKem*Decapsulator()`, e.g.
+  `createMlKem768Encapsulator(pk, { fallback: mlKem768Encap })`. The functions
+  bundled the TypeScript implementation whether the runtime needed it or not.
+  Without `fallback`, a function now rejects where the Web Cryptography API
+  cannot do what it is asked: where the runtime does not have the parameter set
+  (Firefox and Safari have none so far, Chromium and Bun do not have
+  ML-KEM-512), where it fails, for `encap()` with a `seed`, and for a private
+  key in the expanded form. A call which passed no options ran on every runtime,
+  and now needs `fallback` to do so. An application which passes none bundles
+  nothing of the TypeScript implementation: minified with esbuild, one which
+  encapsulates with ML-KEM-768 is 3.4 KB, where it was 16.2 KB, and 17.5 KB with
+  the fallback.
+- **Breaking change:** the option `useWebCrypto` is removed, with the types
+  `MlKemCreateOptions` and `WebCryptoOption`: it is ignored if given. The new
+  option `forceFallback: true` is what `useWebCrypto: false` was, and needs
+  `fallback`. What `"auto"` did is done wherever `fallback` is given: the Web
+  Cryptography API is not used where Node.js prints an `ExperimentalWarning` for
+  it. It is used there without `fallback`, as with `useWebCrypto: true`. The
+  options are `MlKemKeyGenOptions`, `MlKemEncapsulatorOptions` and
+  `MlKemDecapsulatorOptions`, and the fallbacks `MlKemKeyGenFallback`,
+  `MlKemEncapFallback` and `MlKemDecapFallback`. A fallback of another parameter
+  set or of another operation is rejected.
+- `deriveMlKem*KeyPair(seed, opts?)` takes the options, and the Web Cryptography
+  API derives the public key where it can (`getPublicKey()`). The TypeScript
+  implementation always derived it. `expandMlKem*PrivateKey()` is still the
+  TypeScript implementation on every runtime.
+- A decapsulator which is given no `fallback` keeps the private key in the Web
+  Cryptography API only, where it cannot be exported: the copy of the seed is
+  erased when the decapsulator is created. With `fallback`, it is kept for the
+  fallback until `destroy()`, as before.
+- `encap()` of an encapsulator which is given no `fallback` rejects if the Web
+  Cryptography API fails, and tries it again in the next call, as `decap()` of a
+  decapsulator does.
+- `generateMlKem*Decapsulator()` no longer gives the Web Cryptography API a key
+  pair which the TypeScript implementation generated: where the Web Cryptography
+  API cannot generate one, the fallback generates it and decapsulates with it.
 - The npm package is compiled to ES2022, which the sources are written in, not
   to ES2021, no longer replaces `globalThis` with a proxy of the build tool, and
   says `"sideEffects": false` also in `esm/package.json`, where a bundler such

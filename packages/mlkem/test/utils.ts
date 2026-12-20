@@ -17,9 +17,23 @@ import {
   generateMlKem512KeyPair,
   generateMlKem768Decapsulator,
   generateMlKem768KeyPair,
-  type MlKemCreateOptions,
+  mlKem1024Decap,
+  mlKem1024Encap,
+  mlKem1024KeyGen,
+  mlKem512Decap,
+  mlKem512Encap,
+  mlKem512KeyGen,
+  mlKem768Decap,
+  mlKem768Encap,
+  mlKem768KeyGen,
+  type MlKemDecapFallback,
   type MlKemDecapsulatorInterface,
+  type MlKemDecapsulatorOptions,
+  type MlKemEncapFallback,
   type MlKemEncapsulatorInterface,
+  type MlKemEncapsulatorOptions,
+  type MlKemKeyGenFallback,
+  type MlKemKeyGenOptions,
 } from "../mod.ts";
 import { baseOf } from "../src/mlKemBase.ts";
 import {
@@ -98,6 +112,49 @@ export function sharedBuffers(name: ParameterSet): Buf[] {
   return out;
 }
 
+/**
+ * How a function of a suite is called: with its fallback, which is how it
+ * runs on every runtime, unless `fallback` is false.
+ */
+export interface Mode {
+  /** false for no fallback: the Web Cryptography API alone. */
+  readonly fallback?: false;
+  /** The option `forceFallback`. */
+  readonly forceFallback?: boolean;
+}
+
+/** With the fallback only: the implementation in TypeScript. */
+export const JS: Mode = { forceFallback: true };
+
+/** With no fallback: the Web Cryptography API only. */
+export const NATIVE: Mode = { fallback: false };
+
+/** The functions of a parameter set, as the package exports them. */
+interface MlKemFunctions {
+  readonly keyGen: MlKemKeyGenFallback;
+  readonly encap: MlKemEncapFallback;
+  readonly decap: MlKemDecapFallback;
+  generateKeyPair(
+    opts?: MlKemKeyGenOptions,
+  ): Promise<[Uint8Array, Uint8Array]>;
+  deriveKeyPair(
+    seed: Uint8Array,
+    opts?: MlKemKeyGenOptions,
+  ): Promise<[Uint8Array, Uint8Array]>;
+  expandPrivateKey(seed: Uint8Array): Promise<Uint8Array>;
+  createEncapsulator(
+    pk: Uint8Array,
+    opts?: MlKemEncapsulatorOptions,
+  ): Promise<MlKemEncapsulatorInterface>;
+  createDecapsulator(
+    sk: Uint8Array,
+    opts?: MlKemDecapsulatorOptions,
+  ): Promise<MlKemDecapsulatorInterface>;
+  generateDecapsulator(
+    opts?: MlKemDecapsulatorOptions,
+  ): Promise<[Uint8Array, MlKemDecapsulatorInterface]>;
+}
+
 /** The functions and the sizes in octets of a parameter set. */
 export interface MlKemSuite {
   readonly name: ParameterSet;
@@ -107,68 +164,100 @@ export interface MlKemSuite {
   /** The size of the private key in the expanded form. */
   readonly sk: number;
   readonly ct: number;
-  generateKeyPair(
-    opts?: MlKemCreateOptions,
+  /** The functions as they are exported, which take their own options. */
+  readonly raw: MlKemFunctions;
+  generateKeyPair(mode?: Mode): Promise<[Uint8Array, Uint8Array]>;
+  deriveKeyPair(
+    seed: Uint8Array,
+    mode?: Mode,
   ): Promise<[Uint8Array, Uint8Array]>;
-  deriveKeyPair(seed: Uint8Array): Promise<[Uint8Array, Uint8Array]>;
   expandPrivateKey(seed: Uint8Array): Promise<Uint8Array>;
   createEncapsulator(
     pk: Uint8Array,
-    opts?: MlKemCreateOptions,
+    mode?: Mode,
   ): Promise<MlKemEncapsulatorInterface>;
   createDecapsulator(
     sk: Uint8Array,
-    opts?: MlKemCreateOptions,
+    mode?: Mode,
   ): Promise<MlKemDecapsulatorInterface>;
   generateDecapsulator(
-    opts?: MlKemCreateOptions,
+    mode?: Mode,
   ): Promise<[Uint8Array, MlKemDecapsulatorInterface]>;
 }
 
+/** The options of a call in a mode. */
+function optionsOf<F>(
+  fallback: F,
+  mode?: Mode,
+): { fallback: F; forceFallback?: boolean } | undefined {
+  if (mode?.fallback === false) return undefined;
+  return mode?.forceFallback === undefined
+    ? { fallback }
+    : { fallback, forceFallback: mode.forceFallback };
+}
+
+function suite(
+  name: ParameterSet,
+  pk: number,
+  sk: number,
+  ct: number,
+  raw: MlKemFunctions,
+): MlKemSuite {
+  return {
+    name,
+    size: name.slice("ML-KEM-".length),
+    pk,
+    sk,
+    ct,
+    raw,
+    generateKeyPair: (mode) => raw.generateKeyPair(optionsOf(raw.keyGen, mode)),
+    deriveKeyPair: (seed, mode) =>
+      raw.deriveKeyPair(seed, optionsOf(raw.keyGen, mode)),
+    expandPrivateKey: (seed) => raw.expandPrivateKey(seed),
+    createEncapsulator: (key, mode) =>
+      raw.createEncapsulator(key, optionsOf(raw.encap, mode)),
+    createDecapsulator: (key, mode) =>
+      raw.createDecapsulator(key, optionsOf(raw.decap, mode)),
+    generateDecapsulator: (mode) =>
+      raw.generateDecapsulator(optionsOf(raw.decap, mode)),
+  };
+}
+
 export const SUITES: Record<ParameterSet, MlKemSuite> = {
-  "ML-KEM-512": {
-    name: "ML-KEM-512",
-    size: "512",
-    pk: 800,
-    sk: 1632,
-    ct: 768,
+  "ML-KEM-512": suite("ML-KEM-512", 800, 1632, 768, {
+    keyGen: mlKem512KeyGen,
+    encap: mlKem512Encap,
+    decap: mlKem512Decap,
     generateKeyPair: generateMlKem512KeyPair,
     deriveKeyPair: deriveMlKem512KeyPair,
     expandPrivateKey: expandMlKem512PrivateKey,
     createEncapsulator: createMlKem512Encapsulator,
     createDecapsulator: createMlKem512Decapsulator,
     generateDecapsulator: generateMlKem512Decapsulator,
-  },
-  "ML-KEM-768": {
-    name: "ML-KEM-768",
-    size: "768",
-    pk: 1184,
-    sk: 2400,
-    ct: 1088,
+  }),
+  "ML-KEM-768": suite("ML-KEM-768", 1184, 2400, 1088, {
+    keyGen: mlKem768KeyGen,
+    encap: mlKem768Encap,
+    decap: mlKem768Decap,
     generateKeyPair: generateMlKem768KeyPair,
     deriveKeyPair: deriveMlKem768KeyPair,
     expandPrivateKey: expandMlKem768PrivateKey,
     createEncapsulator: createMlKem768Encapsulator,
     createDecapsulator: createMlKem768Decapsulator,
     generateDecapsulator: generateMlKem768Decapsulator,
-  },
-  "ML-KEM-1024": {
-    name: "ML-KEM-1024",
-    size: "1024",
-    pk: 1568,
-    sk: 3168,
-    ct: 1568,
+  }),
+  "ML-KEM-1024": suite("ML-KEM-1024", 1568, 3168, 1568, {
+    keyGen: mlKem1024KeyGen,
+    encap: mlKem1024Encap,
+    decap: mlKem1024Decap,
     generateKeyPair: generateMlKem1024KeyPair,
     deriveKeyPair: deriveMlKem1024KeyPair,
     expandPrivateKey: expandMlKem1024PrivateKey,
     createEncapsulator: createMlKem1024Encapsulator,
     createDecapsulator: createMlKem1024Decapsulator,
     generateDecapsulator: generateMlKem1024Decapsulator,
-  },
+  }),
 };
-
-/** Without the Web Cryptography API: this implementation only. */
-export const JS: MlKemCreateOptions = { useWebCrypto: false };
 
 export function parseKAT(data: string) {
   const textByLine = data.trim().split("\n");

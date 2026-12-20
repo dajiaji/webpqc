@@ -13,9 +13,11 @@ import {
 } from "./poly.ts";
 
 // A parameter set has an object for each of key generation, encapsulation
-// and decapsulation, which names the functions that the operation needs.
-// They are plain literals, with no expression to evaluate, so that a bundler
-// drops the ones which an application does not use, with their functions.
+// and decapsulation, which names the functions that the operation needs in
+// this implementation, and one with none of them, for the functions which
+// delegate to the Web Cryptography API. They are plain literals, with no
+// expression to evaluate, so that a bundler drops the ones which an
+// application does not use, with their functions.
 
 /** The 64-octet seed d || z, which is the private key. */
 export const SEED_SIZE = 64;
@@ -23,16 +25,24 @@ export const SEED_SIZE = 64;
 export const MSG_SIZE = 32;
 
 /**
- * A parameter set of ML-KEM (FIPS 203, Table 2), with what key generation
- * needs. eta2 is 2 in every parameter set.
+ * A parameter set of ML-KEM (FIPS 203, Table 2): its name, and what gives
+ * the sizes of its keys and of its ciphertext. It is all that delegating to
+ * the Web Cryptography API needs.
  */
-export interface MlKemParams {
+export interface MlKemSet {
   /** The name of the algorithm in the Web Cryptography API. */
   readonly name: string;
   readonly k: number;
-  readonly eta1: number;
   readonly du: number;
   readonly dv: number;
+}
+
+/**
+ * A parameter set with what key generation of this implementation needs.
+ * eta2 is 2 in every parameter set.
+ */
+export interface MlKemParams extends MlKemSet {
+  readonly eta1: number;
   /** SamplePolyCBD for eta1, of 64 * eta1 octets. */
   readonly cbd1: (out: Poly, buf: Uint8Array) => void;
 }
@@ -53,19 +63,26 @@ export interface MlKemDecapParams extends MlKemEncapParams {
 }
 
 /** The size of an encapsulation key. */
-export function pkSizeOf(p: MlKemParams): number {
+export function pkSizeOf(p: MlKemSet): number {
   return 384 * p.k + 32;
 }
 
 /** The size of a decapsulation key in the expanded form. */
-export function skSizeOf(p: MlKemParams): number {
+export function skSizeOf(p: MlKemSet): number {
   return 768 * p.k + 96;
 }
 
 /** The size of a ciphertext. */
-export function ctSizeOf(p: MlKemParams): number {
+export function ctSizeOf(p: MlKemSet): number {
   return 32 * (p.du * p.k + p.dv);
 }
+
+export const ML_KEM_512: MlKemSet = {
+  name: "ML-KEM-512",
+  k: 2,
+  du: 10,
+  dv: 4,
+};
 
 export const ML_KEM_512_KEYGEN: MlKemParams = {
   name: "ML-KEM-512",
@@ -100,6 +117,13 @@ export const ML_KEM_512_DECAP: MlKemDecapParams = {
   decompressV: decompressV4,
 };
 
+export const ML_KEM_768: MlKemSet = {
+  name: "ML-KEM-768",
+  k: 3,
+  du: 10,
+  dv: 4,
+};
+
 export const ML_KEM_768_KEYGEN: MlKemParams = {
   name: "ML-KEM-768",
   k: 3,
@@ -131,6 +155,13 @@ export const ML_KEM_768_DECAP: MlKemDecapParams = {
   compressV: compressV4,
   decompressU: decompressU10,
   decompressV: decompressV4,
+};
+
+export const ML_KEM_1024: MlKemSet = {
+  name: "ML-KEM-1024",
+  k: 4,
+  du: 11,
+  dv: 5,
 };
 
 export const ML_KEM_1024_KEYGEN: MlKemParams = {

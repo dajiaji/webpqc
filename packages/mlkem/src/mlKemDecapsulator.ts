@@ -1,8 +1,6 @@
+import { checkModulus } from "./checks.ts";
 import { MlKemError } from "./errors.ts";
-import type {
-  MlKemCreateOptions,
-  MlKemDecapsulatorInterface,
-} from "./interfaces.ts";
+import type { MlKemDecapsulatorInterface } from "./interfaces.ts";
 import {
   baseOf,
   type DecapKey,
@@ -10,18 +8,8 @@ import {
   newDecapKey,
   zeroKey,
 } from "./mlKemBase.ts";
-import {
-  checkModulus,
-  decodeEncapKey,
-  kPkeEncrypt,
-} from "./mlKemEncapsulator.ts";
+import { decodeEncapKey, kPkeEncrypt } from "./mlKemEncapsulator.ts";
 import { deriveKey } from "./mlKemKeyGen.ts";
-import {
-  generateNativeKey,
-  importNativeKey,
-  type NativeKey,
-  nativeSubtle,
-} from "./native.ts";
 import {
   ctSizeOf,
   type MlKemDecapParams,
@@ -46,7 +34,6 @@ import {
   constantTimeCompare,
   copyBytes,
   getCrypto,
-  ownOption,
 } from "./utils.ts";
 
 /**
@@ -131,30 +118,25 @@ export function decapsInternal(
 }
 
 /**
- * Decapsulation of ML-KEM with the private key which the instance holds,
- * until `destroy()` erases it.
+ * Decapsulation of ML-KEM in TypeScript, with the private key which the
+ * instance holds, until `destroy()` erases it.
  */
 export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
   #params: MlKemDecapParams;
-  // The private key which the instance holds. They are private fields of
-  // JavaScript, not properties: what serializes or inspects an instance must
-  // not copy the private key to where destroy() cannot erase it.
+  // The private key which the instance holds, decoded. They are private
+  // fields of JavaScript, not properties: what serializes or inspects an
+  // instance must not copy the private key to where destroy() cannot erase
+  // it.
   #destroyed = false;
-  // The 64-octet seed, until the private key is decoded from it.
-  #seed: Uint8Array | undefined;
-  // The private key, decoded when this implementation first needs it:
-  // never, as long as the Web Cryptography API decapsulates.
-  #key: DecapKey | undefined;
-  // The key in the Web Cryptography API, if delegated to. It is the only
-  // one, with neither a seed nor a decoded key, if the Web Cryptography API
-  // generated it.
-  #native: NativeKey | undefined;
+  #key: DecapKey;
 
   private constructor(params: MlKemDecapParams) {
     this.#params = params;
+    this.#key = newDecapKey(params.k);
   }
 
   /** Decapsulates: returns sharedSecret. */
+  // deno-lint-ignore require-await
   async decap(ct: Uint8Array): Promise<Uint8Array> {
     try {
       this.#assertAlive();
@@ -162,29 +144,15 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
       if (byteLengthOf(ct) !== ctSizeOf(this.#params)) {
         throw new Error("Invalid ct size");
       }
-      // The ciphertext is read only once, here: see copyBytes(). The copy is
-      // made before await, also for the fallback.
+      // The ciphertext is read only once, here: see copyBytes().
       const copy = copyBytes(ct);
       // Another thread may have grown its buffer, if it is shared.
       if (copy.byteLength !== ctSizeOf(this.#params)) {
         throw new Error("Invalid ct size");
       }
-      const native = this.#native;
-      if (native !== undefined) {
-        const ss = await this.#nativeDecap(native, copy);
-        if (ss !== undefined) return ss;
-        this.#assertAlive();
-        if (this.#seed === undefined && this.#key === undefined) {
-          // The private key is only in the Web Cryptography API, which
-          // keeps it for the next call.
-          throw new Error("the Web Cryptography API failed to decapsulate");
-        }
-        // It is not tried again.
-        this.#native = undefined;
-      }
       const b = baseOf(this.#params);
       try {
-        return decapsInternal(this.#params, b, this.#decoded(b), copy);
+        return decapsInternal(this.#params, b, this.#key, copy);
       } finally {
         b._zero();
       }
@@ -196,9 +164,7 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
   /** Erases the private key which the instance holds. */
   destroy(): void {
     this.#destroyed = true;
-    this.#native = undefined;
-    this.#seed?.fill(0);
-    if (this.#key !== undefined) zeroKey(this.#key);
+    zeroKey(this.#key);
   }
 
   #assertAlive(): void {
@@ -207,104 +173,47 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
     }
   }
 
-  #decoded(b: MlKemBase): DecapKey {
-    let key = this.#key;
-    if (key === undefined) {
-      const seed = this.#seed as Uint8Array;
-      key = this.#key = newDecapKey(this.#params.k);
-      deriveKey(this.#params, b, key, seed);
-      // The decoded key replaces the seed.
-      seed.fill(0);
-      this.#seed = undefined;
-    }
-    return key;
-  }
-
-  /** Returns undefined on failure. */
-  async #nativeDecap(
-    native: NativeKey,
-    ct: Uint8Array,
-  ): Promise<Uint8Array | undefined> {
-    let ss: Uint8Array | undefined;
-    try {
-      ss = new Uint8Array(
-        await native.subtle.decapsulateBits(
-          { name: this.#params.name },
-          native.key,
-          ct as Uint8Array<ArrayBuffer>,
-        ),
-      );
-      if (ss.byteLength === 32) return ss;
-    } catch {
-      // falls back
-    }
-    // A shared secret which is not returned is erased.
-    ss?.fill(0);
-    return undefined;
-  }
-
   /**
    * Creates a decapsulator which holds a private key: a 64-octet seed, or a
    * decapsulation key of FIPS 203.
    * @internal
    */
+  // deno-lint-ignore require-await
   static async _create(
     params: MlKemDecapParams,
     sk: Uint8Array,
-    opts?: MlKemCreateOptions,
   ): Promise<MlKemDecapsulator> {
     const decapsulator = new MlKemDecapsulator(params);
+    let key: Uint8Array | undefined;
     try {
       assertBytes(sk, "sk");
       const size = byteLengthOf(sk);
       if (size !== SEED_SIZE && size !== skSizeOf(params)) {
         throw new Error("Invalid decapsulation key");
       }
-      const subtle = nativeSubtle(
-        ownOption(opts, "useWebCrypto"),
-        params.name,
-      );
       // The key is read only once, here: see copyBytes().
-      const key = copyBytes(sk);
-      // Reading the option may have resized it.
+      key = copyBytes(sk);
+      // Another thread may have grown its buffer, if it is shared.
       if (key.byteLength !== size) {
-        key.fill(0);
         throw new Error("Invalid decapsulation key");
       }
       const b = baseOf(params);
-      if (key.byteLength === SEED_SIZE) {
-        decapsulator.#seed = key;
-        // The Web Cryptography API takes only a seed.
-        decapsulator.#native = await importNativeKey(
-          subtle,
-          "raw-seed",
-          key,
-          params.name,
-          "decapsulateBits",
-        );
-        if (decapsulator.#native === undefined) {
-          try {
-            decapsulator.#decoded(b);
-          } finally {
-            b._zero();
-          }
+      try {
+        if (size === SEED_SIZE) {
+          deriveKey(params, b, decapsulator.#key, key);
+        } else if (!decodeDecapKey(params, b, decapsulator.#key, key)) {
+          throw new Error("Invalid decapsulation key");
         }
-      } else {
-        try {
-          const decoded = decapsulator.#key = newDecapKey(params.k);
-          if (!decodeDecapKey(params, b, decoded, key)) {
-            throw new Error("Invalid decapsulation key");
-          }
-        } finally {
-          b._zero();
-          // The decoded key replaces it.
-          key.fill(0);
-        }
+      } finally {
+        b._zero();
       }
       return decapsulator;
     } catch (e: unknown) {
       decapsulator.destroy();
       throw new MlKemError(e);
+    } finally {
+      // The decoded key replaces it.
+      key?.fill(0);
     }
   }
 
@@ -313,48 +222,23 @@ export class MlKemDecapsulator implements MlKemDecapsulatorInterface {
    * key: [publicKey, decapsulator].
    * @internal
    */
+  // deno-lint-ignore require-await
   static async _generate(
     params: MlKemDecapParams,
-    opts?: MlKemCreateOptions,
   ): Promise<[Uint8Array, MlKemDecapsulator]> {
     const decapsulator = new MlKemDecapsulator(params);
     let seed: Uint8Array | undefined;
     try {
-      const subtle = nativeSubtle(
-        ownOption(opts, "useWebCrypto"),
-        params.name,
-      );
-      // The Web Cryptography API generates the key pair if it can. The
-      // private key then stays there, and cannot be exported.
-      const generated = await generateNativeKey(
-        subtle,
-        params.name,
-        pkSizeOf(params),
-      );
-      if (generated !== undefined) {
-        decapsulator.#native = generated[1];
-        return [generated[0], decapsulator];
-      }
       seed = new Uint8Array(SEED_SIZE);
       getCrypto().getRandomValues(seed);
       const b = baseOf(params);
-      let pk: Uint8Array;
       try {
         // Key generation gives the decoded private key, which is kept
         // instead of the seed.
-        const key = decapsulator.#key = newDecapKey(params.k);
-        pk = deriveKey(params, b, key, seed);
+        return [deriveKey(params, b, decapsulator.#key, seed), decapsulator];
       } finally {
         b._zero();
       }
-      decapsulator.#native = await importNativeKey(
-        subtle,
-        "raw-seed",
-        seed,
-        params.name,
-        "decapsulateBits",
-      );
-      return [pk, decapsulator];
     } catch (e: unknown) {
       decapsulator.destroy();
       throw new MlKemError(e);

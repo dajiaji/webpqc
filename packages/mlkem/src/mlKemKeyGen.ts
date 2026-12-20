@@ -1,16 +1,9 @@
+import { copySeed } from "./checks.ts";
 import { MlKemError } from "./errors.ts";
-import type { MlKemCreateOptions } from "./interfaces.ts";
 import { baseOf, type DecapKey, type MlKemBase } from "./mlKemBase.ts";
-import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import { type MlKemParams, pkSizeOf, SEED_SIZE, skSizeOf } from "./params.ts";
 import { add, multiply, ntt, polyToBytes, polyToMont, reduce } from "./poly.ts";
-import {
-  assertBytes,
-  byteLengthOf,
-  copyBytes,
-  getCrypto,
-  ownOption,
-} from "./utils.ts";
+import { getCrypto } from "./utils.ts";
 
 /**
  * K-PKE.KeyGen (FIPS 203, Algorithm 13) from d: returns ek, and leaves sHat,
@@ -101,39 +94,17 @@ function publicKeyOf(p: MlKemParams, seed: Uint8Array): Uint8Array {
   }
 }
 
-// A copy of a seed given by the caller, after validating its type and
-// length.
-function copySeed(seed: Uint8Array): Uint8Array {
-  assertBytes(seed, "seed");
-  if (byteLengthOf(seed) !== SEED_SIZE) {
-    throw new Error("seed must be 64 bytes in length");
-  }
-  const copy = copyBytes(seed);
-  if (copy.byteLength !== SEED_SIZE) {
-    copy.fill(0);
-    throw new Error("seed must be 64 bytes in length");
-  }
-  return copy;
-}
-
 /**
  * Generates a keypair [publicKey, privateKey], whose private key is a
- * 64-octet seed: in the Web Cryptography API if it is delegated to and can,
- * and here otherwise.
+ * 64-octet seed.
  * @internal
  */
+// deno-lint-ignore require-await
 export async function generateKeyPair(
   params: MlKemParams,
-  opts?: MlKemCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
   let seed: Uint8Array | undefined;
   try {
-    const native = await generateNativeKeyPair(
-      nativeSubtle(ownOption(opts, "useWebCrypto"), params.name),
-      params.name,
-      pkSizeOf(params),
-    );
-    if (native !== undefined) return native;
     seed = new Uint8Array(SEED_SIZE);
     getCrypto().getRandomValues(seed);
     return [publicKeyOf(params, seed), seed];
