@@ -38,36 +38,92 @@ import {
 } from "./utils.ts";
 
 /**
- * Key generation of ML-DSA.
- *
- * It is a module of its own, and not a part of the signer, so that an
- * application which only generates key pairs does not bundle signing. A
- * signer of a private key which is a seed expands it with keyGenInternal().
+ * A private key as a signer holds it: what skDecode (FIPS 204, Algorithm 25)
+ * gives, with s1, s2 and t0 in the NTT domain, and the matrix A which is
+ * expanded from rho.
  */
-class MlDsaKeyGen extends MlDsaBase {
+export interface SigningKey {
+  /** The matrix A, in the NTT domain. */
+  a: Poly[][];
+  /** K. */
+  key: Uint8Array;
+  /** tr = H(pk, 64). */
+  tr: Uint8Array;
+  /** s1, in the NTT domain. */
+  s1: Poly[];
+  /** s2, in the NTT domain. */
+  s2: Poly[];
+  /** t0, in the NTT domain. */
+  t0: Poly[];
+}
+
+// What ML-DSA.KeyGen_internal derives from a seed, before the private key is
+// encoded: s1, s2 and t0 are not in the NTT domain, and s1Hat is NTT(s1).
+interface KeyParts {
+  pk: Uint8Array;
+  a: Poly[][];
+  key: Uint8Array;
+  tr: Uint8Array;
+  s1: Poly[];
+  s1Hat: Poly[];
+  s2: Poly[];
+  t0: Poly[];
+}
+
+// Erases what of the parts is secret.
+function zeroKeyParts(p: KeyParts): void {
+  p.key.fill(0);
+  zeroPolyVec(p.s1);
+  zeroPolyVec(p.s1Hat);
+  zeroPolyVec(p.s2);
+  zeroPolyVec(p.t0);
+}
+
+/**
+ * The part of key generation which a signer of a seed needs as well: what
+ * ML-DSA.KeyGen_internal derives from the seed, before it is encoded.
+ *
+ * It is a class of its own, and not a part of MlDsaKeyGen, so that an
+ * application which only signs does not bundle the encoding of a key pair.
+ * See signingKeyOf().
+ */
+class MlDsaKeyExpander extends MlDsaBase {
   /**
-   * ML-DSA.KeyGen_internal (FIPS 204, Algorithm 6).
+   * ML-DSA.KeyGen_internal (FIPS 204, Algorithm 6) up to the encoding of the
+   * private key. The caller erases the parts which it does not return: see
+   * zeroKeyParts().
    *
    * @param xi A 32-octet seed.
-   * @returns A keypair [publicKey, privateKey].
    * @internal
    */
-  _keyGenInternal(xi: Uint8Array): [Uint8Array, Uint8Array] {
+  _expand(xi: Uint8Array): KeyParts {
     const k = this._k;
     const l = this._l;
     const seeds = new Uint8Array(2 * SEED_SIZE + RHO_PRIME_SIZE);
+    const key = new Uint8Array(SEED_SIZE);
+    const tr = new Uint8Array(TR_SIZE);
     const s1 = newPolyVec(l);
     const s1Hat = newPolyVec(l);
     const s2 = newPolyVec(k);
     const t0 = newPolyVec(k);
     const t = new Int32Array(N);
+    const parts: KeyParts = {
+      pk: new Uint8Array(this._pkSize),
+      a: [],
+      key,
+      tr,
+      s1,
+      s1Hat,
+      s2,
+      t0,
+    };
     try {
       this._h(seeds, xi, Uint8Array.of(k, l));
       const rho = seeds.subarray(0, SEED_SIZE);
       const rhoPrime = seeds.subarray(SEED_SIZE, SEED_SIZE + RHO_PRIME_SIZE);
-      const key = seeds.subarray(SEED_SIZE + RHO_PRIME_SIZE);
+      key.set(seeds.subarray(SEED_SIZE + RHO_PRIME_SIZE));
 
-      const a = this._expandA(rho);
+      const a = parts.a = this._expandA(rho);
       for (let i = 0; i < l; i++) {
         this._rejBoundedPoly(s1[i], rhoPrime, i);
         s1Hat[i].set(s1[i]);
@@ -77,8 +133,7 @@ class MlDsaKeyGen extends MlDsaBase {
         this._rejBoundedPoly(s2[i], rhoPrime, l + i);
       }
 
-      const pk = new Uint8Array(this._pkSize);
-      const sk = new Uint8Array(this._skSize);
+      const pk = parts.pk;
       pk.set(rho, 0);
       const t1 = new Int32Array(N);
       for (let i = 0; i < k; i++) {
@@ -96,34 +151,14 @@ class MlDsaKeyGen extends MlDsaBase {
         }
         simpleBitPack(pk, SEED_SIZE + i * T1_POLY_SIZE, t1, T1_BITS);
       }
-
-      let off = 0;
-      sk.set(rho, off);
-      off += SEED_SIZE;
-      sk.set(key, off);
-      off += SEED_SIZE;
-      this._h(sk.subarray(off, off + TR_SIZE), pk);
-      off += TR_SIZE;
-      for (let i = 0; i < l; i++) {
-        bitPack(sk, off, s1[i], this._etaBits, this._eta);
-        off += this._etaPolySize;
-      }
-      for (let i = 0; i < k; i++) {
-        bitPack(sk, off, s2[i], this._etaBits, this._eta);
-        off += this._etaPolySize;
-      }
-      for (let i = 0; i < k; i++) {
-        bitPack(sk, off, t0[i], D, 1 << (D - 1));
-        off += T0_POLY_SIZE;
-      }
-      return [pk, sk];
+      this._h(tr, pk);
+      return parts;
+    } catch (e: unknown) {
+      zeroKeyParts(parts);
+      throw e;
     } finally {
       seeds.fill(0);
       t.fill(0);
-      zeroPolyVec(s1);
-      zeroPolyVec(s1Hat);
-      zeroPolyVec(s2);
-      zeroPolyVec(t0);
       this._zeroHashes();
     }
   }
@@ -169,6 +204,54 @@ class MlDsaKeyGen extends MlDsaBase {
 }
 
 /**
+ * Key generation of ML-DSA.
+ *
+ * It is a module of its own, and not a part of the signer, so that an
+ * application which only generates key pairs does not bundle signing. A
+ * signer of a private key which is a seed expands it with signingKeyOf().
+ */
+class MlDsaKeyGen extends MlDsaKeyExpander {
+  /**
+   * ML-DSA.KeyGen_internal (FIPS 204, Algorithm 6).
+   *
+   * @param xi A 32-octet seed.
+   * @returns A keypair [publicKey, privateKey].
+   * @internal
+   */
+  _keyGenInternal(xi: Uint8Array): [Uint8Array, Uint8Array] {
+    const k = this._k;
+    const l = this._l;
+    const p = this._expand(xi);
+    try {
+      // skEncode (FIPS 204, Algorithm 24)
+      const sk = new Uint8Array(this._skSize);
+      let off = 0;
+      sk.set(p.pk.subarray(0, SEED_SIZE), off); // rho
+      off += SEED_SIZE;
+      sk.set(p.key, off);
+      off += SEED_SIZE;
+      sk.set(p.tr, off);
+      off += TR_SIZE;
+      for (let i = 0; i < l; i++) {
+        bitPack(sk, off, p.s1[i], this._etaBits, this._eta);
+        off += this._etaPolySize;
+      }
+      for (let i = 0; i < k; i++) {
+        bitPack(sk, off, p.s2[i], this._etaBits, this._eta);
+        off += this._etaPolySize;
+      }
+      for (let i = 0; i < k; i++) {
+        bitPack(sk, off, p.t0[i], D, 1 << (D - 1));
+        off += T0_POLY_SIZE;
+      }
+      return [p.pk, sk];
+    } finally {
+      zeroKeyParts(p);
+    }
+  }
+}
+
+/**
  * ML-DSA.KeyGen_internal (FIPS 204, Algorithm 6).
  *
  * @param xi A 32-octet seed.
@@ -180,6 +263,27 @@ export function keyGenInternal(
   xi: Uint8Array,
 ): [Uint8Array, Uint8Array] {
   return new MlDsaKeyGen(params)._keyGenInternal(xi);
+}
+
+/**
+ * ML-DSA.KeyGen_internal (FIPS 204, Algorithm 6) for a signer: the private
+ * key of a seed as a signer holds it, and not encoded. The caller owns it,
+ * and erases it.
+ *
+ * It is what decoding the private key of keyGenInternal() gives, without
+ * encoding it and decoding it again, and without expanding the matrix A a
+ * second time, which is most of what decoding takes.
+ *
+ * @param xi A 32-octet seed.
+ */
+export function signingKeyOf(params: MlDsaParams, xi: Uint8Array): SigningKey {
+  const p = new MlDsaKeyExpander(params)._expand(xi);
+  for (let i = 0; i < params.k; i++) {
+    ntt(p.s2[i]);
+    ntt(p.t0[i]);
+  }
+  zeroPolyVec(p.s1);
+  return { a: p.a, key: p.key, tr: p.tr, s1: p.s1Hat, s2: p.s2, t0: p.t0 };
 }
 
 /**

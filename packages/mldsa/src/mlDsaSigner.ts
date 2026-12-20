@@ -18,7 +18,7 @@ import {
   T0_POLY_SIZE,
   TR_SIZE,
 } from "./mlDsaBase.ts";
-import { keyGenInternal } from "./mlDsaKeyGen.ts";
+import { signingKeyOf } from "./mlDsaKeyGen.ts";
 import { importNativeKey, nativeParams, nativeSubtle } from "./native.ts";
 import type { MlDsaParams } from "./params.ts";
 import {
@@ -70,6 +70,10 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
   #s1: Poly[] = [];
   #s2: Poly[] = [];
   #t0: Poly[] = [];
+  // The private key as the seed which it was given as, as long as it is not
+  // decoded: see #decodeKey(). The parameter set is what expands it.
+  #seed: Uint8Array | undefined;
+  #params: MlDsaParams;
   // The key in the Web Cryptography API, if delegated to.
   #native: { subtle: SubtleCrypto; key: CryptoKey } | undefined;
   // Set once a non-empty context has failed natively (e.g. Deno 2.9).
@@ -77,6 +81,7 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
 
   constructor(params: MlDsaParams, api: Crypto) {
     super(params);
+    this.#params = params;
     this._api = api;
   }
 
@@ -117,6 +122,7 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
           throw new Error("seed must be 32 bytes in length");
         }
       }
+      this.#decodeKey();
       this._computeMu(mu, this.#tr, msg, ctx);
       return this._signMu(mu, rnd);
     } catch (e: unknown) {
@@ -164,6 +170,8 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
   destroy(): void {
     this.#hasKey = false;
     this.#native = undefined;
+    this.#seed?.fill(0);
+    this.#seed = undefined;
     this.#key.fill(0);
     this.#tr.fill(0);
     zeroPolyVec(this.#s1);
@@ -184,7 +192,6 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
   ): Promise<MlDsaSigner> {
     let signer: MlDsaSigner | undefined;
     let key: Uint8Array | undefined;
-    let expanded: Uint8Array | undefined;
     try {
       signer = new MlDsaSigner(params, getCrypto());
       assertBytes(sk, "sk");
@@ -198,8 +205,6 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
       const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
       key = copyBytes(sk);
       if (key.byteLength === SEED_SIZE) {
-        expanded = keyGenInternal(params, key)[1];
-        signer.#importKey(expanded);
         const native = await importNativeKey(
           subtle,
           "raw-seed",
@@ -208,7 +213,15 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
           "sign",
         );
         if (subtle !== undefined && native !== undefined) {
+          // The signer holds the seed, and not what it expands to, which
+          // a signature of the native one does not need: see #decodeKey().
+          // The copy is the signer's from here on, and destroy() erases it.
           signer.#native = { subtle, key: native };
+          signer.#seed = key;
+          signer.#hasKey = true;
+          key = undefined;
+        } else {
+          signer.#expandSeed(key);
         }
       } else if (key.byteLength === signer._skSize) {
         signer.#importKey(key);
@@ -221,9 +234,49 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
       throw new MlDsaError(e);
     } finally {
       key?.fill(0);
-      expanded?.fill(0);
       signer?._zeroHashes();
     }
+  }
+
+  /**
+   * Decodes the private key, if the instance holds it as a seed still.
+   *
+   * A signer which delegates to the Web Cryptography API is created with the
+   * seed alone. Expanding it (ML-DSA.KeyGen_internal) is nearly all of what
+   * creating a signer takes here, and a signer whose signatures the native
+   * one makes needs none of it. It is done when the
+   * signer first signs by itself: with a `seed`, which the Web Cryptography
+   * API cannot be given, or where the native one fails. The seed is erased
+   * then, as the decoded key takes its place.
+   *
+   * Every seed is a private key, so that nothing is found invalid here which
+   * creating the signer would have rejected.
+   */
+  #decodeKey(): void {
+    const seed = this.#seed;
+    if (seed === undefined) return;
+    this.#expandSeed(seed);
+    this.#seed = undefined;
+    seed.fill(0);
+  }
+
+  /**
+   * Holds the private key which a seed expands to (ML-DSA.KeyGen_internal,
+   * FIPS 204, Algorithm 6), with what signing derives from it each time.
+   *
+   * It is what #importKey() holds of the private key in the expanded form of
+   * that seed. Key generation gives it as it is held here, so that it is not
+   * encoded only to be decoded, and the matrix A is expanded once.
+   */
+  #expandSeed(seed: Uint8Array): void {
+    const sk = signingKeyOf(this.#params, seed);
+    this.#a = sk.a;
+    this.#key = sk.key;
+    this.#tr = sk.tr;
+    this.#s1 = sk.s1;
+    this.#s2 = sk.s2;
+    this.#t0 = sk.t0;
+    this.#hasKey = true;
   }
 
   /**
@@ -290,6 +343,8 @@ export class MlDsaSigner extends MlDsaBase implements MlDsaSignerInterface {
     const gamma2 = this._gamma2;
     const beta = this._beta;
 
+    // not decoded yet if sign() did not call it: see #decodeKey()
+    this.#decodeKey();
     const a = this.#a;
     const key = this.#key;
     const s1 = this.#s1;

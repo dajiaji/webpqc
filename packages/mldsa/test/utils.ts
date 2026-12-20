@@ -209,5 +209,8 @@ export function verifyInternal(
   sig: Uint8Array,
   mPrime: Uint8Array,
 ): boolean {
+  // A verifier which delegates to the Web Cryptography API has not decoded
+  // the key, which tr is of, before it verifies by itself.
+  internals(verifier)._decodeKey();
   return verifyMu(verifier, sig, h64(internals(verifier)._tr, mPrime));
 }

@@ -1,5 +1,26 @@
 # Changes
 
+## Unreleased
+
+- A signer and a verifier which delegate to the Web Cryptography API no longer
+  decode the key in TypeScript when they are created. Expanding a seed and
+  decoding the result, or decoding a public key with its matrix, was most of
+  what `createMlDsa*Signer()` and `createMlDsa*Verifier()` took, and a signer or
+  a verifier whose operations the runtime does needs none of it: on Node.js 26,
+  `createMlDsa65Verifier()` takes about 20 µs instead of 340 µs, and
+  `createMlDsa65Signer()` about 150 µs instead of 1 ms. The key is decoded when
+  the signer or the verifier first does an operation by itself, i.e. the first
+  signature with a `seed`, the first signature which the runtime rejects, or the
+  first call which the runtime fails, which takes that much longer. Until then,
+  and until `destroy()`, a signer holds the seed and not the key which it
+  expands to. Nothing changes where the runtime has no ML-DSA, with
+  `useWebCrypto: false`, or for a private key in the expanded form.
+- `createMlDsa*Signer()` of a seed, where the TypeScript implementation holds
+  the key, no longer encodes the private key which the seed expands to only to
+  decode it, which expanded the matrix A twice: on Node.js 26,
+  `createMlDsa65Signer()` with `useWebCrypto: false` takes about 520 µs instead
+  of 870 µs. The signatures are the same.
+
 ## Version 0.3.0
 
 Released 2026-12-11
