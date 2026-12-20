@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+- The npm package is compiled to ES2022, as the other packages of webpqc are,
+  not to ES2021, and says `"sideEffects": false` also in `esm/package.json`,
+  where a bundler such as esbuild reads it. The sizes of its bundles do not
+  change.
+
 ## Version 0.1.0
 
 Released 2026-12-12

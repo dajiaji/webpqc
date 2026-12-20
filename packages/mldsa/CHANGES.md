@@ -20,6 +20,17 @@
   decode it, which expanded the matrix A twice: on Node.js 26,
   `createMlDsa65Signer()` with `useWebCrypto: false` takes about 520 µs instead
   of 870 µs. The signatures are the same.
+- The npm package is compiled to ES2022, which the sources are written in, not
+  to ES2021, no longer replaces `globalThis` with a proxy of the build tool, and
+  says `"sideEffects": false` also in `esm/package.json`, where a bundler such
+  as esbuild reads it. A bundle of it is now as small as one of the sources:
+  minified with esbuild, the whole package is 23.6 KB, where it was 30.0 KB, and
+  an application which imports the package and uses nothing of it bundles
+  nothing, where it bundled 18.0 KB. Each field of a class had become a call of
+  `Object.defineProperty()`, and the private members of the classes were code
+  which a bundler kept whatever the application used. The package needs a
+  runtime which has the fields and the private methods of classes, as every
+  runtime in its `engines` and every runtime which it is tested on does.
 
 ## Version 0.3.0
 

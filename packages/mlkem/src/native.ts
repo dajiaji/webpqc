@@ -36,13 +36,19 @@ interface Globals {
   Deno?: unknown;
 }
 
+/** What tells the runtimes apart. */
+function globals(): Globals {
+  // dnt-shim-ignore
+  return globalThis as Globals;
+}
+
 /**
  * Whether `"auto"` delegates: not on Node.js versions which warn.
  * @internal
  */
 export function nativeByDefault(
   name: string,
-  g: Globals = globalThis as Globals,
+  g: Globals = globals(),
 ): boolean {
   const node = g.process?.versions?.node;
   // Bun, Deno, LLRT and Cloudflare Workers have `process.versions.node` as
@@ -74,9 +80,9 @@ export function nativeSubtle(
     throw new Error('useWebCrypto must be a boolean or "auto"');
   }
   if (option !== true && !nativeByDefault(name)) return undefined;
-  const subtle = (globalThis as { crypto?: Crypto }).crypto?.subtle as
-    | Partial<KemSubtle>
-    | undefined;
+  // Not `globalThis` by itself, which dnt replaces with a proxy of its own
+  // in the package for npm.
+  const subtle = globalThis.crypto?.subtle as Partial<KemSubtle> | undefined;
   return typeof subtle?.encapsulateBits === "function" &&
       typeof subtle.decapsulateBits === "function"
     ? subtle as KemSubtle

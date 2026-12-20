@@ -14,11 +14,19 @@
   bundles them only if it uses a parameter set with SHA2, and SHA-512 only for
   the security categories 3 and 5. Nothing changes in the parameter sets with
   SHAKE.
+- The npm package is compiled to ES2022, which the sources are written in, not
+  to ES2021, and no longer replaces `globalThis` with a proxy of the build tool.
+  A bundle of it is now as small as one of the sources: for an application which
+  only verifies with `SLH-DSA-SHAKE-128f`, 14.3 KB minified with esbuild, where
+  it was 20.2 KB. Each field of a class had become a call of
+  `Object.defineProperty()`, and the private members of the signer were code
+  which a bundler kept in an application which only verifies or only generates
+  key pairs. The package needs a runtime which has the fields and the private
+  methods of classes, as every runtime in its `engines` and every runtime which
+  it is tested on does.
 - The npm package says `"sideEffects": false` also in `esm/package.json`, where
-  a bundler such as esbuild reads it. Without it, an application which only
-  verifies, or only generates key pairs, bundled a part of the code for signing
-  (about 1.4 KB minified), and one which imports the package and uses nothing of
-  it bundled 2 KB.
+  a bundler such as esbuild reads it: an application which imports the package
+  and uses nothing of it bundles nothing of it, where it bundled 2 KB.
 
 ## Version 0.3.0
 
