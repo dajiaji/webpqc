@@ -2,6 +2,7 @@
  * This implementation follows NIST FIPS 205.
  */
 import { SlhDsaError } from "./errors.ts";
+import type { SlhDsaHashClass } from "./hash.ts";
 import type {
   SlhDsaCreateOptions,
   SlhDsaVerifierInterface,
@@ -33,8 +34,8 @@ export class SlhDsaVerifier extends SlhDsaBase
   // Set once a non-empty context has failed natively.
   protected _nativeNoContext = false;
 
-  constructor(params: SlhDsaParams) {
-    super(params);
+  constructor(params: SlhDsaParams, Hash: SlhDsaHashClass) {
+    super(params, Hash);
     this._pk = new Uint8Array(this._pkSize);
   }
 
@@ -128,11 +129,12 @@ export class SlhDsaVerifier extends SlhDsaBase
    */
   static async _create(
     params: SlhDsaParams,
+    Hash: SlhDsaHashClass,
     pk: Uint8Array,
     opts?: SlhDsaCreateOptions,
   ): Promise<SlhDsaVerifier> {
     try {
-      const verifier = new SlhDsaVerifier(params);
+      const verifier = new SlhDsaVerifier(params, Hash);
       // The option is read first, so that nothing runs between the
       // validation of the key and its copy.
       const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));

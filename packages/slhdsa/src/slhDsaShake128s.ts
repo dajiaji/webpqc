@@ -4,6 +4,7 @@ import type {
   SlhDsaVerifierInterface,
 } from "./interfaces.ts";
 import { SLH_DSA_SHAKE_128S } from "./params.ts";
+import { ShakeHash } from "./shakeHash.ts";
 import { deriveKeyPair, generateKeyPair } from "./slhDsaKeyGen.ts";
 import { createSignerHandle } from "./slhDsaSigner.ts";
 import { SlhDsaVerifier } from "./slhDsaVerifier.ts";
@@ -45,7 +46,7 @@ import { SlhDsaVerifier } from "./slhDsaVerifier.ts";
 export function generateSlhDsaShake128sKeyPair(
   opts?: SlhDsaCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  return generateKeyPair(SLH_DSA_SHAKE_128S, opts);
+  return generateKeyPair(SLH_DSA_SHAKE_128S, ShakeHash, opts);
 }
 
 /**
@@ -58,7 +59,7 @@ export function generateSlhDsaShake128sKeyPair(
 export function deriveSlhDsaShake128sKeyPair(
   seed: Uint8Array,
 ): Promise<[Uint8Array, Uint8Array]> {
-  return deriveKeyPair(SLH_DSA_SHAKE_128S, seed);
+  return deriveKeyPair(SLH_DSA_SHAKE_128S, ShakeHash, seed);
 }
 
 /**
@@ -76,7 +77,7 @@ export function createSlhDsaShake128sSigner(
   sk: Uint8Array,
   opts?: SlhDsaCreateOptions,
 ): Promise<SlhDsaSignerInterface> {
-  return createSignerHandle(SLH_DSA_SHAKE_128S, sk, opts);
+  return createSignerHandle(SLH_DSA_SHAKE_128S, ShakeHash, sk, opts);
 }
 
 /**
@@ -105,5 +106,5 @@ export function createSlhDsaShake128sVerifier(
   pk: Uint8Array,
   opts?: SlhDsaCreateOptions,
 ): Promise<SlhDsaVerifierInterface> {
-  return SlhDsaVerifier._create(SLH_DSA_SHAKE_128S, pk, opts);
+  return SlhDsaVerifier._create(SLH_DSA_SHAKE_128S, ShakeHash, pk, opts);
 }

@@ -15,6 +15,7 @@ import {
   WOTS_PRF,
 } from "./address.ts";
 import { SlhDsaError } from "./errors.ts";
+import type { SlhDsaHashClass, SlhDsaSignHash } from "./hash.ts";
 import type {
   SlhDsaCreateOptions,
   SlhDsaSignerInterface,
@@ -43,7 +44,8 @@ import {
  * destroy() erases it. Use one of the factory functions to create an
  * instance, e.g. `createSlhDsaShake128sSigner`.
  */
-export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
+export class SlhDsaSigner extends SlhDsaTree<SlhDsaSignHash>
+  implements SlhDsaSignerInterface {
   protected _api: Crypto;
   // The private key which the instance holds: a copy of the one given.
   //
@@ -62,9 +64,13 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
   // A secret value of FORS.
   protected _forsSk: Uint8Array;
 
-  constructor(params: SlhDsaParams, api: Crypto) {
+  constructor(
+    params: SlhDsaParams,
+    Hash: SlhDsaHashClass<SlhDsaSignHash>,
+    api: Crypto,
+  ) {
     // The trees of XMSS have 2^h' leaves, and the ones of FORS 2^a.
-    super(params, Math.max(params.hPrime, params.a));
+    super(params, Hash, Math.max(params.hPrime, params.a));
     this._api = api;
     this.#sk = new Uint8Array(this._skSize);
     this._forsSk = new Uint8Array(params.n);
@@ -221,12 +227,13 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
    */
   static async _create(
     params: SlhDsaParams,
+    Hash: SlhDsaHashClass<SlhDsaSignHash>,
     sk: Uint8Array,
     opts?: SlhDsaCreateOptions,
   ): Promise<SlhDsaSigner> {
     let signer: SlhDsaSigner | undefined;
     try {
-      signer = new SlhDsaSigner(params, getCrypto());
+      signer = new SlhDsaSigner(params, Hash, getCrypto());
       // The option is read first, so that nothing runs between the
       // validation of the key and its copy.
       const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
@@ -284,12 +291,12 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
     const skPrf = sk.subarray(n, 2 * n);
     const pkSeed = sk.subarray(2 * n, 3 * n);
     const pkRoot = sk.subarray(3 * n);
-    this._pkSeed = pkSeed;
+    this._h.setKey(pkSeed);
 
     const sig = new Uint8Array(this._sigSize);
     // R = PRF_msg(SK.prf, opt_rand, M)
     const r = sig.subarray(0, n);
-    this._shake256(r, [skPrf, optRand], msgParts);
+    this._h.prfMessage(r, skPrf, optRand, msgParts);
     this._computeDigest(r, pkSeed, pkRoot, msgParts);
 
     const adrs = this._adrs;
@@ -350,7 +357,7 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
     for (let i = 0; i < len; i++) {
       const off = sigOff + i * n;
       setChain(skAdrs, i);
-      this._hash(sig, off, skAdrs, skSeed, 0, n);
+      this._h.hash(sig, off, skAdrs, skSeed, 0, n);
       setChain(adrs, i);
       this._chain(sig, off, 0, digits[i], adrs);
     }
@@ -391,12 +398,12 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
       for (let j = 0; j < leaves; j++) {
         // fors_skGen (FIPS 205, Algorithm 14)
         setTreeIndex(skAdrs, first + j);
-        this._hash(forsSk, 0, skAdrs, skSeed, 0, n);
+        this._h.hash(forsSk, 0, skAdrs, skSeed, 0, n);
         if (j === index) {
           sig.set(forsSk, sigOff);
         }
         setTreeIndex(adrs, first + j);
-        this._hash(tree, j * n, adrs, forsSk, 0, n);
+        this._h.hash(tree, j * n, adrs, forsSk, 0, n);
       }
       sigOff += n;
       this._merkle(a, first, index, sig, sigOff, adrs);
@@ -405,7 +412,7 @@ export class SlhDsaSigner extends SlhDsaTree implements SlhDsaSignerInterface {
     }
     const pkAdrs = this._adrs2;
     deriveAddress(pkAdrs, adrs, FORS_ROOTS);
-    this._hashLong(this._node, 0, pkAdrs, roots);
+    this._h.hashLong(this._node, 0, pkAdrs, roots);
   }
 }
 
@@ -446,8 +453,11 @@ class SlhDsaSignerHandle implements SlhDsaSignerInterface {
  */
 export async function createSignerHandle(
   params: SlhDsaParams,
+  Hash: SlhDsaHashClass<SlhDsaSignHash>,
   sk: Uint8Array,
   opts?: SlhDsaCreateOptions,
 ): Promise<SlhDsaSignerInterface> {
-  return new SlhDsaSignerHandle(await SlhDsaSigner._create(params, sk, opts));
+  return new SlhDsaSignerHandle(
+    await SlhDsaSigner._create(params, Hash, sk, opts),
+  );
 }

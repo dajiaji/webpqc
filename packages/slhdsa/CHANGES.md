@@ -1,5 +1,25 @@
 # Changes
 
+## Unreleased
+
+- Add the six parameter sets with SHA2: `SLH-DSA-SHA2-128s`,
+  `SLH-DSA-SHA2-128f`, `SLH-DSA-SHA2-192s`, `SLH-DSA-SHA2-192f`,
+  `SLH-DSA-SHA2-256s` and `SLH-DSA-SHA2-256f`. Each has the four functions which
+  a parameter set with SHAKE has, e.g. `generateSlhDsaSha2128sKeyPair()`,
+  `deriveSlhDsaSha2128sKeyPair()`, `createSlhDsaSha2128sSigner()` and
+  `createSlhDsaSha2128sVerifier()`, with the same options, and the same sizes of
+  the keys and the signatures. They are delegated to the Web Cryptography API as
+  the ones with SHAKE are. SHA-256 and SHA-512 are implemented in the package,
+  as the ones of the Web Cryptography API are asynchronous: an application
+  bundles them only if it uses a parameter set with SHA2, and SHA-512 only for
+  the security categories 3 and 5. Nothing changes in the parameter sets with
+  SHAKE.
+- The npm package says `"sideEffects": false` also in `esm/package.json`, where
+  a bundler such as esbuild reads it. Without it, an application which only
+  verifies, or only generates key pairs, bundled a part of the code for signing
+  (about 1.4 KB minified), and one which imports the package and uses nothing of
+  it bundled 2 KB.
+
 ## Version 0.3.0
 
 Released 2026-12-11

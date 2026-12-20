@@ -20,15 +20,21 @@ import {
 
 const mod = slhdsa as unknown as Record<string, unknown>;
 
-const PARAMS = [
-  { set: "128s", n: 16, sig: 7856 },
-  { set: "128f", n: 16, sig: 17088 },
-  { set: "192s", n: 24, sig: 16224 },
-  { set: "192f", n: 24, sig: 35664 },
-  { set: "256s", n: 32, sig: 29792 },
-  { set: "256f", n: 32, sig: 49856 },
-].map((p) => {
-  const name = `SlhDsaShake${p.set}`;
+// The parameter sets with SHAKE, and then the ones with SHA2, which have the
+// same sizes.
+const PARAMS = ["Shake", "Sha2"].flatMap((hash) =>
+  [
+    { set: "128s", n: 16, sig: 7856 },
+    { set: "128f", n: 16, sig: 17088 },
+    { set: "192s", n: 24, sig: 16224 },
+    { set: "192f", n: 24, sig: 35664 },
+    { set: "256s", n: 32, sig: 29792 },
+    { set: "256f", n: 32, sig: 49856 },
+  ].map((p) => ({ ...p, hash }))
+).map((p) => {
+  const name = `SlhDsa${p.hash}${p.set}`;
+  // "SHAKE-128s", "SHA2-128s", ...: the name of the algorithm after "SLH-DSA-"
+  const id = `${p.hash.toUpperCase()}-${p.set}`;
   // the functions which the package exports for the parameter set
   const fns: SlhDsaFunctions = {
     generateKeyPair: mod[`generate${name}KeyPair`],
@@ -45,6 +51,8 @@ const PARAMS = [
     ...p,
     ...fns,
     name,
+    id,
+    alg: `SLH-DSA-${id}`,
     // with sign and verify for a key which is used only once
     create: () => createSuite(fns),
   };
@@ -54,14 +62,24 @@ const PARAMS = [
 // test coverage is measured, as `deno task test` does: signing once takes
 // about a minute there with a parameter set for small signatures (s). So the
 // tests here do not sign with them, which the tests with the ACVP vectors do,
-// and the tests of the details use only the fastest parameter set. The code
-// is the same for all of them.
+// and the tests of the details use only the fastest parameter set of each
+// set of hash functions: SHAKE, SHA2 of the security category 1, and SHA2
+// of the security categories 3 and 5. The rest of the code is the same for
+// all of them.
 const FAST_PARAMS = PARAMS.filter((p) => p.name.endsWith("f"));
-const DETAILED_PARAMS = PARAMS.filter((p) => p.name === "SlhDsaShake128f");
+const DETAILED_PARAMS = PARAMS.filter((p) =>
+  ["SlhDsaShake128f", "SlhDsaSha2128f", "SlhDsaSha2192f"].includes(p.name)
+);
 
-const createSlhDsaShake128s = PARAMS[0].create;
-const createSlhDsaShake128f = PARAMS[1].create;
-const createSlhDsaShake192f = PARAMS[3].create;
+const paramsOf = (name: string) => {
+  const p = PARAMS.find((p) => p.name === name);
+  if (p === undefined) throw new Error(`${name}: no such parameter set`);
+  return p;
+};
+const createSlhDsaShake128s = paramsOf("SlhDsaShake128s").create;
+const createSlhDsaShake128f = paramsOf("SlhDsaShake128f").create;
+const createSlhDsaShake192f = paramsOf("SlhDsaShake192f").create;
+const createSlhDsaSha2128f = paramsOf("SlhDsaSha2128f").create;
 
 // A Uint8Array which reports a length other than the number of its elements.
 class FakeLength extends Uint8Array {
@@ -145,7 +163,7 @@ PARAMS.forEach((p) =>
 
     describe("createSigner", () => {
       it("should create a signer which has the name of the algorithm", async () => {
-        const alg = `SLH-DSA-SHAKE-${p.set}`;
+        const alg = p.alg;
         for (const useWebCrypto of [true, false]) {
           const signer = await p.createSigner(new Uint8Array(4 * p.n), {
             useWebCrypto,
@@ -191,7 +209,7 @@ PARAMS.forEach((p) =>
 
     describe("createVerifier", () => {
       it("should create a verifier which has the name of the algorithm", async () => {
-        const alg = `SLH-DSA-SHAKE-${p.set}`;
+        const alg = p.alg;
         for (const useWebCrypto of [true, false]) {
           const verifier = await p.createVerifier(new Uint8Array(2 * p.n), {
             useWebCrypto,
@@ -357,7 +375,7 @@ DETAILED_PARAMS.forEach((p) =>
         assertEquals(await ctx.verify(pk, sig, msg), false);
       });
 
-      it("should sign a message longer than a block of SHAKE256", async () => {
+      it("should sign a message longer than a block of the hash function", async () => {
         const ctx = p.create();
         const [pk, sk] = await ctx.generateKeyPair();
         const long = new Uint8Array(1000);
@@ -380,6 +398,11 @@ DETAILED_PARAMS.forEach((p) =>
         assertEquals(await ctx.verify(pk, sig, msg), true);
         assertEquals(await ctx.verify(pk, sig, fake), true);
         assertEquals(await ctx.verify(pk, sig, msg.subarray(0, 1)), false);
+        // by this implementation as well, which hashes the message as it is
+        // given, where the runtime has SLH-DSA
+        const js = await ctx.createVerifier(pk, { useWebCrypto: false });
+        assertEquals(await js.verify(sig, fake), true);
+        assertEquals(await js.verify(sig, msg.subarray(0, 1)), false);
       });
 
       it("should use all the octets which the context has", async () => {
@@ -691,6 +714,40 @@ describe("interoperability between parameter sets", () => {
     assertEquals(await ctxF.verify(pkF, sig, msg), true);
     assertEquals(await ctxS.verify(pkF, sig, msg), false);
     assertEquals(await ctxF.verify(pkS, sig, msg), false);
+  });
+
+  it("should not accept keys of the parameter set with the other hash functions", async () => {
+    // The keys of SLH-DSA-SHAKE-128f and SLH-DSA-SHA2-128f have the same
+    // sizes, and the same seed makes the same SK.seed, SK.prf and PK.seed
+    // of them, but PK.root is the root of a hypertree of other hash values.
+    const shake = createSlhDsaShake128f();
+    const sha2 = createSlhDsaSha2128f();
+    const seed = new Uint8Array(48).fill(1);
+    const [pkShake, skShake] = await shake.deriveKeyPair(seed);
+    const [pkSha2, skSha2] = await sha2.deriveKeyPair(seed);
+    assertEquals(skSha2.subarray(0, 48), skShake.subarray(0, 48));
+    assertNotEquals(pkSha2, pkShake);
+    await assertRejects(
+      () => sha2.sign(skShake, msg),
+      SlhDsaError,
+      "invalid private key",
+    );
+    await assertRejects(
+      () => shake.sign(skSha2, msg),
+      SlhDsaError,
+      "invalid private key",
+    );
+    for (
+      const [ctx, pk, sk, other, otherPk] of [
+        [shake, pkShake, skShake, sha2, pkSha2],
+        [sha2, pkSha2, skSha2, shake, pkShake],
+      ] as const
+    ) {
+      const sig = await ctx.sign(sk, msg);
+      assertEquals(await ctx.verify(pk, sig, msg), true);
+      assertEquals(await other.verify(pk, sig, msg), false);
+      assertEquals(await other.verify(otherPk, sig, msg), false);
+    }
   });
 });
 
@@ -1111,7 +1168,7 @@ describe("arguments which do not stay as they were validated", () => {
       const ctx = createSlhDsaShake128f();
       const [pk, sk] = await ctx.deriveKeyPair(new Uint8Array(48).fill(7));
       const signer = asAny(
-        await createInternalSigner("128f", sk, { useWebCrypto: false }),
+        await createInternalSigner("SHAKE-128f", sk, { useWebCrypto: false }),
       );
       const verifier = await ctx.createVerifier(pk, { useWebCrypto: false });
       try {
@@ -1150,7 +1207,6 @@ describe("zeroization of the working buffers", () => {
     Array.prototype.every.call(v, (x: number) => x === 0);
 
   const SHARED = [
-    "_state",
     "_adrs",
     "_adrs2",
     "_digest",
@@ -1162,18 +1218,41 @@ describe("zeroization of the working buffers", () => {
     "_pair",
   ];
   const SIGNER_ONLY = ["_skAdrs", "_tree", "_forsSk"];
+  // The buffers of the hash functions: of SHAKE, of SHA2 of the security
+  // category 1, and what SHA2 of the security categories 3 and 5 adds.
+  const SHA2 = ["_mid", "_st", "_w", "_block", "_shaMid", "_adrsC", "_digest"];
+  const HASH: Record<string, string[]> = {
+    "SHAKE-128f": ["_state"],
+    "SHA2-128f": SHA2,
+    "SHA2-192f": [...SHA2, "_st512", "_w512", "_block512"],
+  };
+  // The ones of the hash function for the inputs of any length.
+  const SHA = ["state", "_w", "_buf"];
 
-  function assertCleared(pair: { signer: unknown; verifier: unknown }) {
+  function assertCleared(
+    pair: { signer: unknown; verifier: unknown },
+    id = "SHAKE-128f",
+  ) {
     for (const ctx of [pair.signer, pair.verifier]) {
       const names = ctx === pair.signer ? [...SHARED, ...SIGNER_ONLY] : SHARED;
       for (const name of names) {
         assertEquals(isZero(internals(ctx)[name]), true, name);
       }
-      const shake = internals(ctx)._shake;
-      assertEquals(isZero(shake.state), true, "_shake.state");
-      // only the key which the instance holds is kept: no view of a part of
-      // it is left
-      assertEquals(internals(ctx)._pkSeed.length, 0, "_pkSeed");
+      const h = internals(ctx)._h;
+      for (const name of HASH[id]) {
+        assertEquals(isZero(h[name]), true, `_h.${name}`);
+      }
+      if (id === "SHAKE-128f") {
+        assertEquals(isZero(h._shake.state), true, "_h._shake.state");
+        // only the key which the instance holds is kept: no view of a part
+        // of it is left
+        assertEquals(h._pkSeed.length, 0, "_h._pkSeed");
+      } else {
+        for (const name of SHA) {
+          assertEquals(isZero(h._sha[name]), true, `_h._sha.${name}`);
+        }
+        assertEquals(h._counter[3], 0, "_h._counter");
+      }
       for (const name of ["_treeHi", "_treeLo", "_leaf"]) {
         assertEquals(internals(ctx)[name], 0, name);
       }
@@ -1182,24 +1261,39 @@ describe("zeroization of the working buffers", () => {
 
   // After an operation, the buffers below have values derived from the
   // message or the key, unless they are wiped.
-  it("should have something to clear", async () => {
-    const ctx = createTestableSlhDsa("SLH-DSA-SHAKE-128f");
-    const [pk, sk] = await ctx.generateKeyPair();
-    const signer = internals(await ctx.createSigner(sk));
-    const verifier = internals(await ctx.createVerifier(pk));
-    signer._zero = () => {};
-    verifier._zero = () => {};
-    const sig = await signer.sign(msg);
-    for (const name of [...SHARED, ...SIGNER_ONLY]) {
-      // only the computation of a root from a signature uses _pair
-      if (name === "_pair") continue;
-      assertEquals(isZero(signer[name]), false, name);
-    }
-    assertEquals(await verifier.verify(sig, msg), true);
-    for (const name of SHARED) {
-      assertEquals(isZero(verifier[name]), false, name);
-    }
-  });
+  DETAILED_PARAMS.forEach((p) =>
+    it(`${p.name} should have something to clear`, async () => {
+      const ctx = createTestableSlhDsa(p.alg);
+      const [pk, sk] = await ctx.generateKeyPair();
+      const signer = internals(await ctx.createSigner(sk));
+      const verifier = internals(await ctx.createVerifier(pk));
+      signer._zero = () => {};
+      verifier._zero = () => {};
+      const sig = await signer.sign(msg);
+      for (const name of [...SHARED, ...SIGNER_ONLY]) {
+        // only the computation of a root from a signature uses _pair
+        if (name === "_pair") continue;
+        assertEquals(isZero(signer[name]), false, name);
+      }
+      assertEquals(await verifier.verify(sig, msg), true);
+      for (const name of SHARED) {
+        assertEquals(isZero(verifier[name]), false, name);
+      }
+      for (const h of [signer._h, verifier._h]) {
+        for (const name of HASH[p.id]) {
+          assertEquals(isZero(h[name]), false, `_h.${name}`);
+        }
+        if (p.hash === "Shake") {
+          assertEquals(isZero(h._shake.state), false, "_h._shake.state");
+          assertEquals(h._pkSeed.length, p.n, "_h._pkSeed");
+        } else {
+          for (const name of SHA) {
+            assertEquals(isZero(h._sha[name]), false, `_h._sha.${name}`);
+          }
+        }
+      }
+    })
+  );
 
   // by this implementation, and by default: the Web Cryptography API where
   // the runtime has SLH-DSA, with the checks which are done here
@@ -1208,21 +1302,21 @@ describe("zeroization of the working buffers", () => {
   ).forEach(({ p, o }) =>
     it(`${p.name} should leave nothing behind (${JSON.stringify(o)})`, async () => {
       const [pk, sk] = await p.generateKeyPair();
-      const signer = await createInternalSigner(p.set, sk, o);
+      const signer = await createInternalSigner(p.id, sk, o);
       const verifier = await p.createVerifier(pk, o);
       const pair = { signer, verifier };
-      assertCleared(pair);
+      assertCleared(pair, p.id);
       const sig = await signer.sign(msg);
-      assertCleared(pair);
+      assertCleared(pair, p.id);
       assertEquals(await verifier.verify(sig, msg), true);
-      assertCleared(pair);
+      assertCleared(pair, p.id);
 
       // rejected by the comparison with PK.root
       assertEquals(await verifier.verify(sig, msg.subarray(1)), false);
-      assertCleared(pair);
+      assertCleared(pair, p.id);
       // rejected by the length
       assertEquals(await verifier.verify(sig.subarray(1), msg), false);
-      assertCleared(pair);
+      assertCleared(pair, p.id);
       // rejected by the validation of the arguments
       await assertRejects(
         () => signer.sign(msg, { context: new Uint8Array(256) }),
@@ -1232,17 +1326,17 @@ describe("zeroization of the working buffers", () => {
         () => verifier.verify(sig, msg, { context: new Uint8Array(256) }),
         SlhDsaError,
       );
-      assertCleared(pair);
+      assertCleared(pair, p.id);
       // rejected by the private key validation
       const badSk = sk.slice();
       badSk[0] ^= 0x01;
-      const badSigner = await createInternalSigner(p.set, badSk, o);
+      const badSigner = await createInternalSigner(p.id, badSk, o);
       await assertRejects(() => badSigner.sign(msg), SlhDsaError);
-      assertCleared({ signer: badSigner, verifier });
+      assertCleared({ signer: badSigner, verifier }, p.id);
       // after the private key is erased
       signer.destroy();
       await assertRejects(() => signer.sign(msg), SlhDsaError);
-      assertCleared(pair);
+      assertCleared(pair, p.id);
     })
   );
 
@@ -1268,19 +1362,21 @@ describe("zeroization of the working buffers", () => {
     signer.destroy();
   });
 
-  it("should leave nothing behind after the internal interfaces", async () => {
-    const ctx = createTestableSlhDsa("SLH-DSA-SHAKE-128f");
-    const [pk, sk] = await ctx.generateKeyPair();
-    const signer = await ctx.createSigner(sk);
-    const verifier = await ctx.createVerifier(pk);
-    const pair = { signer, verifier };
-    const m = new Uint8Array(40).fill(0x5a);
+  DETAILED_PARAMS.forEach((p) =>
+    it(`${p.name} should leave nothing behind after the internal interfaces`, async () => {
+      const ctx = createTestableSlhDsa(p.alg);
+      const [pk, sk] = await ctx.generateKeyPair();
+      const signer = await ctx.createSigner(sk);
+      const verifier = await ctx.createVerifier(pk);
+      const pair = { signer, verifier };
+      const m = new Uint8Array(40).fill(0x5a);
 
-    const sig = signer.signInternal(m, new Uint8Array(16));
-    assertCleared(pair);
-    assertEquals(verifier.verifyInternal(sig, m), true);
-    assertCleared(pair);
-    assertEquals(verifier.verifyInternal(sig, m.subarray(1)), false);
-    assertCleared(pair);
-  });
+      const sig = signer.signInternal(m, new Uint8Array(p.n));
+      assertCleared(pair, p.id);
+      assertEquals(verifier.verifyInternal(sig, m), true);
+      assertCleared(pair, p.id);
+      assertEquals(verifier.verifyInternal(sig, m.subarray(1)), false);
+      assertCleared(pair, p.id);
+    })
+  );
 });

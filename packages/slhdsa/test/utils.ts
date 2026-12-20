@@ -6,7 +6,14 @@ import type {
   SlhDsaVerifyOptions,
 } from "../mod.ts";
 import { SlhDsaError } from "../src/errors.ts";
+import type { SlhDsaHashClass, SlhDsaSignHash } from "../src/hash.ts";
 import {
+  SLH_DSA_SHA2_128F,
+  SLH_DSA_SHA2_128S,
+  SLH_DSA_SHA2_192F,
+  SLH_DSA_SHA2_192S,
+  SLH_DSA_SHA2_256F,
+  SLH_DSA_SHA2_256S,
   SLH_DSA_SHAKE_128F,
   SLH_DSA_SHAKE_128S,
   SLH_DSA_SHAKE_192F,
@@ -15,6 +22,8 @@ import {
   SLH_DSA_SHAKE_256S,
   type SlhDsaParams,
 } from "../src/params.ts";
+import { Sha2SignHash, Sha2SignHash512 } from "../src/sha2SignHash.ts";
+import { ShakeHash } from "../src/shakeHash.ts";
 import { deriveKeyPair, generateKeyPair } from "../src/slhDsaKeyGen.ts";
 import { SlhDsaSigner } from "../src/slhDsaSigner.ts";
 import { SlhDsaVerifier } from "../src/slhDsaVerifier.ts";
@@ -108,9 +117,13 @@ export class TestableSigner extends SlhDsaSigner {
   // which it holds, of which it is a part.
   #pkSeed: Uint8Array = new Uint8Array(0);
 
-  static create(params: SlhDsaParams, sk: Uint8Array): TestableSigner {
+  static create(
+    params: SlhDsaParams,
+    Hash: SlhDsaHashClass<SlhDsaSignHash>,
+    sk: Uint8Array,
+  ): TestableSigner {
     try {
-      const signer = new TestableSigner(params, globalThis.crypto);
+      const signer = new TestableSigner(params, Hash, globalThis.crypto);
       signer._importKey(sk);
       signer.#pkSeed = sk.slice(2 * params.n, 3 * params.n);
       return signer;
@@ -142,9 +155,13 @@ export class TestableSigner extends SlhDsaSigner {
  * vectors for slh_verify_internal need.
  */
 export class TestableVerifier extends SlhDsaVerifier {
-  static create(params: SlhDsaParams, pk: Uint8Array): TestableVerifier {
+  static create(
+    params: SlhDsaParams,
+    Hash: SlhDsaHashClass,
+    pk: Uint8Array,
+  ): TestableVerifier {
     try {
-      const verifier = new TestableVerifier(params);
+      const verifier = new TestableVerifier(params, Hash);
       verifier._importKey(pk);
       return verifier;
     } catch (e: unknown) {
@@ -190,36 +207,61 @@ export const PARAMETER_SETS = [
   "SLH-DSA-SHAKE-192f",
   "SLH-DSA-SHAKE-256s",
   "SLH-DSA-SHAKE-256f",
+  "SLH-DSA-SHA2-128s",
+  "SLH-DSA-SHA2-128f",
+  "SLH-DSA-SHA2-192s",
+  "SLH-DSA-SHA2-192f",
+  "SLH-DSA-SHA2-256s",
+  "SLH-DSA-SHA2-256f",
 ] as const;
 
 export type ParameterSet = typeof PARAMETER_SETS[number];
 
-const PARAMS: Record<string, SlhDsaParams> = {
-  "SLH-DSA-SHAKE-128s": SLH_DSA_SHAKE_128S,
-  "SLH-DSA-SHAKE-128f": SLH_DSA_SHAKE_128F,
-  "SLH-DSA-SHAKE-192s": SLH_DSA_SHAKE_192S,
-  "SLH-DSA-SHAKE-192f": SLH_DSA_SHAKE_192F,
-  "SLH-DSA-SHAKE-256s": SLH_DSA_SHAKE_256S,
-  "SLH-DSA-SHAKE-256f": SLH_DSA_SHAKE_256F,
+// A parameter set with the class of its hash functions. The one with
+// PRF_msg, which a signer needs, is given to all, as it has the others.
+const PARAMS: Record<
+  string,
+  [SlhDsaParams, SlhDsaHashClass<SlhDsaSignHash>]
+> = {
+  "SLH-DSA-SHAKE-128s": [SLH_DSA_SHAKE_128S, ShakeHash],
+  "SLH-DSA-SHAKE-128f": [SLH_DSA_SHAKE_128F, ShakeHash],
+  "SLH-DSA-SHAKE-192s": [SLH_DSA_SHAKE_192S, ShakeHash],
+  "SLH-DSA-SHAKE-192f": [SLH_DSA_SHAKE_192F, ShakeHash],
+  "SLH-DSA-SHAKE-256s": [SLH_DSA_SHAKE_256S, ShakeHash],
+  "SLH-DSA-SHAKE-256f": [SLH_DSA_SHAKE_256F, ShakeHash],
+  "SLH-DSA-SHA2-128s": [SLH_DSA_SHA2_128S, Sha2SignHash],
+  "SLH-DSA-SHA2-128f": [SLH_DSA_SHA2_128F, Sha2SignHash],
+  "SLH-DSA-SHA2-192s": [SLH_DSA_SHA2_192S, Sha2SignHash512],
+  "SLH-DSA-SHA2-192f": [SLH_DSA_SHA2_192F, Sha2SignHash512],
+  "SLH-DSA-SHA2-256s": [SLH_DSA_SHA2_256S, Sha2SignHash512],
+  "SLH-DSA-SHA2-256f": [SLH_DSA_SHA2_256F, Sha2SignHash512],
 };
 
-export function createTestableSlhDsa(name: string): TestableSlhDsa {
+function paramsOf(
+  name: string,
+): [SlhDsaParams, SlhDsaHashClass<SlhDsaSignHash>] {
   const params = PARAMS[name];
   if (params === undefined) {
     throw new Error(`unknown parameter set: ${name}`);
   }
+  return params;
+}
+
+export function createTestableSlhDsa(name: string): TestableSlhDsa {
+  const [params, Hash] = paramsOf(name);
   return {
     ...createSuite({
       // by this implementation, which the suite is for
-      generateKeyPair: () => generateKeyPair(params, { useWebCrypto: false }),
-      deriveKeyPair: (seed) => deriveKeyPair(params, seed),
+      generateKeyPair: () =>
+        generateKeyPair(params, Hash, { useWebCrypto: false }),
+      deriveKeyPair: (seed) => deriveKeyPair(params, Hash, seed),
       // deno-lint-ignore require-await
-      createSigner: async (sk) => TestableSigner.create(params, sk),
+      createSigner: async (sk) => TestableSigner.create(params, Hash, sk),
       // deno-lint-ignore require-await
-      createVerifier: async (pk) => TestableVerifier.create(params, pk),
+      createVerifier: async (pk) => TestableVerifier.create(params, Hash, pk),
     }),
     signInternal: (sk, msg, addrnd) => {
-      const signer = TestableSigner.create(params, sk);
+      const signer = TestableSigner.create(params, Hash, sk);
       try {
         return signer.signInternal(msg, addrnd);
       } finally {
@@ -227,7 +269,7 @@ export function createTestableSlhDsa(name: string): TestableSlhDsa {
       }
     },
     verifyInternal: (pk, sig, msg) =>
-      TestableVerifier.create(params, pk).verifyInternal(sig, msg),
+      TestableVerifier.create(params, Hash, pk).verifyInternal(sig, msg),
   };
 }
 
@@ -285,16 +327,13 @@ export async function createRecorded<T>(
  * package hide: the tests of what an operation leaves behind, and of what
  * runs inside sign(), need it.
  *
- * @param set The parameter set: "128s", "128f", ...
+ * @param set The parameter set: "SHAKE-128s", "SHA2-128f", ...
  */
 export function createInternalSigner(
   set: string,
   sk: Uint8Array,
   opts?: SlhDsaCreateOptions,
 ): Promise<SlhDsaSigner> {
-  const params = PARAMS[`SLH-DSA-SHAKE-${set}`];
-  if (params === undefined) {
-    throw new Error(`unknown parameter set: ${set}`);
-  }
-  return SlhDsaSigner._create(params, sk, opts);
+  const [params, Hash] = paramsOf(`SLH-DSA-${set}`);
+  return SlhDsaSigner._create(params, Hash, sk, opts);
 }

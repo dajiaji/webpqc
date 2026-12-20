@@ -1,8 +1,6 @@
 /**
  * This implementation follows NIST FIPS 205.
  */
-import { Keccak, keccakP } from "./deps.ts";
-
 import {
   ADRS_SIZE,
   deriveAddress,
@@ -20,11 +18,10 @@ import {
   WOTS_HASH,
   WOTS_PK,
 } from "./address.ts";
+import type { SlhDsaHash, SlhDsaHashClass } from "./hash.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { assertBytes, byteLengthOf } from "./utils.ts";
 
-const SHAKE256_RATE = 136;
-const KECCAK_STATE_SIZE = 200;
 const MAX_CONTEXT_SIZE = 255;
 
 /** w - 1, where w = 2^lg_w = 16 is the Winternitz parameter. */
@@ -34,34 +31,20 @@ const WOTS_LEN2 = 3;
 
 const EMPTY = /* @__PURE__ */ new Uint8Array(0);
 
-// Is the current platform little-endian? Most are.
-const isLE: boolean =
-  /* @__PURE__ */ (() =>
-    new Uint8Array(new Uint32Array([0x11223344]).buffer)[0] === 0x44)();
-
-// In place byte swap of the Keccak state, on a big-endian platform only.
-function swap32IfBE(arr: Uint32Array): void {
-  if (isLE) return;
-  for (let i = 0; i < arr.length; i++) {
-    const word = arr[i];
-    arr[i] = ((word << 24) & 0xff000000) |
-      ((word << 8) & 0xff0000) |
-      ((word >>> 8) & 0xff00) |
-      ((word >>> 24) & 0xff);
-  }
-}
-
 /**
  * The part of SLH-DSA which signing and verification have in common: the
- * parameter set, hashing, and the verification of a signature with a public
- * key which is given. The signer needs the last one for a signature which
- * the Web Cryptography API gave.
+ * parameter set, and the verification of a signature with a public key
+ * which is given. The signer needs the last one for a signature which the
+ * Web Cryptography API gave.
+ *
+ * It hashes with the hash functions of the parameter set, `H`, which the
+ * factory function of the parameter set gives: see `SlhDsaHash`.
  *
  * It has no key generation or signing, and holds no key, so that an
  * application which only verifies does not bundle the code for signing. See
  * `SlhDsaTree`, `slhDsaKeyGen.ts`, `SlhDsaSigner` and `SlhDsaVerifier`.
  */
-export class SlhDsaBase {
+export class SlhDsaBase<H extends SlhDsaHash = SlhDsaHash> {
   // The name of the parameter set, as in the Web Cryptography API.
   protected _name: string;
   // The parameter set (FIPS 205, Table 2).
@@ -86,13 +69,9 @@ export class SlhDsaBase {
   protected _forsSigSize: number;
   protected _xmssSigSize: number;
   protected _sigSize: number;
-  // SHAKE256 for the inputs of any length (reset before each use).
-  protected _shake: Keccak = new Keccak(SHAKE256_RATE, 0x1f, 32, true);
-  // The Keccak state for the inputs of a single block. See _hash().
-  protected _state: Uint8Array = new Uint8Array(KECCAK_STATE_SIZE);
-  protected _state32: Uint32Array = new Uint32Array(this._state.buffer);
-  // PK.seed of the key in use, which every hash starts with.
-  protected _pkSeed: Uint8Array = EMPTY;
+  // The hash functions of the parameter set, which have PK.seed of the key
+  // in use.
+  protected _h: H;
   // Working buffers.
   protected _adrs: Uint8Array = new Uint8Array(ADRS_SIZE);
   protected _adrs2: Uint8Array = new Uint8Array(ADRS_SIZE);
@@ -108,8 +87,9 @@ export class SlhDsaBase {
   protected _treeLo = 0;
   protected _leaf = 0;
 
-  constructor(params: SlhDsaParams) {
+  constructor(params: SlhDsaParams, Hash: SlhDsaHashClass<H>) {
     const n = params.n;
+    this._h = new Hash(n);
     this._name = params.name;
     this._n = n;
     this._d = params.d;
@@ -171,10 +151,7 @@ export class SlhDsaBase {
 
   /** Wipes what an operation left behind in the working buffers. */
   protected _zero(): void {
-    // reset() zeros state and resets flags
-    this._shake.reset();
-    this._state.fill(0);
-    this._pkSeed = EMPTY;
+    this._h.zero();
     this._adrs.fill(0);
     this._adrs2.fill(0);
     this._digest.fill(0);
@@ -189,77 +166,6 @@ export class SlhDsaBase {
     this._leaf = 0;
   }
 
-  // SHAKE256 over the concatenation of `head` and `tail`, filling `out`.
-  protected _shake256(
-    out: Uint8Array,
-    head: Uint8Array[],
-    tail: Uint8Array[],
-  ): void {
-    const shake = this._shake;
-    shake.reset();
-    for (let i = 0; i < head.length; i++) {
-      shake.updateUnsafe(head[i]);
-    }
-    for (let i = 0; i < tail.length; i++) {
-      shake.updateUnsafe(tail[i]);
-    }
-    shake.writeIntoUnsafe(out);
-  }
-
-  /**
-   * F, H and PRF (FIPS 205, Section 11.1): the first n octets of
-   * SHAKE256(PK.seed || ADRS || input), for an input of n or 2n octets.
-   *
-   * PK.seed, ADRS and the input are at most 128 octets together, less than
-   * the rate of SHAKE256, so this is one permutation, done directly on the
-   * state. This is where almost all the time of SLH-DSA goes.
-   *
-   * `out` may overlap `inp`.
-   */
-  protected _hash(
-    out: Uint8Array,
-    outOff: number,
-    adrs: Uint8Array,
-    inp: Uint8Array,
-    inOff: number,
-    inLen: number,
-  ): void {
-    const n = this._n;
-    const state = this._state;
-    state.set(this._pkSeed, 0);
-    state.set(adrs, n);
-    let pos = n + ADRS_SIZE;
-    for (let i = 0; i < inLen; i++) {
-      state[pos++] = inp[inOff + i];
-    }
-    state.fill(0, pos);
-    // the domain separation of SHAKE, and the padding
-    state[pos] = 0x1f;
-    state[SHAKE256_RATE - 1] ^= 0x80;
-    swap32IfBE(this._state32);
-    keccakP(this._state32, 24);
-    swap32IfBE(this._state32);
-    for (let i = 0; i < n; i++) {
-      out[outOff + i] = state[i];
-    }
-  }
-
-  /**
-   * T_l (FIPS 205, Section 11.1): the first n octets of
-   * SHAKE256(PK.seed || ADRS || input), for an input of any length.
-   */
-  protected _hashLong(
-    out: Uint8Array,
-    outOff: number,
-    adrs: Uint8Array,
-    inp: Uint8Array,
-  ): void {
-    const shake = this._shake;
-    shake.reset();
-    shake.updateUnsafe(this._pkSeed).updateUnsafe(adrs).updateUnsafe(inp);
-    shake.writeIntoUnsafe(out.subarray(outOff, outOff + this._n));
-  }
-
   /**
    * Computes the message digest H_msg(R, PK.seed, PK.root, M) (FIPS 205,
    * Section 11.1), and splits it into the part for FORS, the tree index and
@@ -272,7 +178,7 @@ export class SlhDsaBase {
     msgParts: Uint8Array[],
   ): void {
     const digest = this._digest;
-    this._shake256(digest, [r, pkSeed, pkRoot], msgParts);
+    this._h.hashMessage(digest, r, pkSeed, pkRoot, msgParts);
     // The tree index has up to 64 bits, kept as two unsigned 32-bit halves.
     let pos = this._mdSize;
     let hi = 0;
@@ -342,7 +248,7 @@ export class SlhDsaBase {
     const n = this._n;
     for (let j = start; j < start + steps; j++) {
       setHash(adrs, j);
-      this._hash(buf, off, adrs, buf, off, n);
+      this._h.hash(buf, off, adrs, buf, off, n);
     }
   }
 
@@ -358,7 +264,7 @@ export class SlhDsaBase {
   ): void {
     const pkAdrs = this._adrs2;
     deriveAddress(pkAdrs, adrs, WOTS_PK);
-    this._hashLong(out, outOff, pkAdrs, this._wots);
+    this._h.hashLong(out, outOff, pkAdrs, this._wots);
   }
 
   /**
@@ -392,7 +298,7 @@ export class SlhDsaBase {
         pair[(1 - right) * n + i] = auth[authOff + i];
       }
       authOff += n;
-      this._hash(node, 0, adrs, pair, 0, 2 * n);
+      this._h.hash(node, 0, adrs, pair, 0, 2 * n);
     }
   }
 
@@ -455,7 +361,7 @@ export class SlhDsaBase {
       const treeIndex = i * (1 << a) + this._indices[i];
       setTreeHeight(adrs, 0);
       setTreeIndex(adrs, treeIndex);
-      this._hash(node, 0, adrs, sig, sigOff, n);
+      this._h.hash(node, 0, adrs, sig, sigOff, n);
       sigOff += n;
       this._rootFromAuth(treeIndex, sig, sigOff, a, adrs);
       sigOff += a * n;
@@ -463,7 +369,7 @@ export class SlhDsaBase {
     }
     const pkAdrs = this._adrs2;
     deriveAddress(pkAdrs, adrs, FORS_ROOTS);
-    this._hashLong(node, 0, pkAdrs, roots);
+    this._h.hashLong(node, 0, pkAdrs, roots);
   }
 
   /**
@@ -487,7 +393,7 @@ export class SlhDsaBase {
     const n = this._n;
     const pkSeed = pk.subarray(0, n);
     const pkRoot = pk.subarray(n);
-    this._pkSeed = pkSeed;
+    this._h.setKey(pkSeed);
     this._computeDigest(sig.subarray(0, n), pkSeed, pkRoot, msgParts);
 
     const adrs = this._adrs;

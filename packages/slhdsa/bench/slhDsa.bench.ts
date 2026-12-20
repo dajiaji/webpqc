@@ -1,4 +1,10 @@
 import {
+  slh_dsa_sha2_128f,
+  slh_dsa_sha2_128s,
+  slh_dsa_sha2_192f,
+  slh_dsa_sha2_192s,
+  slh_dsa_sha2_256f,
+  slh_dsa_sha2_256s,
   slh_dsa_shake_128f,
   slh_dsa_shake_128s,
   slh_dsa_shake_192f,
@@ -7,6 +13,18 @@ import {
   slh_dsa_shake_256s,
 } from "@noble/post-quantum/slh-dsa.js";
 import {
+  createSlhDsaSha2128fSigner,
+  createSlhDsaSha2128fVerifier,
+  createSlhDsaSha2128sSigner,
+  createSlhDsaSha2128sVerifier,
+  createSlhDsaSha2192fSigner,
+  createSlhDsaSha2192fVerifier,
+  createSlhDsaSha2192sSigner,
+  createSlhDsaSha2192sVerifier,
+  createSlhDsaSha2256fSigner,
+  createSlhDsaSha2256fVerifier,
+  createSlhDsaSha2256sSigner,
+  createSlhDsaSha2256sVerifier,
   createSlhDsaShake128fSigner,
   createSlhDsaShake128fVerifier,
   createSlhDsaShake128sSigner,
@@ -19,6 +37,12 @@ import {
   createSlhDsaShake256fVerifier,
   createSlhDsaShake256sSigner,
   createSlhDsaShake256sVerifier,
+  deriveSlhDsaSha2128fKeyPair,
+  deriveSlhDsaSha2128sKeyPair,
+  deriveSlhDsaSha2192fKeyPair,
+  deriveSlhDsaSha2192sKeyPair,
+  deriveSlhDsaSha2256fKeyPair,
+  deriveSlhDsaSha2256sKeyPair,
   deriveSlhDsaShake128fKeyPair,
   deriveSlhDsaShake128sKeyPair,
   deriveSlhDsaShake192fKeyPair,
@@ -31,6 +55,7 @@ import {
 // several times longer with noble. To run only some of the benchmarks:
 //
 //   deno task bench --filter 128f
+//   deno task bench --filter SHA2
 //   deno task bench --filter verify
 //
 // "slhdsa" is the TypeScript implementation. "slhdsa-webcrypto" is only for
@@ -48,6 +73,12 @@ const SIG_SIZE: Record<string, number> = {
   "SLH-DSA-SHAKE-192f": 35664,
   "SLH-DSA-SHAKE-256s": 29792,
   "SLH-DSA-SHAKE-256f": 49856,
+  "SLH-DSA-SHA2-128s": 7856,
+  "SLH-DSA-SHA2-128f": 17088,
+  "SLH-DSA-SHA2-192s": 16224,
+  "SLH-DSA-SHA2-192f": 35664,
+  "SLH-DSA-SHA2-256s": 29792,
+  "SLH-DSA-SHA2-256f": 49856,
 };
 
 // The calls which the Web Cryptography API completed with a result which the
@@ -176,6 +207,54 @@ const targets = [
     createSigner: createSlhDsaShake256fSigner,
     createVerifier: createSlhDsaShake256fVerifier,
     noble: slh_dsa_shake_256f,
+  },
+  {
+    name: "SLH-DSA-SHA2-128s",
+    n: 16,
+    deriveKeyPair: deriveSlhDsaSha2128sKeyPair,
+    createSigner: createSlhDsaSha2128sSigner,
+    createVerifier: createSlhDsaSha2128sVerifier,
+    noble: slh_dsa_sha2_128s,
+  },
+  {
+    name: "SLH-DSA-SHA2-128f",
+    n: 16,
+    deriveKeyPair: deriveSlhDsaSha2128fKeyPair,
+    createSigner: createSlhDsaSha2128fSigner,
+    createVerifier: createSlhDsaSha2128fVerifier,
+    noble: slh_dsa_sha2_128f,
+  },
+  {
+    name: "SLH-DSA-SHA2-192s",
+    n: 24,
+    deriveKeyPair: deriveSlhDsaSha2192sKeyPair,
+    createSigner: createSlhDsaSha2192sSigner,
+    createVerifier: createSlhDsaSha2192sVerifier,
+    noble: slh_dsa_sha2_192s,
+  },
+  {
+    name: "SLH-DSA-SHA2-192f",
+    n: 24,
+    deriveKeyPair: deriveSlhDsaSha2192fKeyPair,
+    createSigner: createSlhDsaSha2192fSigner,
+    createVerifier: createSlhDsaSha2192fVerifier,
+    noble: slh_dsa_sha2_192f,
+  },
+  {
+    name: "SLH-DSA-SHA2-256s",
+    n: 32,
+    deriveKeyPair: deriveSlhDsaSha2256sKeyPair,
+    createSigner: createSlhDsaSha2256sSigner,
+    createVerifier: createSlhDsaSha2256sVerifier,
+    noble: slh_dsa_sha2_256s,
+  },
+  {
+    name: "SLH-DSA-SHA2-256f",
+    n: 32,
+    deriveKeyPair: deriveSlhDsaSha2256fKeyPair,
+    createSigner: createSlhDsaSha2256fSigner,
+    createVerifier: createSlhDsaSha2256fVerifier,
+    noble: slh_dsa_sha2_256f,
   },
 ];
 

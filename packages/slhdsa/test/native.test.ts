@@ -13,29 +13,36 @@ import {
 
 const mod = slhdsa as unknown as Record<string, unknown>;
 
-const PARAMS = [
-  { set: "128s", n: 16, sig: 7856 },
-  { set: "128f", n: 16, sig: 17088 },
-  { set: "192s", n: 24, sig: 16224 },
-  { set: "192f", n: 24, sig: 35664 },
-  { set: "256s", n: 32, sig: 29792 },
-  { set: "256f", n: 32, sig: 49856 },
-].map((p) => {
-  const id = `SlhDsaShake${p.set}`;
+// The parameter sets with SHAKE, and then the ones with SHA2, which have the
+// same sizes.
+const PARAMS = ["Shake", "Sha2"].flatMap((hash) =>
+  [
+    { set: "128s", n: 16, sig: 7856 },
+    { set: "128f", n: 16, sig: 17088 },
+    { set: "192s", n: 24, sig: 16224 },
+    { set: "192f", n: 24, sig: 35664 },
+    { set: "256s", n: 32, sig: 29792 },
+    { set: "256f", n: 32, sig: 49856 },
+  ].map((p) => ({ ...p, hash }))
+).map((p) => {
+  const fn = `SlhDsa${p.hash}${p.set}`;
   const fns = {
-    generateKeyPair: mod[`generate${id}KeyPair`],
-    deriveKeyPair: mod[`derive${id}KeyPair`],
-    createSigner: mod[`create${id}Signer`],
-    createVerifier: mod[`create${id}Verifier`],
+    generateKeyPair: mod[`generate${fn}KeyPair`],
+    deriveKeyPair: mod[`derive${fn}KeyPair`],
+    createSigner: mod[`create${fn}Signer`],
+    createVerifier: mod[`create${fn}Verifier`],
   } as SlhDsaFunctions;
-  return { ...p, ...fns, name: `SLH-DSA-SHAKE-${p.set}` };
+  // "SHAKE-128s", "SHA2-128s", ...: the name of the algorithm after "SLH-DSA-"
+  const id = `${p.hash.toUpperCase()}-${p.set}`;
+  return { ...p, ...fns, id, name: `SLH-DSA-${id}` };
 });
 
 // Signing takes seconds with a parameter set for small signatures (s), so
 // only the ones for fast signing sign here, and the details are tested with
-// the fastest one. See slhdsa.test.ts.
+// the fastest one: what is delegated does not depend on the hash functions
+// of a parameter set, only its name does. See slhdsa.test.ts.
 const FAST_PARAMS = PARAMS.filter((p) => p.set.endsWith("f"));
-const DETAILED_PARAMS = PARAMS.filter((p) => p.set === "128f");
+const DETAILED_PARAMS = PARAMS.filter((p) => p.id === "SHAKE-128f");
 
 const OPTIONS: WebCryptoOption[] = [false, true, "auto"];
 
@@ -603,7 +610,7 @@ describe("useWebCrypto", () => {
         ];
         for (const order of orders) {
           const sign = stub("sign");
-          const signer = await createInternalSigner(p.set, sk, {
+          const signer = await createInternalSigner(p.id, sk, {
             useWebCrypto: true,
           });
           let verified = 0;
@@ -640,7 +647,7 @@ describe("useWebCrypto", () => {
         );
         const [signer, held] = await createRecorded(
           sk,
-          () => createInternalSigner(p.set, sk, { useWebCrypto: true }),
+          () => createInternalSigner(p.id, sk, { useWebCrypto: true }),
         );
         const buffers = new Set(held.map((x) => x.buffer));
         // the properties which give access to the buffer of the private key
@@ -655,7 +662,7 @@ describe("useWebCrypto", () => {
         internals(signer)._verifyWith = function (...args: unknown[]) {
           const res = verifyWith.apply(this, args);
           queueMicrotask(() => {
-            const pkSeed: Uint8Array = internals(signer)._pkSeed;
+            const pkSeed: Uint8Array = internals(signer)._h._pkSeed;
             seen = [...exposed(), `_pkSeed: ${pkSeed.length}`];
           });
           return res;

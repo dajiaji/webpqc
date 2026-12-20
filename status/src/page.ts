@@ -305,18 +305,12 @@ const UNSPECIFIED_GROUPS: Group[] = UNSPECIFIED.map((group) => ({
   rows: group.features.map((f) => ({ label: f, features: [f] })),
   unspecified: true,
 }));
-// The parameter sets of SLH-DSA of webpqc are the SHAKE ones: the SHA2 ones
-// are in the API, but not in webpqc.
 const WEBPQC: Group[] = [
   ...GROUPS.filter((group) =>
     ["ML-KEM", "ML-DSA", "SLH-DSA", "Hybrid KEMs"].includes(group.name)
   ).map((group) => ({
     name: group.name,
-    rows: group.features.map((f) => ({
-      label: f,
-      features: [f],
-      unsupported: f.includes("-SHA2-") || undefined,
-    })),
+    rows: group.features.map((f) => ({ label: f, features: [f] })),
   })),
   ...UNSPECIFIED_GROUPS,
 ];

@@ -9,7 +9,7 @@
  * and LLRT.
  */
 
-export const PROBE_VERSION = 12;
+export const PROBE_VERSION = 13;
 
 /**
  * The first version of the probe which watches key generation. An earlier
@@ -19,10 +19,20 @@ export const KEYGEN_WATCHED_SINCE = 12;
 
 const ML_KEM = ["ML-KEM-512", "ML-KEM-768", "ML-KEM-1024"];
 const ML_DSA = ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"];
+const SLH_DSA_HASHES = ["SHA2", "SHAKE"];
 const SLH_DSA_SETS = ["128s", "128f", "192s", "192f", "256s", "256f"];
-const SLH_DSA = ["SHA2", "SHAKE"].flatMap((hash) =>
+const SLH_DSA = SLH_DSA_HASHES.flatMap((hash) =>
   SLH_DSA_SETS.map((set) => `SLH-DSA-${hash}-${set}`)
 );
+
+/**
+ * The part of the names of the functions of `@webpqc/slhdsa` for a parameter
+ * set: "SlhDsaSha2128s" for SLH-DSA-SHA2-128s, "SlhDsaShake128s" for
+ * SLH-DSA-SHAKE-128s.
+ */
+function slhDsaId(hash: string, set: string): string {
+  return `SlhDsa${hash === "SHA2" ? "Sha2" : "Shake"}${set}`;
+}
 const HYBRID_KEM = ["MLKEM768-X25519", "MLKEM768-P256", "MLKEM1024-P384"];
 
 /** The groups of the features, in the order in which a page shows them. */
@@ -952,8 +962,8 @@ function probeSlhDsa(
   name: string,
   lib: Lib | undefined,
 ): Promise<Record<string, Check>> {
-  // webpqc has the SHAKE parameter sets. Only the verification is done by its
-  // TypeScript implementation, as its signing takes seconds.
+  // Only the verification is done by the TypeScript implementation of
+  // webpqc, as its signing takes seconds.
   const [, hash, set] = /^SLH-DSA-(SHA2|SHAKE)-(.+)$/.exec(name)!;
   // 4n octets
   const privateSize = parseInt(set, 10) / 2;
@@ -962,10 +972,10 @@ function probeSlhDsa(
     name,
     "raw-private",
     privateSize,
-    lib === undefined || hash !== "SHAKE" ? undefined : {
-      keyPair: () => slhDsaKeyPair(lib, set),
+    lib === undefined ? undefined : {
+      keyPair: () => slhDsaKeyPair(lib, hash, set),
       verify: async (pk, sig) =>
-        await (await lib[`createSlhDsaShake${set}Verifier`](pk, {
+        await (await lib[`create${slhDsaId(hash, set)}Verifier`](pk, {
           useWebCrypto: false,
         })).verify(sig, MSG),
     },
@@ -1284,19 +1294,28 @@ async function watchCalls(
 /**
  * PK.root of the test key pairs of the parameter sets of SLH-DSA for small
  * signatures, whose SK.seed || SK.prf || PK.seed is 00 01 02 ... (3n octets):
- * what `deriveSlhDsaShake*KeyPair()` of `@webpqc/slhdsa` gives for it. The
- * key pairs are fixed, as generating one takes long in TypeScript. They are
- * not secret, and are used for nothing else.
+ * what `deriveSlhDsaSha2*KeyPair()` and `deriveSlhDsaShake*KeyPair()` of
+ * `@webpqc/slhdsa` give for it. The key pairs are fixed, as generating one
+ * takes long in TypeScript. They are not secret, and are used for nothing
+ * else.
  */
 const SLH_DSA_TEST_ROOTS: Record<string, string> = {
-  "128s": "89fd81fdbb5b94129b14761bdc6bf682",
-  "192s": "eb247f955d8eca24a5860536c56b2c4d1e8d8e835eb27d2d",
-  "256s": "27ea444dbc8ca9c169fd484b9e977eb77a4f233550757e025cf180ede7e8839f",
+  "SHA2-128s": "990ce6298792b128846a8e4a3a68954c",
+  "SHA2-192s": "b6f282ce116ff59bce2d9fc4a67c6031dabdce326c34f541",
+  "SHA2-256s":
+    "da7163e601352515bc0f06f9f4f44be71a5a65ee9dca5575cf4a7b6d4a87d6e2",
+  "SHAKE-128s": "89fd81fdbb5b94129b14761bdc6bf682",
+  "SHAKE-192s": "eb247f955d8eca24a5860536c56b2c4d1e8d8e835eb27d2d",
+  "SHAKE-256s":
+    "27ea444dbc8ca9c169fd484b9e977eb77a4f233550757e025cf180ede7e8839f",
 };
 
 /** The test key pair of a parameter set: [publicKey, privateKey]. */
-function slhDsaTestKeyPair(set: string): [Uint8Array, Uint8Array] {
-  const root = SLH_DSA_TEST_ROOTS[set];
+function slhDsaTestKeyPair(
+  hash: string,
+  set: string,
+): [Uint8Array, Uint8Array] {
+  const root = SLH_DSA_TEST_ROOTS[`${hash}-${set}`];
   const n = root.length / 2;
   const sk = new Uint8Array(4 * n);
   for (let i = 0; i < 3 * n; i++) sk[i] = i;
@@ -1339,11 +1358,12 @@ export interface ProbeOptions {
  */
 function slhDsaKeyPair(
   lib: Lib,
+  hash: string,
   set: string,
 ): Promise<[Uint8Array, Uint8Array]> {
   return set.endsWith("s")
-    ? Promise.resolve(slhDsaTestKeyPair(set))
-    : lib[`generateSlhDsaShake${set}KeyPair`]({ useWebCrypto: false });
+    ? Promise.resolve(slhDsaTestKeyPair(hash, set))
+    : lib[`generate${slhDsaId(hash, set)}KeyPair`]({ useWebCrypto: false });
 }
 
 /**
@@ -1673,22 +1693,24 @@ async function probeWebpqc(
     }
   }
   if (slhdsa !== undefined) {
-    for (const set of SLH_DSA_SETS) {
-      const name = `SLH-DSA-SHAKE-${set}`;
-      if (set.endsWith("s") && !slow) {
-        result[name] = { works: null, native: null, notRun: true };
-        continue;
+    for (const hash of SLH_DSA_HASHES) {
+      for (const set of SLH_DSA_SETS) {
+        const name = `SLH-DSA-${hash}-${set}`;
+        if (set.endsWith("s") && !slow) {
+          result[name] = { works: null, native: null, notRun: true };
+          continue;
+        }
+        await record(
+          name,
+          signatureOperations(
+            slhdsa,
+            slhDsaId(hash, set),
+            takenOfSignature(subtle),
+            true,
+          ),
+          set.endsWith("s") ? SLOW_TIMEOUT_MS : TIMEOUT_MS,
+        );
       }
-      await record(
-        name,
-        signatureOperations(
-          slhdsa,
-          `SlhDsaShake${set}`,
-          takenOfSignature(subtle),
-          true,
-        ),
-        set.endsWith("s") ? SLOW_TIMEOUT_MS : TIMEOUT_MS,
-      );
     }
   }
   if (mlkem !== undefined && hybridkem !== undefined) {

@@ -13,6 +13,7 @@ import {
   WOTS_HASH,
   WOTS_PRF,
 } from "./address.ts";
+import type { SlhDsaHash, SlhDsaHashClass } from "./hash.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaBase, W_MAX } from "./slhDsaBase.ts";
 
@@ -25,7 +26,8 @@ import { SlhDsaBase, W_MAX } from "./slhDsaBase.ts";
  * which only generates key pairs does not bundle the code for signing. See
  * `slhDsaKeyGen.ts` and `SlhDsaSigner`.
  */
-export class SlhDsaTree extends SlhDsaBase {
+export class SlhDsaTree<H extends SlhDsaHash = SlhDsaHash>
+  extends SlhDsaBase<H> {
   // The address for PRF, which generates the secret values.
   protected _skAdrs: Uint8Array = new Uint8Array(ADRS_SIZE);
   // The nodes of a Merkle tree at one height: 2^height leaves at first.
@@ -34,8 +36,8 @@ export class SlhDsaTree extends SlhDsaBase {
   /**
    * @param height The height of the tallest tree which is computed.
    */
-  constructor(params: SlhDsaParams, height: number) {
-    super(params);
+  constructor(params: SlhDsaParams, Hash: SlhDsaHashClass<H>, height: number) {
+    super(params, Hash);
     this._tree = new Uint8Array((1 << height) * params.n);
   }
 
@@ -81,7 +83,7 @@ export class SlhDsaTree extends SlhDsaBase {
         setTreeIndex(adrs, first + i);
         // The parent i replaces the node i, which is one of the children of
         // the parent i / 2, hashed already.
-        this._hash(tree, i * n, adrs, tree, 2 * i * n, 2 * n);
+        this._h.hash(tree, i * n, adrs, tree, 2 * i * n, 2 * n);
       }
     }
   }
@@ -115,7 +117,7 @@ export class SlhDsaTree extends SlhDsaBase {
       deriveAddress(skAdrs, adrs, WOTS_PRF);
       for (let j = 0; j < len; j++) {
         setChain(skAdrs, j);
-        this._hash(wots, j * n, skAdrs, skSeed, 0, n);
+        this._h.hash(wots, j * n, skAdrs, skSeed, 0, n);
         setChain(adrs, j);
         this._chain(wots, j * n, 0, W_MAX, adrs);
       }

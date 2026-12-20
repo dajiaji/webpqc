@@ -12,15 +12,11 @@ which has both the prompts and the expected results, at the commit
 | `SLH-DSA-sigGen-FIPS205.json` | `SLH-DSA-sigGen-FIPS205` |
 | `SLH-DSA-sigVer-FIPS205.json` | `SLH-DSA-sigVer-FIPS205` |
 
-The original files are about 70 MB in total, and two thirds of them are for what
-this package does not implement. So, unlike the vectors of the other packages,
-they are not unmodified copies: only the test groups which this package
-implements are kept, without any change in them. The test groups below are
-removed:
-
-- the ones for the parameter sets with SHA2
-  (`"parameterSet": "SLH-DSA-SHA2-*"`),
-- the ones for HashSLH-DSA (`"preHash": "preHash"`).
+The original files are about 70 MB in total, and 30 MB of them are for what this
+package does not implement. So, unlike the vectors of the other packages, they
+are not unmodified copies: only the test groups which this package implements
+are kept, without any change in them. The test groups for HashSLH-DSA
+(`"preHash": "preHash"`) are removed.
 
 [fetch.ts](./fetch.ts) downloads the original files and makes these files from
 them:
@@ -32,9 +28,9 @@ deno run --allow-net=raw.githubusercontent.com --allow-write=test/vectors/acvp t
 
 | File     | Test groups kept | Tests kept                                        |
 | -------- | ---------------- | ------------------------------------------------- |
-| `keyGen` | 6 of 12          | 60: 10 for each parameter set                     |
-| `sigGen` | 24 of 72         | 168: 28 for each parameter set                    |
-| `sigVer` | 12 of 36         | 168: 28 for each parameter set, 24 to be rejected |
+| `keyGen` | 12 of 12         | 120: 10 for each parameter set                    |
+| `sigGen` | 48 of 72         | 336: 28 for each parameter set                    |
+| `sigVer` | 24 of 36         | 336: 28 for each parameter set, 24 to be rejected |
 
 Verification is done for all the signatures of `sigGen` and `sigVer`. Key
 generation and signing of SLH-DSA are slow, and about ten times slower when the
