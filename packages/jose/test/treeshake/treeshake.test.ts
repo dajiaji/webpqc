@@ -19,8 +19,12 @@ const PARTS = {
   error: "JoseError",
   /** src/base64url/encode.ts, which makes a string of the characters. */
   encoder: "TextDecoder()",
+  /** `encodePublicBase64Url` of it, for what is not secret. */
+  publicEncoder: "toBase64",
   /** src/base64url/decode.ts: not "charCodeAt", which src/json/names.ts has. */
   decoder: "-123)",
+  /** `decodePublicBase64Url` of it, for what is not secret. */
+  publicDecoder: "fromBase64",
   /** `sizeOfBytes` of src/bytes.ts */
   bytes: "toStringTag",
   /** src/alg.ts */
@@ -68,15 +72,23 @@ interface Entry {
 }
 
 /** What reads a JWK. */
-const JWK_READER: Part[] = ["error", "decoder", "alg", "akp"];
+const JWK_READER: Part[] = ["error", "decoder", "publicDecoder", "alg", "akp"];
 /** What writes a JWK. */
-const JWK_WRITER: Part[] = ["error", "encoder", "bytes"];
+const JWK_WRITER: Part[] = ["error", "encoder", "publicEncoder", "bytes"];
 /** What signs a JWS. */
-const JWS_SIGNER: Part[] = ["error", "encoder", "bytes", "b64", "jwsSigner"];
+const JWS_SIGNER: Part[] = [
+  "error",
+  "encoder",
+  "publicEncoder",
+  "bytes",
+  "b64",
+  "jwsSigner",
+];
 /** What verifies a JWS. */
 const JWS_VERIFIER: Part[] = [
   "error",
   "decoder",
+  "publicDecoder",
   "alg",
   "b64",
   "typ",
@@ -95,19 +107,19 @@ const ENTRIES: Entry[] = [
     name: "importPublicJwk",
     parts: JWK_READER,
     algorithms: ["ML-DSA-65"],
-    maxSize: 1750,
+    maxSize: 2050,
   },
   {
     name: "importPrivateJwk",
     parts: JWK_READER,
     algorithms: ["ML-DSA-65"],
-    maxSize: 1950,
+    maxSize: 2250,
   },
   {
     name: "importKeyPairJwk",
     parts: [...JWK_READER, "bytes", "keyPair"],
     algorithms: ["ML-DSA-65"],
-    maxSize: 2600,
+    maxSize: 2900,
   },
   {
     name: "checkJwkUsage",
@@ -119,47 +131,47 @@ const ENTRIES: Entry[] = [
     name: "exportPublicJwk",
     parts: JWK_WRITER,
     algorithms: ["ML-DSA-65"],
-    maxSize: 1350,
+    maxSize: 1600,
   },
   {
     name: "exportPrivateJwk",
     parts: JWK_WRITER,
     algorithms: ["ML-DSA-65"],
-    maxSize: 1400,
+    maxSize: 1650,
   },
   {
     name: "calculateJwkThumbprint",
     parts: [...JWK_WRITER, "thumbprint"],
     algorithms: ["ML-DSA-65"],
-    maxSize: 1850,
+    maxSize: 2000,
   },
   {
     // No algorithm: the signer has the name of its own.
     name: "signJws",
     parts: JWS_SIGNER,
     algorithms: [],
-    maxSize: 2250,
+    maxSize: 2400,
   },
   {
     // No algorithm: the verifier has the name of its own.
     name: "verifyJws",
     parts: JWS_VERIFIER,
     algorithms: [],
-    maxSize: 3800,
+    maxSize: 4100,
   },
   {
     // No algorithm: the header is read before a key is chosen.
     name: "decodeJwsHeader",
-    parts: ["error", "decoder", "jwsParser"],
+    parts: ["error", "decoder", "publicDecoder", "jwsParser"],
     algorithms: [],
-    maxSize: 2600,
+    maxSize: 2900,
   },
   {
     // importPrivateJwk and signJws: the algorithm is the one of the JWK.
     name: "jwsSigner",
     parts: [...new Set([...JWK_READER, ...JWS_SIGNER])],
     algorithms: ["ML-DSA-65"],
-    maxSize: 3850,
+    maxSize: 4250,
   },
   {
     // decodeJwsHeader, importPublicJwk and verifyJws, which share what
@@ -167,21 +179,21 @@ const ENTRIES: Entry[] = [
     name: "jwsVerifier",
     parts: [...new Set([...JWK_READER, ...JWS_VERIFIER])],
     algorithms: ["ML-DSA-65"],
-    maxSize: 5100,
+    maxSize: 5400,
   },
   {
     // signJws of the claims: no algorithm either.
     name: "signJwt",
     parts: [...JWS_SIGNER, "claims", "jwtSigner"],
     algorithms: [],
-    maxSize: 3050,
+    maxSize: 3200,
   },
   {
     // verifyJws, and the checks of the claims.
     name: "verifyJwt",
     parts: [...JWS_VERIFIER, "claims", "jwtVerifier"],
     algorithms: [],
-    maxSize: 6400,
+    maxSize: 6700,
   },
 ];
 

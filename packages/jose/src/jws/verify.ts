@@ -1,5 +1,5 @@
 import { checkAlg } from "../alg.ts";
-import { decodeBase64Url } from "../base64url/decode.ts";
+import { decodePublicBase64Url } from "../base64url/decode.ts";
 import { JoseError } from "../errors.ts";
 import { ownOf } from "../own.ts";
 import { checkB64 } from "./b64.ts";
@@ -106,9 +106,9 @@ export async function verifyJws(
   if (typ !== undefined) {
     checkTyp(header, typ);
   }
-  const payload = decodeBase64Url(parts[1]);
+  const payload = decodePublicBase64Url(parts[1]);
   // Of any size: the verifier knows the one of a signature of its algorithm.
-  const sig = decodeBase64Url(parts[2]);
+  const sig = decodePublicBase64Url(parts[2]);
   if (payload === undefined || sig === undefined) {
     throw new JoseError("the payload and the signature must be in base64url");
   }

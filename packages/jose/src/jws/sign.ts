@@ -1,4 +1,4 @@
-import { encodeBase64Url } from "../base64url/encode.ts";
+import { encodePublicBase64Url } from "../base64url/encode.ts";
 import { sizeOfBytes } from "../bytes.ts";
 import { JoseError } from "../errors.ts";
 import { stringifyObject } from "../json/stringify.ts";
@@ -109,8 +109,8 @@ export async function signJws(
   const utf8 = new TextEncoder().encode(json);
   // The JWS Signing Input (RFC 7515, Section 5.1), which is ASCII. The
   // payload is read here, before anything is awaited.
-  const input = `${encodeBase64Url(utf8, utf8.length)}.${
-    encodeBase64Url(payload, size)
+  const input = `${encodePublicBase64Url(utf8, utf8.length)}.${
+    encodePublicBase64Url(payload, size)
   }`;
   // The signer gets the message alone: no context string, for example.
   const sig = await signer.sign(new TextEncoder().encode(input));
@@ -119,5 +119,5 @@ export async function signJws(
   if (sigSize < 0) {
     throw new JoseError("the signature must be a Uint8Array");
   }
-  return `${input}.${encodeBase64Url(sig, sigSize)}`;
+  return `${input}.${encodePublicBase64Url(sig, sigSize)}`;
 }

@@ -26,10 +26,13 @@ import * as jwsModule from "../jws.ts";
 import * as jwtModule from "../jwt.ts";
 import * as rootModule from "../mod.ts";
 import {
+  emulatedBase64,
+  type NativeBase64,
   randomBytes,
   referenceEncode,
   SIGNATURE_ALGORITHMS,
   withLlrtJsonParse,
+  withNativeBase64,
 } from "./utils.ts";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -2329,6 +2332,149 @@ describe("JWS", () => {
         );
       }
     });
+  });
+
+  describe("what the runtime has to encode and to decode base64", () => {
+    // None, and the emulated ones: the runtime of the tests has its own, or
+    // none, for the other tests.
+    const runtimes: [string, () => NativeBase64][] = [
+      ["a runtime which has nothing", () => ({})],
+      ["a runtime which has them", emulatedBase64],
+    ];
+
+    it("should encode and decode the header, the payload and the signature", async () => {
+      const native = emulatedBase64();
+      const payload = randomBytes(100);
+      const jws = await withNativeBase64(
+        native,
+        () => signJws(toySigner(TOY_44), payload, { header: { kid: "k" } }),
+      );
+      const [header, , sig] = jws.split(".");
+      assertEquals(native.encoded, [
+        utf8('{"alg":"ML-DSA-44","kid":"k"}'),
+        payload,
+        referenceDecode(sig),
+      ]);
+      const verified = await withNativeBase64(
+        native,
+        () => verifyJws(toyVerifier(TOY_44), jws),
+      );
+      assertEquals(verified.payload, payload);
+      assertEquals(native.decoded, [header, referenceEncode(payload), sig]);
+      withNativeBase64(native, () => decodeJwsHeader(jws));
+      assertEquals(native.decoded.length, 4);
+      assertEquals(native.decoded[3], header);
+    });
+
+    it("should sign the same payload in every runtime if its length changes while the header is read", async () => {
+      // A payload on a buffer which a getter of the header resizes, after
+      // the number of its octets is read: toBase64 of a runtime would encode
+      // the octets which there are by then.
+      const sign = (from: number, to: number) => {
+        const buffer = new (ArrayBuffer as unknown as new (
+          length: number,
+          options: { maxByteLength: number },
+        ) => ArrayBuffer & { resize(length: number): void })(from, {
+          maxByteLength: 2,
+        });
+        const payload = new Uint8Array(buffer);
+        payload[0] = 1;
+        const header = {
+          get kid() {
+            buffer.resize(to);
+            payload[1] = 2;
+            return "k";
+          },
+        };
+        return signJws(toySigner(TOY_44), payload, { header });
+      };
+      for (
+        const native of [undefined, ...runtimes.map(([, native]) => native)]
+      ) {
+        const run = <T>(f: () => T): T =>
+          native === undefined ? f() : withNativeBase64(native(), f);
+        // The octet which it had, when it has grown.
+        assertEquals((await run(() => sign(1, 2))).split(".")[1], "AQ");
+        // As many as it had, when it has shrunk: what is gone is 0.
+        assertEquals((await run(() => sign(2, 1))).split(".")[1], "AQA");
+      }
+    });
+
+    runtimes.forEach(([name, native]) =>
+      describe(name, () => {
+        it("should sign and verify as any other", async () => {
+          for (let n = 0; n <= 20; n++) {
+            const payload = randomBytes(n);
+            const opts = { header: { kid: "k".repeat(n) } };
+            const jws = await signJws(toySigner(TOY_65), payload, opts);
+            assertEquals(
+              await withNativeBase64(
+                native(),
+                () => signJws(toySigner(TOY_65), payload, opts),
+              ),
+              jws,
+            );
+            const verified = await withNativeBase64(
+              native(),
+              () => verifyJws(toyVerifier(TOY_65), jws),
+            );
+            assertEquals(verified.payload, payload);
+            assertEquals({ ...verified.header }, {
+              alg: "ML-DSA-65",
+              kid: "k".repeat(n),
+            });
+            assertEquals(
+              { ...withNativeBase64(native(), () => decodeJwsHeader(jws)) },
+              { ...verified.header },
+            );
+          }
+        });
+
+        it("should reject a JWS which is not in base64url", async () => {
+          const jws = await signJws(toySigner(TOY_44), utf8("payload"));
+          const [header, payload, sig] = jws.split(".");
+          for (
+            const other of [
+              // Padding, white space, and a bit in the last character which
+              // is not a part of the octets: of the signature, of the
+              // payload and of the header.
+              `${header}.${payload}.${sig}=`,
+              `${header}.${payload}.${sig}==`,
+              `${header}.${payload}.${sig} `,
+              `${header}.${payload}.${sig}\n`,
+              `${header}.${payload}. ${sig}`,
+              `${header}.${payload}.${sig.slice(0, 8)} ${sig.slice(8)}`,
+              `${header}.${payload}.${sig.slice(0, -1)}${
+                sig.at(-1) === "B" ? "C" : "B"
+              }`,
+              `${header}.${payload}.${sig.replace(/[-_]/, "+")}`,
+              `${header}.${payload}=.${sig}`,
+              `${header}.${payload} .${sig}`,
+              `${header}.${payload.slice(0, -1)}3.${sig}`,
+              `${header}=.${payload}.${sig}`,
+              `${header} .${payload}.${sig}`,
+              ` ${header}.${payload}.${sig}`,
+            ]
+          ) {
+            await assertRejects(
+              () =>
+                withNativeBase64(
+                  native(),
+                  () => verifyJws(toyVerifier(TOY_44), other),
+                ),
+              JoseError,
+              undefined,
+              JSON.stringify(other.slice(0, 60)),
+            );
+          }
+          // And the JWS itself is not.
+          await withNativeBase64(
+            native(),
+            () => verifyJws(toyVerifier(TOY_44), jws),
+          );
+        });
+      })
+    );
   });
 
   describe("RFC 7515, Appendix A", () => {

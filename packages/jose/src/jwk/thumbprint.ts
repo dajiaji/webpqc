@@ -1,4 +1,4 @@
-import { encodeBase64Url } from "../base64url/encode.ts";
+import { encodePublicBase64Url } from "../base64url/encode.ts";
 import { JoseError } from "../errors.ts";
 import { ownOf } from "../own.ts";
 import { algorithmOf } from "./algorithm.ts";
@@ -71,10 +71,10 @@ export async function calculateJwkThumbprint(
   // The required parameters in the lexicographic order of their names, with
   // no white space (RFC 7638, Section 3.3).
   const json = `{"alg":"${name}","kty":"AKP","pub":"${
-    encodeKey(publicKey, pubSize, "publicKey")
+    encodeKey(publicKey, pubSize, "publicKey", encodePublicBase64Url)
   }"}`;
   const digest = new Uint8Array(
     await crypto.subtle.digest(hash, new TextEncoder().encode(json)),
   );
-  return encodeBase64Url(digest, digest.length);
+  return encodePublicBase64Url(digest, digest.length);
 }

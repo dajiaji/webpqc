@@ -1,7 +1,7 @@
 // What reads a JWS and what writes one are separate modules, as the ones for
 // JWK are: an application which only verifies does not bundle what signs.
 
-import { decodeBase64Url } from "../base64url/decode.ts";
+import { decodePublicBase64Url } from "../base64url/decode.ts";
 import { JoseError } from "../errors.ts";
 import { objectOf } from "../json/parse.ts";
 import { ownOf } from "../own.ts";
@@ -95,7 +95,7 @@ export function headerOf(
   }
   // What is not base64url is decoded to nothing, which is not JSON either.
   return objectOf(
-    decodeBase64Url(encoded),
+    decodePublicBase64Url(encoded),
     "header",
     "the header must be a JSON object in base64url",
   );

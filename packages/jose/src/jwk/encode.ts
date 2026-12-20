@@ -1,3 +1,4 @@
+import { encodeBase64Url, encodePublicBase64Url } from "../base64url/encode.ts";
 import { algorithmOf } from "./algorithm.ts";
 import { encodeKey } from "./key.ts";
 import type { AkpAlgorithm, AkpPrivateJwk, AkpPublicJwk } from "./types.ts";
@@ -33,7 +34,7 @@ export function exportPublicJwk<A extends string>(
   return {
     kty: "AKP",
     alg: name as A,
-    pub: encodeKey(publicKey, pubSize, "publicKey"),
+    pub: encodeKey(publicKey, pubSize, "publicKey", encodePublicBase64Url),
   };
 }
 
@@ -76,7 +77,7 @@ export function exportPrivateJwk<A extends string>(
   return {
     kty: "AKP",
     alg: name as A,
-    pub: encodeKey(publicKey, pubSize, "publicKey"),
-    priv: encodeKey(privateKey, privSize, "privateKey"),
+    pub: encodeKey(publicKey, pubSize, "publicKey", encodePublicBase64Url),
+    priv: encodeKey(privateKey, privSize, "privateKey", encodeBase64Url),
   };
 }

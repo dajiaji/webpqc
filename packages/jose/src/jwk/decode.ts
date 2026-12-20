@@ -1,6 +1,6 @@
 import { checkAlg } from "../alg.ts";
 import { algorithmOf } from "./algorithm.ts";
-import { decodeBase64Url } from "../base64url/decode.ts";
+import { decodeBase64Url, decodePublicBase64Url } from "../base64url/decode.ts";
 import { encodedLength } from "../base64url/length.ts";
 import { JoseError } from "../errors.ts";
 import { ownOf } from "../own.ts";
@@ -30,11 +30,16 @@ function akpOf(name: string, jwk: unknown): Record<string, unknown> {
 /**
  * Decodes a key of `size` octets from the value of a JWK parameter.
  */
-function decodeKey(value: unknown, size: number, name: string): Uint8Array {
+function decodeKey(
+  value: unknown,
+  size: number,
+  name: string,
+  decode: (encoded: string) => Uint8Array | undefined,
+): Uint8Array {
   // The length of the string is checked first, so that one which is too
   // long is rejected without being decoded.
   const key = typeof value === "string" && value.length === encodedLength(size)
-    ? decodeBase64Url(value)
+    ? decode(value)
     : undefined;
   if (key === undefined) {
     throw new JoseError(`"${name}" must be ${size} octets in base64url`);
@@ -83,7 +88,7 @@ export function importPublicJwk(
   if (ownOf(params, "priv") !== undefined) {
     throw new JoseError('"priv" must not be present in a public key');
   }
-  return decodeKey(ownOf(params, "pub"), pubSize, "pub");
+  return decodeKey(ownOf(params, "pub"), pubSize, "pub", decodePublicBase64Url);
 }
 
 /**
@@ -144,7 +149,7 @@ export function decodePrivateJwk(
   const { name, pubSize, privSize } = algorithmOf(alg);
   const params = akpOf(name, jwk);
   return [
-    decodeKey(ownOf(params, "pub"), pubSize, "pub"),
-    decodeKey(ownOf(params, "priv"), privSize, "priv"),
+    decodeKey(ownOf(params, "pub"), pubSize, "pub", decodePublicBase64Url),
+    decodeKey(ownOf(params, "priv"), privSize, "priv", decodeBase64Url),
   ];
 }

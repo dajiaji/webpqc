@@ -137,6 +137,126 @@ export function referenceEncode(bytes: Uint8Array): string {
     .replaceAll("=", "");
 }
 
+/**
+ * What a runtime may have to decode and to encode base64:
+ * `Uint8Array.fromBase64` and `Uint8Array.prototype.toBase64`.
+ */
+export interface NativeBase64 {
+  fromBase64?: (encoded: string, options?: object) => Uint8Array;
+  toBase64?: (this: Uint8Array, options?: object) => string;
+}
+
+/**
+ * The ones of a runtime, written with `atob` and `btoa`, for base64url
+ * alone, which also record what they are given. As the ones of a runtime,
+ * the decoder skips white space, takes padding and any bits in the last
+ * character, and throws for anything else.
+ */
+export function emulatedBase64(): Required<NativeBase64> & {
+  /** What the decoder was given. */
+  decoded: string[];
+  /** Copies of what the encoder was given. */
+  encoded: Uint8Array[];
+} {
+  const decoded: string[] = [];
+  const encoded: Uint8Array[] = [];
+  // One for all, as the tests have it thrown many times.
+  const invalid = new SyntaxError("not base64url");
+  return {
+    decoded,
+    encoded,
+    fromBase64(text) {
+      decoded.push(text);
+      let chars = text.replace(/[\t\n\f\r ]/g, "");
+      if (chars.length % 4 === 0) {
+        chars = chars.replace(/={1,2}$/, "");
+      }
+      if (chars.length % 4 === 1 || /[^\w-]/.test(chars)) {
+        throw invalid;
+      }
+      const binary = atob(chars.replaceAll("-", "+").replaceAll("_", "/"));
+      return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    },
+    toBase64() {
+      if (Object.prototype.toString.call(this) !== "[object Uint8Array]") {
+        throw new TypeError("not a Uint8Array");
+      }
+      // Of the octets which it really has, whatever it reports. It throws
+      // for an array whose buffer is detached, as the one of a runtime.
+      const bytes = Uint8Array.prototype.slice.call(this);
+      encoded.push(bytes);
+      return referenceEncode(bytes);
+    },
+  };
+}
+
+/**
+ * Makes the runtime one which has `native` to decode and to encode base64,
+ * and nothing for what `native` does not have: `{}` is a runtime which has
+ * neither, where `Uint8Array` and its prototype have no such property of
+ * their own, as in a runtime which was made before them.
+ *
+ * @returns What puts back what the runtime had.
+ */
+export function replaceNativeBase64(native: NativeBase64): () => void {
+  // What `native` has itself: a test may have put others in Object.prototype.
+  const own = (name: string): unknown =>
+    Object.getOwnPropertyDescriptor(native, name)?.value;
+  const targets: [Record<string, unknown>, string, unknown][] = [
+    [
+      Uint8Array as unknown as Record<string, unknown>,
+      "fromBase64",
+      own("fromBase64"),
+    ],
+    [
+      Uint8Array.prototype as unknown as Record<string, unknown>,
+      "toBase64",
+      own("toBase64"),
+    ],
+  ];
+  const saved = targets.map(([target, name]) =>
+    Object.getOwnPropertyDescriptor(target, name)
+  );
+  for (const [target, name, value] of targets) {
+    delete target[name];
+    if (value !== undefined) {
+      Object.defineProperty(target, name, {
+        value,
+        writable: true,
+        configurable: true,
+      });
+    }
+  }
+  return () =>
+    targets.forEach(([target, name], i) => {
+      delete target[name];
+      if (saved[i] !== undefined) {
+        Object.defineProperty(target, name, saved[i]);
+      }
+    });
+}
+
+/**
+ * Runs `f` in a runtime which {@link replaceNativeBase64} makes. What the
+ * runtime had is put back when `f` returns, or when the promise which it
+ * returns is settled.
+ */
+export function withNativeBase64<T>(native: NativeBase64, f: () => T): T {
+  const restore = replaceNativeBase64(native);
+  let result: T;
+  try {
+    result = f();
+  } catch (e) {
+    restore();
+    throw e;
+  }
+  if (result instanceof Promise) {
+    return result.finally(restore) as T;
+  }
+  restore();
+  return result;
+}
+
 /** The JWK Thumbprint of RFC 9964, Section 6, written out step by step. */
 export async function referenceThumbprint(
   alg: string,
