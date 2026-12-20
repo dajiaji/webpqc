@@ -52,6 +52,12 @@ await build({
   scriptModule: false,
   importMap: "../../npm/import_map.json",
   compilerOptions: {
+    // The default of dnt, ES2021, has neither the fields nor the private
+    // members of a class, which the sources use: each field became a call of
+    // `Object.defineProperty()`, and the private members `WeakMap`s with the
+    // helpers of TypeScript. ES2022 is the earliest which changes nothing of
+    // the sources, and what the runtimes in "engines" have.
+    target: "ES2022",
     lib: ["ES2022", "DOM"],
   },
   shims: {
@@ -156,9 +162,8 @@ for (const dir of ["esm"]) {
 
 // esm/ has a package.json of its own, which dnt writes: a bundler such as
 // esbuild reads "sideEffects" from it, not from the one of the package, and
-// so kept the code which a module runs when it is loaded, e.g. the private
-// members of the signer, which are compiled to statements after its class,
-// in an application which only verifies. The same is said here.
+// so keeps whatever a module runs when it is loaded, also in an application
+// which does not use the module. The same is said here.
 for (const dir of ["esm"]) {
   // What dnt adds for what is newer than its target (e.g. `Object.hasOwn`)
   // does have side effects: a bundler would drop it now.
@@ -166,7 +171,10 @@ for (const dir of ["esm"]) {
   let found = true;
   try {
     await Deno.stat(polyfills);
-  } catch {
+  } catch (e: unknown) {
+    if (!(e instanceof Deno.errors.NotFound)) {
+      throw e;
+    }
     found = false;
   }
   if (found) {

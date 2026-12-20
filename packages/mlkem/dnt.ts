@@ -52,6 +52,13 @@ await build({
   scriptModule: false,
   importMap: "../../npm/import_map.json",
   compilerOptions: {
+    // Not the default of dnt, ES2021, which has neither the fields nor the
+    // private members of a class: a field becomes a call of
+    // `Object.defineProperty()`, and private members `WeakMap`s with the
+    // helpers of TypeScript, which a bundler keeps. ES2022 is the earliest
+    // which changes nothing of the sources, and what the runtimes in
+    // "engines" have.
+    target: "ES2022",
     lib: ["ES2022", "DOM"],
   },
   shims: {
@@ -152,6 +159,36 @@ for (const dir of ["esm"]) {
   try {
     await Deno.remove(`${outDir}/${dir}/_dnt.test_shims.js`);
   } catch { /* ignore */ }
+}
+
+// esm/ has a package.json of its own, which dnt writes: a bundler such as
+// esbuild reads "sideEffects" from it, not from the one of the package, and
+// so keeps whatever a module runs when it is loaded, also in an application
+// which does not use the module. The same is said here.
+for (const dir of ["esm"]) {
+  // What dnt adds for what is newer than its target (e.g. `Object.hasOwn`)
+  // does have side effects: a bundler would drop it now.
+  const polyfills = `${outDir}/${dir}/_dnt.polyfills.js`;
+  let found = true;
+  try {
+    await Deno.stat(polyfills);
+  } catch (e: unknown) {
+    if (!(e instanceof Deno.errors.NotFound)) {
+      throw e;
+    }
+    found = false;
+  }
+  if (found) {
+    throw new Error(
+      `${polyfills}: the sources use what dnt adds a polyfill for`,
+    );
+  }
+  const path = `${outDir}/${dir}/package.json`;
+  const esm = JSON.parse(await Deno.readTextFile(path));
+  await Deno.writeTextFile(
+    path,
+    JSON.stringify({ ...esm, sideEffects: false }, null, 2) + "\n",
+  );
 }
 
 // The Cloudflare Workers test imports the package built above, rather than

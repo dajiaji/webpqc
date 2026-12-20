@@ -16,11 +16,17 @@ interface Globals {
   Deno?: unknown;
 }
 
+/** What tells the runtimes apart. */
+function globals(): Globals {
+  // dnt-shim-ignore
+  return globalThis as Globals;
+}
+
 /**
  * Whether `"auto"` delegates: not on Node.js versions which warn.
  * @internal
  */
-export function nativeByDefault(g: Globals = globalThis as Globals): boolean {
+export function nativeByDefault(g: Globals = globals()): boolean {
   const node = g.process?.versions?.node;
   // Bun, Deno, LLRT and Cloudflare Workers have `process.versions.node` as
   // well. Cloudflare Workers have no `navigator` with the compatibility flag
@@ -48,7 +54,9 @@ export function nativeSubtle(
     throw new Error('useWebCrypto must be a boolean or "auto"');
   }
   if (option !== true && !nativeByDefault()) return undefined;
-  return (globalThis as { crypto?: Crypto }).crypto?.subtle;
+  // Not `globalThis` by itself, which dnt replaces with a proxy of its own
+  // in the package for npm.
+  return globalThis.crypto?.subtle;
 }
 
 /**

@@ -4,6 +4,16 @@
 
 - Expose the parameter set name as `alg` on signers and verifiers for use with
   `@webpqc/cose`.
+- The npm package is compiled to ES2022, which the sources are written in, not
+  to ES2021, and says `"sideEffects": false` also in `esm/package.json`, where a
+  bundler such as esbuild reads it. A bundle of it is now as small as one of the
+  sources: minified with esbuild, the whole package is 47.5 KB, where it was
+  50.4 KB, and an application which imports the package and uses nothing of it
+  bundles nothing, where it bundled 1.8 KB. Each field of a class had become a
+  call of `Object.defineProperty()`, and the private members of a class
+  `WeakMap`s with helper functions. The package needs a runtime which has the
+  fields and the private methods of classes, as every runtime in its `engines`
+  and every runtime which it is tested on does.
 
 ## Version 0.2.0
 

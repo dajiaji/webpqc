@@ -59,6 +59,13 @@ await build({
   scriptModule: false,
   importMap: "../../npm/import_map.json",
   compilerOptions: {
+    // Not the default of dnt, ES2021, which has neither the fields nor the
+    // private members of a class: a field becomes a call of
+    // `Object.defineProperty()`, and private members `WeakMap`s with the
+    // helpers of TypeScript, which a bundler keeps. ES2022 is the earliest
+    // which changes nothing of the sources, and what the runtimes in
+    // "engines" have.
+    target: "ES2022",
     lib: ["ES2022", "DOM"],
   },
   shims: {
@@ -179,15 +186,23 @@ for (const dir of ["esm"]) {
 
 // The npm build must not run code when it is loaded. dnt adds a polyfill,
 // which every entry point imports, for what is newer than its target (e.g.
-// `Object.hasOwn`), and esbuild keeps it in every bundle: it does not find
-// "sideEffects" of package.json, as esm/ has a package.json of its own. The
-// test of tree-shaking does not see it, as it bundles the sources.
+// `Array.prototype.findLast`): there must be none. The test of tree-shaking
+// does not see it, as it bundles the sources.
+//
+// esm/ has a package.json of its own, which dnt writes: a bundler such as
+// esbuild reads "sideEffects" from it, not from the one of the package, and
+// so keeps whatever a module runs when it is loaded, also in an application
+// which does not use the module. The same is said here, and a bundler would
+// drop such a polyfill now.
 for (const dir of ["esm"]) {
   const polyfills = `${outDir}/${dir}/_dnt.polyfills.js`;
   let found = true;
   try {
     await Deno.stat(polyfills);
-  } catch {
+  } catch (e: unknown) {
+    if (!(e instanceof Deno.errors.NotFound)) {
+      throw e;
+    }
     found = false;
   }
   if (found) {
@@ -195,6 +210,12 @@ for (const dir of ["esm"]) {
       `${polyfills}: the sources use what dnt adds a polyfill for`,
     );
   }
+  const path = `${outDir}/${dir}/package.json`;
+  const esm = JSON.parse(await Deno.readTextFile(path));
+  await Deno.writeTextFile(
+    path,
+    JSON.stringify({ ...esm, sideEffects: false }, null, 2) + "\n",
+  );
 }
 
 // The Cloudflare Workers test imports the package built above, rather than

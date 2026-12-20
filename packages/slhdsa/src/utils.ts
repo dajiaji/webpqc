@@ -101,8 +101,8 @@ export function ownOption<T extends object, K extends keyof T & string>(
   opts: T | undefined,
   name: K,
 ): T[K] | undefined {
-  // Not `Object.hasOwn`, which is of ES2022: dnt would add a polyfill of it
-  // to the npm build, i.e. code which runs when the package is loaded.
+  // Not `Object.hasOwn`: dnt adds a polyfill of what is newer than the
+  // target of the npm build, i.e. code which runs when the package is loaded.
   return opts == null ||
       Object.getOwnPropertyDescriptor(opts, name) === undefined
     ? undefined
