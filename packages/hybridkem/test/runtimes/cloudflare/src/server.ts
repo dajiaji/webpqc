@@ -1,9 +1,13 @@
 // The package built by dnt, which dnt.ts copies next to this file.
 import {
-  createHybridKemDecapsulator,
-  createHybridKemEncapsulator,
   type CreateKemDecapsulator,
   type CreateKemEncapsulator,
+  createMlKem1024P384Decapsulator,
+  createMlKem1024P384Encapsulator,
+  createMlKem768P256Decapsulator,
+  createMlKem768P256Encapsulator,
+  createMlKem768X25519Decapsulator,
+  createMlKem768X25519Encapsulator,
   createP256Decapsulator,
   createP256Encapsulator,
   createP384Decapsulator,
@@ -12,19 +16,31 @@ import {
   type CreateTraditionalEncapsulator,
   createX25519Decapsulator,
   createX25519Encapsulator,
-  deriveHybridKemKeyPair,
   type DeriveKemKeyPair,
+  deriveMlKem1024P384KeyPair,
+  deriveMlKem768P256KeyPair,
+  deriveMlKem768X25519KeyPair,
   deriveP256KeyPair,
   deriveP384KeyPair,
   type DeriveTraditionalKeyPair,
   deriveX25519KeyPair,
-  generateHybridKemKeyPair,
+  generateMlKem1024P384KeyPair,
+  generateMlKem768P256KeyPair,
+  generateMlKem768X25519KeyPair,
+  hybridKemDecap,
+  type HybridKemDecapsulatorInterface,
+  type HybridKemDecapsulatorOptions,
+  hybridKemEncap,
+  type HybridKemEncapsulatorInterface,
+  type HybridKemEncapsulatorOptions,
   HybridKemError,
+  hybridKemKeyGen,
+  type HybridKemKeyGenOptions,
   x25519,
-  type X25519CreateOptions,
+  type X25519Options,
 } from "./hybridkem/mod.js";
 // The post-quantum component, which is not a part of the package: the
-// package of ML-KEM on npm.
+// package of ML-KEM, built as this one is.
 import {
   createMlKem1024Decapsulator,
   createMlKem1024Encapsulator,
@@ -32,7 +48,19 @@ import {
   createMlKem768Encapsulator,
   deriveMlKem1024KeyPair,
   deriveMlKem768KeyPair,
-} from "@webpqc/mlkem";
+  mlKem1024Decap,
+  mlKem1024Encap,
+  mlKem1024KeyGen,
+  mlKem768Decap,
+  mlKem768Encap,
+  mlKem768KeyGen,
+  type MlKemDecapFallback,
+  type MlKemDecapsulatorOptions,
+  type MlKemEncapFallback,
+  type MlKemEncapsulatorOptions,
+  type MlKemKeyGenFallback,
+  type MlKemKeyGenOptions,
+} from "./mlkem/mod.js";
 
 function isEqual(x: Uint8Array, y: Uint8Array): boolean {
   if (x.length !== y.length) {
@@ -72,16 +100,39 @@ async function sha256(bytes: Uint8Array): Promise<string> {
 }
 
 interface PostQuantum {
-  derive: DeriveKemKeyPair;
-  createEncapsulator: CreateKemEncapsulator;
-  createDecapsulator: CreateKemDecapsulator;
+  derive: DeriveKemKeyPair<MlKemKeyGenOptions>;
+  createEncapsulator: CreateKemEncapsulator<MlKemEncapsulatorOptions>;
+  createDecapsulator: CreateKemDecapsulator<MlKemDecapsulatorOptions>;
+  keyGen: MlKemKeyGenFallback;
+  encap: MlKemEncapFallback;
+  decap: MlKemDecapFallback;
 }
 
 interface Suite {
   pq: PostQuantum;
-  derive: DeriveTraditionalKeyPair<X25519CreateOptions>;
-  createEncapsulator: CreateTraditionalEncapsulator<X25519CreateOptions>;
-  createDecapsulator: CreateTraditionalDecapsulator<X25519CreateOptions>;
+  // The functions of the hybrid KEM.
+  generate: (
+    opts?: HybridKemKeyGenOptions,
+  ) => Promise<[Uint8Array, Uint8Array]>;
+  derive: (
+    seed: Uint8Array,
+    opts?: HybridKemKeyGenOptions,
+  ) => Promise<[Uint8Array, Uint8Array]>;
+  createEncapsulator: (
+    pk: Uint8Array,
+    opts?: HybridKemEncapsulatorOptions,
+  ) => Promise<HybridKemEncapsulatorInterface>;
+  createDecapsulator: (
+    sk: Uint8Array,
+    opts?: HybridKemDecapsulatorOptions,
+  ) => Promise<HybridKemDecapsulatorInterface>;
+  // Those of its traditional component. ECDH takes no options, and is
+  // given none.
+  t: {
+    derive: DeriveTraditionalKeyPair<X25519Options>;
+    createEncapsulator: CreateTraditionalEncapsulator<X25519Options>;
+    createDecapsulator: CreateTraditionalDecapsulator<X25519Options>;
+  };
   pkSize: number;
   ctSize: number;
   randomnessSize: number;
@@ -91,17 +142,35 @@ interface Suite {
   ss: string;
 }
 
-type Options = X25519CreateOptions | undefined;
+interface Mode {
+  what: string;
+  // Whether every function is told to use its fallback only.
+  force?: boolean;
+  // Whether X25519 is given the one in TypeScript.
+  x25519?: boolean;
+}
+
+interface Options {
+  keyGen: HybridKemKeyGenOptions;
+  encap: HybridKemEncapsulatorOptions;
+  decap: HybridKemDecapsulatorOptions;
+}
 
 const ML_KEM_768: PostQuantum = {
   derive: deriveMlKem768KeyPair,
   createEncapsulator: createMlKem768Encapsulator,
   createDecapsulator: createMlKem768Decapsulator,
+  keyGen: mlKem768KeyGen,
+  encap: mlKem768Encap,
+  decap: mlKem768Decap,
 };
 const ML_KEM_1024: PostQuantum = {
   derive: deriveMlKem1024KeyPair,
   createEncapsulator: createMlKem1024Encapsulator,
   createDecapsulator: createMlKem1024Decapsulator,
+  keyGen: mlKem1024KeyGen,
+  encap: mlKem1024Encap,
+  decap: mlKem1024Decap,
 };
 
 // The hybrid KEMs, with the eighth test vector of each in
@@ -112,9 +181,15 @@ const ML_KEM_1024: PostQuantum = {
 const SUITES: Record<string, Suite> = {
   "MLKEM768-X25519": {
     pq: ML_KEM_768,
-    derive: deriveX25519KeyPair,
-    createEncapsulator: createX25519Encapsulator,
-    createDecapsulator: createX25519Decapsulator,
+    generate: generateMlKem768X25519KeyPair,
+    derive: deriveMlKem768X25519KeyPair,
+    createEncapsulator: createMlKem768X25519Encapsulator,
+    createDecapsulator: createMlKem768X25519Decapsulator,
+    t: {
+      derive: deriveX25519KeyPair,
+      createEncapsulator: createX25519Encapsulator,
+      createDecapsulator: createX25519Decapsulator,
+    },
     pkSize: 1216,
     ctSize: 1120,
     randomnessSize: 64,
@@ -126,9 +201,21 @@ const SUITES: Record<string, Suite> = {
   },
   "MLKEM768-P256": {
     pq: ML_KEM_768,
-    derive: deriveP256KeyPair,
-    createEncapsulator: createP256Encapsulator,
-    createDecapsulator: createP256Decapsulator,
+    generate: generateMlKem768P256KeyPair,
+    derive: deriveMlKem768P256KeyPair,
+    createEncapsulator: createMlKem768P256Encapsulator,
+    createDecapsulator: createMlKem768P256Decapsulator,
+    t: {
+      derive: deriveP256KeyPair as DeriveTraditionalKeyPair<X25519Options>,
+      createEncapsulator:
+        createP256Encapsulator as CreateTraditionalEncapsulator<
+          X25519Options
+        >,
+      createDecapsulator:
+        createP256Decapsulator as CreateTraditionalDecapsulator<
+          X25519Options
+        >,
+    },
     pkSize: 1249,
     ctSize: 1153,
     randomnessSize: 160,
@@ -138,9 +225,21 @@ const SUITES: Record<string, Suite> = {
   },
   "MLKEM1024-P384": {
     pq: ML_KEM_1024,
-    derive: deriveP384KeyPair,
-    createEncapsulator: createP384Encapsulator,
-    createDecapsulator: createP384Decapsulator,
+    generate: generateMlKem1024P384KeyPair,
+    derive: deriveMlKem1024P384KeyPair,
+    createEncapsulator: createMlKem1024P384Encapsulator,
+    createDecapsulator: createMlKem1024P384Decapsulator,
+    t: {
+      derive: deriveP384KeyPair as DeriveTraditionalKeyPair<X25519Options>,
+      createEncapsulator:
+        createP384Encapsulator as CreateTraditionalEncapsulator<
+          X25519Options
+        >,
+      createDecapsulator:
+        createP384Decapsulator as CreateTraditionalDecapsulator<
+          X25519Options
+        >,
+    },
     pkSize: 1665,
     ctSize: 1665,
     randomnessSize: 80,
@@ -174,28 +273,139 @@ const X25519_PARTS = [
   "ebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
 ];
 
-// X25519 in TypeScript where the runtime has none, and in TypeScript only.
-const FALLBACK: Options = { x25519 };
-const JS: Options = { useWebCrypto: false, x25519 };
+// How the functions of a hybrid KEM are given their fallback, which is made
+// of the components. Each component is given its own: ML-KEM the TypeScript
+// implementation of its package, for the runtimes which have no ML-KEM.
 
-// What is tested for each path: a hybrid KEM, with each of the options.
-const PATHS: Record<string, [string, Options[]]> = {
-  "/mlkem768-x25519": [
-    "MLKEM768-X25519",
-    [undefined, { useWebCrypto: true }, FALLBACK, JS],
-  ],
-  // For a runtime whose Web Cryptography API has no X25519.
-  "/mlkem768-x25519/x25519": ["MLKEM768-X25519", [FALLBACK, JS]],
-  "/mlkem768-p256": ["MLKEM768-P256", [undefined, { useWebCrypto: true }]],
-  "/mlkem1024-p384": ["MLKEM1024-P384", [undefined, { useWebCrypto: true }]],
+// The traditional component is the one of the Web Cryptography API.
+const COMPONENTS: Mode = { what: "the components" };
+// X25519 in TypeScript where the runtime has none.
+const X25519: Mode = { what: "the components, with x25519", x25519: true };
+// Nothing of the Web Cryptography API which is in TypeScript: the hybrid KEM
+// and ML-KEM, and X25519 where it is given. There is no ECDH in TypeScript.
+const FORCED: Mode = { what: "forceFallback", force: true };
+const JS: Mode = {
+  what: "forceFallback, with x25519",
+  force: true,
+  x25519: true,
 };
 
-function describe(opts: Options): string {
-  return opts === undefined
-    ? "no options"
-    : `useWebCrypto: ${opts.useWebCrypto}, x25519: ${
-      opts.x25519 !== undefined
-    }`;
+// What is tested for each path: a hybrid KEM, in each of the modes. The last
+// one is what tells the others what they have to give.
+const PATHS: Record<string, [string, Mode[]]> = {
+  "/mlkem768-x25519": ["MLKEM768-X25519", [COMPONENTS, X25519, JS]],
+  // For a runtime whose Web Cryptography API has no X25519.
+  "/mlkem768-x25519/x25519": ["MLKEM768-X25519", [X25519, JS]],
+  "/mlkem768-p256": ["MLKEM768-P256", [COMPONENTS, FORCED]],
+  "/mlkem1024-p384": ["MLKEM1024-P384", [COMPONENTS, FORCED]],
+};
+
+// The options of the functions of a hybrid KEM in a mode.
+function optionsOf(suite: Suite, mode: Mode): Options {
+  const forceFallback = mode.force === true;
+  const t = mode.x25519 === true
+    ? { fallback: x25519, forceFallback }
+    : undefined;
+  return {
+    keyGen: {
+      fallback: hybridKemKeyGen(suite.pq.derive, suite.t.derive, {
+        pq: { fallback: suite.pq.keyGen, forceFallback },
+        t,
+      }),
+      forceFallback,
+    },
+    encap: {
+      fallback: hybridKemEncap(
+        suite.pq.createEncapsulator,
+        suite.t.createEncapsulator,
+        { pq: { fallback: suite.pq.encap, forceFallback }, t },
+      ),
+      forceFallback,
+    },
+    decap: {
+      fallback: hybridKemDecap(
+        suite.pq.createDecapsulator,
+        suite.t.createDecapsulator,
+        { pq: { fallback: suite.pq.decap, forceFallback }, t },
+      ),
+      forceFallback,
+    },
+  };
+}
+
+const UNAVAILABLE = "is not available: pass the option fallback";
+
+// What the hybrid KEM of the runtime's Web Cryptography API does, asked
+// directly and not through the package: each operation by itself, as a
+// runtime may have one and not another.
+async function probe(
+  name: string,
+  pk: Uint8Array,
+  seed: Uint8Array,
+  ct: Uint8Array,
+): Promise<
+  { encap: boolean; decap: boolean; keyGen: boolean; derive: boolean }
+> {
+  type Call = (...args: unknown[]) => Promise<unknown>;
+  const subtle = crypto.subtle as unknown as Record<
+    string,
+    Call | undefined
+  >;
+  if (
+    typeof subtle.encapsulateBits !== "function" ||
+    typeof subtle.decapsulateBits !== "function"
+  ) {
+    return { encap: false, decap: false, keyGen: false, derive: false };
+  }
+  const call = (method: string, ...args: unknown[]) =>
+    (subtle[method] as Call).apply(subtle, args);
+  const alg = { name };
+  const does = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const importSeed = () =>
+    call("importKey", "raw-seed", seed, alg, false, ["decapsulateBits"]);
+  return {
+    // create*Encapsulator() and encap()
+    encap: await does(async () => {
+      const pub = await call("importKey", "raw-public", pk, alg, false, [
+        "encapsulateBits",
+      ]);
+      await call("encapsulateBits", alg, pub);
+    }),
+    // create*Decapsulator() and decap(), which takes any ciphertext which
+    // the components take
+    decap: await does(async () =>
+      call("decapsulateBits", alg, await importSeed(), ct)
+    ),
+    // generate*KeyPair(): with the usage which the package asks for, or with
+    // both, as a runtime which takes either can generate one
+    keyGen: await does(async () => {
+      let pair: { publicKey: unknown; privateKey: unknown };
+      try {
+        pair = (await call("generateKey", alg, true, [
+          "decapsulateBits",
+        ])) as typeof pair;
+      } catch {
+        pair = (await call("generateKey", alg, true, [
+          "encapsulateBits",
+          "decapsulateBits",
+        ])) as typeof pair;
+      }
+      await call("exportKey", "raw-public", pair.publicKey);
+      await call("exportKey", "raw-seed", pair.privateKey);
+    }),
+    // derive*KeyPair()
+    derive: await does(async () => {
+      const pub = await call("getPublicKey", await importSeed(), []);
+      await call("exportKey", "raw-public", pub);
+    }),
+  };
 }
 
 async function mustReject(
@@ -215,37 +425,22 @@ async function mustReject(
 
 async function testSuite(
   name: string,
-  opts: Options,
-  others: Options[],
+  mode: Mode,
+  others: Mode[],
 ): Promise<void> {
   const suite = SUITES[name];
-  const derive = (seed: Uint8Array, o: Options) =>
-    deriveHybridKemKeyPair(seed, suite.pq.derive, suite.derive, o);
-  const createEncapsulator = (pk: Uint8Array, o: Options) =>
-    createHybridKemEncapsulator(
-      pk,
-      suite.pq.createEncapsulator,
-      suite.createEncapsulator,
-      o,
-    );
-  const createDecapsulator = (sk: Uint8Array, o: Options) =>
-    createHybridKemDecapsulator(
-      sk,
-      suite.pq.createDecapsulator,
-      suite.createDecapsulator,
-      o,
-    );
+  const opts = optionsOf(suite, mode);
 
-  // the test vector: deriveKeyPair/encap with a seed/decap
+  // the test vector: derive*KeyPair/encap with a seed/decap
   const seed = new Uint8Array(32).fill(0x07);
-  const [vPk, vSk] = await derive(seed, opts);
+  const [vPk, vSk] = await suite.derive(seed, opts.keyGen);
   if (vPk.length !== suite.pkSize || await sha256(vPk) !== suite.pk) {
     throw new Error("The public key of the test vector mismatches.");
   }
   if (!isEqual(vSk, seed)) {
     throw new Error("The private key is not the seed.");
   }
-  const vSender = await createEncapsulator(vPk, opts);
+  const vSender = await suite.createEncapsulator(vPk, opts.encap);
   if (vSender.alg !== name) {
     throw new Error("The name of the encapsulator is wrong.");
   }
@@ -258,7 +453,7 @@ async function testSuite(
   if (hex(vSs) !== suite.ss) {
     throw new Error("The shared secret of the test vector mismatches.");
   }
-  const vRecipient = await createDecapsulator(vSk, opts);
+  const vRecipient = await suite.createDecapsulator(vSk, opts.decap);
   if (vRecipient.alg !== name) {
     throw new Error("The name of the decapsulator is wrong.");
   }
@@ -266,42 +461,45 @@ async function testSuite(
     throw new Error("The decapsulated test vector mismatches.");
   }
 
-  // generateKeyPair/encap/decap
-  const [pkR, skR] = await generateHybridKemKeyPair(
-    suite.pq.derive,
-    suite.derive,
-    opts,
-  );
+  // generate*KeyPair/encap/decap
+  const [pkR, skR] = await suite.generate(opts.keyGen);
   if (pkR.length !== suite.pkSize || skR.length !== 32) {
     throw new Error("The sizes of the generated key pair are wrong.");
   }
-  const sender = await createEncapsulator(pkR, opts);
+  const sender = await suite.createEncapsulator(pkR, opts.encap);
   const [ct, ssS] = await sender.encap();
   if (ct.length !== suite.ctSize || ssS.length !== 32) {
     throw new Error("The sizes of the ciphertext are wrong.");
   }
-  const recipient = await createDecapsulator(skR, opts);
+  const recipient = await suite.createDecapsulator(skR, opts.decap);
   if (!isEqual(await recipient.decap(ct), ssS)) {
     throw new Error("The two shared secrets mismatch.");
   }
 
-  // the same keys with each of the other options
+  // the same keys in each of the other modes
   for (const other of others) {
-    const oRecipient = await createDecapsulator(skR, other);
+    const o = optionsOf(suite, other);
+    const [oPk, oSk] = await suite.derive(skR, o.keyGen);
+    if (!isEqual(oPk, pkR) || !isEqual(oSk, skR)) {
+      throw new Error(`The key pair mismatches with ${other.what}.`);
+    }
+    const oRecipient = await suite.createDecapsulator(skR, o.decap);
     if (!isEqual(await oRecipient.decap(ct), ssS)) {
-      throw new Error(`The ciphertext mismatches with ${describe(other)}.`);
+      throw new Error(`The ciphertext mismatches with ${other.what}.`);
     }
     oRecipient.destroy();
-    const [oCt, oSs] = await (await createEncapsulator(pkR, other)).encap();
+    const [oCt, oSs] = await (await suite.createEncapsulator(pkR, o.encap))
+      .encap();
     if (!isEqual(await recipient.decap(oCt), oSs)) {
-      throw new Error(`The ciphertext with ${describe(other)} mismatches.`);
+      throw new Error(`The ciphertext with ${other.what} mismatches.`);
     }
   }
 
   // X25519 parts which RFC 7748 takes, and which the runtimes do not all
   // take: X25519 in TypeScript tells what they give
   if (suite.x25519Size !== undefined) {
-    const jsRecipient = await createDecapsulator(skR, JS);
+    const js = optionsOf(suite, JS);
+    const jsRecipient = await suite.createDecapsulator(skR, js.decap);
     const randomness = new Uint8Array(suite.randomnessSize).fill(0x6b);
     for (const part of X25519_PARTS) {
       const u = fromHex(part);
@@ -314,11 +512,10 @@ async function testSuite(
       }
       const weak = pkR.slice();
       weak.set(u, weak.length - u.length);
-      const weakSender = await createEncapsulator(weak, opts);
+      const weakSender = await suite.createEncapsulator(weak, opts.encap);
       const [wCt, wSs] = await weakSender.encap({ seed: randomness });
-      const [jCt, jSs] = await (await createEncapsulator(weak, JS)).encap({
-        seed: randomness,
-      });
+      const [jCt, jSs] = await (await suite.createEncapsulator(weak, js.encap))
+        .encap({ seed: randomness });
       if (!isEqual(wCt, jCt) || !isEqual(wSs, jSs)) {
         throw new Error(`The public key with ${part} mismatches.`);
       }
@@ -334,11 +531,11 @@ async function testSuite(
 
   // what is not a key or a ciphertext
   await mustReject(
-    () => createEncapsulator(pkR.subarray(1), opts),
+    () => suite.createEncapsulator(pkR.subarray(1), opts.encap),
     "A public key of another size",
   );
   await mustReject(
-    () => createDecapsulator(skR.subarray(1), opts),
+    () => suite.createDecapsulator(skR.subarray(1), opts.decap),
     "A private key of another size",
   );
   await mustReject(
@@ -352,6 +549,84 @@ async function testSuite(
   await mustReject(() => recipient.decap(ct), "A destroyed decapsulator");
 }
 
+// Without a fallback: the hybrid KEM of the Web Cryptography API alone, which
+// must do what the runtime does of it, and reject what it does not with a
+// message which says so. `mode` is one which the runtime can do, and tells
+// what the results have to be.
+async function testNative(name: string, mode: Mode): Promise<void> {
+  const suite = SUITES[name];
+  const ref = optionsOf(suite, mode);
+  const [pkR, skR] = await suite.generate(ref.keyGen);
+  const [ct, ssS] = await (await suite.createEncapsulator(pkR, ref.encap))
+    .encap();
+  const refRecipient = await suite.createDecapsulator(skR, ref.decap);
+
+  const has = await probe(name, pkR, skR, ct);
+  const natives: [boolean, () => Promise<void>][] = [
+    [has.encap, async () => {
+      const nSender = await suite.createEncapsulator(pkR);
+      const [nCt, nSs] = await nSender.encap();
+      if (!isEqual(await refRecipient.decap(nCt), nSs)) {
+        throw new Error("The ciphertext without a fallback mismatches.");
+      }
+      // The Web Cryptography API takes no randomness.
+      await mustReject(
+        () =>
+          nSender.encap({
+            seed: new Uint8Array(suite.randomnessSize).fill(0x6b),
+          }),
+        "A seed of encap without a fallback",
+      );
+    }],
+    [has.decap, async () => {
+      const nRecipient = await suite.createDecapsulator(skR);
+      if (!isEqual(await nRecipient.decap(ct), ssS)) {
+        throw new Error("The shared secret without a fallback mismatches.");
+      }
+      nRecipient.destroy();
+      await mustReject(
+        () => nRecipient.decap(ct),
+        "A destroyed decapsulator without a fallback",
+      );
+    }],
+    [has.keyGen, async () => {
+      const [nPk, nSk] = await suite.generate();
+      const [rPk] = await suite.derive(nSk, ref.keyGen);
+      if (nSk.length !== 32 || !isEqual(nPk, rPk)) {
+        throw new Error("The key pair without a fallback mismatches.");
+      }
+    }],
+    [has.derive, async () => {
+      const [dPk, dSk] = await suite.derive(skR);
+      if (!isEqual(dPk, pkR) || !isEqual(dSk, skR)) {
+        throw new Error("The derived key pair without a fallback mismatches.");
+      }
+    }],
+  ];
+  for (const [supported, native] of natives) {
+    let failure: unknown;
+    try {
+      await native();
+    } catch (e: unknown) {
+      failure = e ?? new Error("rejected");
+    }
+    if (failure === undefined) {
+      if (!supported) {
+        throw new Error(
+          "A function without a fallback did what the runtime does not.",
+        );
+      }
+    } else if (
+      supported ||
+      !(failure instanceof HybridKemError) ||
+      !failure.message.includes(UNAVAILABLE)
+    ) {
+      throw failure;
+    }
+  }
+  refRecipient.destroy();
+}
+
 export async function testServer(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
@@ -360,14 +635,17 @@ export async function testServer(request: Request): Promise<Response> {
     return new Response("ng: invalid path", { status: 404 });
   }
   const [name, modes] = path;
-  for (const opts of modes) {
+  for (const mode of modes) {
     try {
-      await testSuite(name, opts, modes);
+      await testSuite(name, mode, modes);
     } catch (e: unknown) {
-      return new Response(
-        `ng: ${describe(opts)}: ${(e as Error).message}`,
-      );
+      return new Response(`ng: ${mode.what}: ${(e as Error).message}`);
     }
+  }
+  try {
+    await testNative(name, modes[modes.length - 1]);
+  } catch (e: unknown) {
+    return new Response(`ng: no fallback: ${(e as Error).message}`);
   }
   return new Response("ok");
 }

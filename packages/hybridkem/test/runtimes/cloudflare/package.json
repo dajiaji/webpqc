@@ -9,9 +9,6 @@
     "typecheck": "tsc --noEmit",
     "cf-typegen": "wrangler types"
   },
-  "dependencies": {
-    "@webpqc/mlkem": "^3.1.0"
-  },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.8.5",
     "@cloudflare/workers-types": "^5.20261119.1",

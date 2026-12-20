@@ -3,18 +3,24 @@ import { combine } from "./hash.ts";
 import type {
   CreateKemEncapsulator,
   CreateTraditionalEncapsulator,
+  HybridKemComponentOptions,
+  HybridKemEncapFallback,
   HybridKemEncapsulatorInterface,
   HybridKemParams,
-  KemCreateOptions,
   KemEncapOptions,
   KemEncapsulator,
 } from "./interfaces.ts";
-import { importNativeKey, type NativeKey, nativeSubtle } from "./native.ts";
-import { concat, copyOf, ownOption, paramsOf, pqOptionsOf } from "./utils.ts";
+import {
+  type Components,
+  componentsOf,
+  concat,
+  copyOf,
+  ownOption,
+} from "./utils.ts";
 
 /**
- * Encapsulation of a hybrid KEM with the public key which the instance
- * holds.
+ * Encapsulation of a hybrid KEM by its components, with the public key
+ * which the instance holds.
  */
 class HybridKemEncapsulator implements HybridKemEncapsulatorInterface {
   #params: HybridKemParams;
@@ -22,21 +28,17 @@ class HybridKemEncapsulator implements HybridKemEncapsulatorInterface {
   #t: KemEncapsulator;
   // The public key of the traditional component, which the combiner takes.
   #pkT: Uint8Array;
-  // The key in the Web Cryptography API, if delegated to.
-  #native: NativeKey | undefined;
 
   constructor(
     params: HybridKemParams,
     pq: KemEncapsulator,
     t: KemEncapsulator,
     pkT: Uint8Array,
-    native: NativeKey | undefined,
   ) {
     this.#params = params;
     this.#pq = pq;
     this.#t = t;
     this.#pkT = pkT;
-    this.#native = native;
   }
 
   /** The name of the hybrid KEM. */
@@ -51,15 +53,9 @@ class HybridKemEncapsulator implements HybridKemEncapsulatorInterface {
     let ssPq: Uint8Array | undefined;
     let ssT: Uint8Array | undefined;
     try {
+      // The seed is read only once, here, and copied before await.
       const given = ownOption(opts, "seed");
-      if (given === undefined) {
-        const native = this.#native;
-        if (native !== undefined) {
-          const res = await this.#nativeEncap(native);
-          if (res !== undefined) return res;
-        }
-      } else {
-        // The Web Cryptography API cannot be given the seed.
+      if (given !== undefined) {
         seed = copyOf(given, p.pqEncapSeedSize + p.tSeedSize, "seed");
       }
       let ctPq: Uint8Array;
@@ -85,115 +81,89 @@ class HybridKemEncapsulator implements HybridKemEncapsulatorInterface {
       ssT?.fill(0);
     }
   }
+}
 
-  /** Returns undefined on failure. */
-  async #nativeEncap(
-    native: NativeKey,
-  ): Promise<[Uint8Array, Uint8Array] | undefined> {
-    const p = this.#params;
-    let ss: Uint8Array | undefined;
-    try {
-      const res = await native.subtle.encapsulateBits(
-        { name: p.name },
-        native.key,
-      );
-      ss = new Uint8Array(res.sharedKey);
-      const ct = new Uint8Array(res.ciphertext);
-      if (
-        ct.byteLength === p.pqCiphertextSize + p.tPublicKeySize &&
-        ss.byteLength === 32
-      ) {
-        return [ct, ss];
-      }
-    } catch {
-      // falls back
-    }
-    // A shared secret which is not returned is erased.
-    ss?.fill(0);
-    this.#native = undefined;
-    return undefined;
+/** Creates an encapsulator of the components for a public key. */
+async function create<P, T>(
+  { p, pqOpts, tOpts }: Components<P, T>,
+  pk: Uint8Array,
+  createPq: CreateKemEncapsulator<P>,
+  createT: CreateTraditionalEncapsulator<T>,
+): Promise<HybridKemEncapsulatorInterface> {
+  try {
+    // The key is read only once, here.
+    const key = copyOf(pk, p.pqPublicKeySize + p.tPublicKeySize, "pk");
+    const pkT = key.slice(p.pqPublicKeySize);
+    // The components check their parts of the key.
+    const pq = await createPq(key.subarray(0, p.pqPublicKeySize), pqOpts);
+    const t = await createT(pkT, tOpts);
+    return new HybridKemEncapsulator(p, pq, t, pkT);
+  } catch (e: unknown) {
+    throw new HybridKemError(e);
   }
 }
 
 /**
- * Creates an encapsulator of a hybrid KEM which holds a public key.
+ * Encapsulation of a hybrid KEM by its components: the value of the option
+ * `fallback` of the function which creates an encapsulator of the hybrid
+ * KEM, e.g. {@link createMlKem768X25519Encapsulator}.
  *
  * The hybrid KEM is the one of the traditional component: MLKEM768-X25519
  * for {@link createX25519Encapsulator}, MLKEM768-P256 for
  * {@link createP256Encapsulator}, and MLKEM1024-P384 for
- * {@link createP384Encapsulator}. The shared secret is 32 octets in length.
+ * {@link createP384Encapsulator}. The shared secret is SHA3-256 of those of
+ * the components, and of the ciphertext and the public key of the
+ * traditional one.
  *
- * @param pk A public key: the one of the post-quantum component followed by
- *   the one of the traditional component (1216, 1249 and 1665 octets,
- *   respectively).
  * @param createPq The function of the post-quantum component which creates
  *   an encapsulator: `createMlKem768Encapsulator` or
  *   `createMlKem1024Encapsulator` of `@webpqc/mlkem`.
  * @param createT The function of the traditional component which creates an
  *   encapsulator.
- * @param opts Options, which the function of each component is given: see
- *   {@link KemCreateOptions}.
- * @returns A promise that resolves to a
- *   {@link HybridKemEncapsulatorInterface} instance.
- * @throws {HybridKemError} If the public key or a function of a component
- *   is not valid, or the two components are not of one hybrid KEM.
+ * @param opts The options of the functions of the components: see
+ *   {@link HybridKemComponentOptions}.
+ * @returns The value to pass as the option `fallback`.
+ * @throws {HybridKemError} If a function of a component is not valid.
  *
  * @example
  *
  * ```ts
  * import {
- *   createHybridKemEncapsulator,
+ *   createMlKem768X25519Encapsulator,
  *   createX25519Encapsulator,
+ *   hybridKemEncap,
+ *   x25519,
  * } from "@webpqc/hybridkem";
- * import { createMlKem768Encapsulator } from "@webpqc/mlkem";
+ * import { createMlKem768Encapsulator, mlKem768Encap } from "@webpqc/mlkem";
+ *
+ * // MLKEM768-X25519 of the Web Cryptography API, and its components where
+ * // the runtime does not have it: ML-KEM-768 and X25519 of the Web
+ * // Cryptography API, and those in TypeScript where it has neither.
+ * const fallback = hybridKemEncap(
+ *   createMlKem768Encapsulator,
+ *   createX25519Encapsulator,
+ *   { pq: { fallback: mlKem768Encap }, t: { fallback: x25519 } },
+ * );
  *
  * async function encap(pk: Uint8Array) {
- *   const encapsulator = await createHybridKemEncapsulator(
- *     pk,
- *     createMlKem768Encapsulator,
- *     createX25519Encapsulator,
- *   );
- *   const [ct, ss] = await encapsulator.encap();
- *   return { alg: encapsulator.alg, ct, ss }; // alg: "MLKEM768-X25519"
+ *   const sender = await createMlKem768X25519Encapsulator(pk, { fallback });
+ *   return await sender.encap(); // [ciphertext, sharedSecret]
  * }
  * ```
  */
-export async function createHybridKemEncapsulator<
-  O extends KemCreateOptions = KemCreateOptions,
->(
-  pk: Uint8Array,
-  createPq: CreateKemEncapsulator,
-  createT: CreateTraditionalEncapsulator<O>,
-  opts?: O,
-): Promise<HybridKemEncapsulatorInterface> {
+export function hybridKemEncap<P = never, T = never>(
+  createPq: CreateKemEncapsulator<P>,
+  createT: CreateTraditionalEncapsulator<T>,
+  opts?: HybridKemComponentOptions<P, T>,
+): HybridKemEncapFallback {
+  let c: Components<P, T>;
   try {
-    const p = paramsOf(createT);
-    const useWebCrypto = ownOption(opts, "useWebCrypto");
-    const subtle = nativeSubtle(useWebCrypto, p);
-    // The key is read only once, here.
-    const key = copyOf(pk, p.pqPublicKeySize + p.tPublicKeySize, "pk");
-    const pkT = key.slice(p.pqPublicKeySize);
-    // The components check their parts of the key, which the runtimes do
-    // not do alike when they import the whole.
-    const pq = await createPq(
-      key.subarray(0, p.pqPublicKeySize),
-      pqOptionsOf(useWebCrypto),
-    );
-    const t = await createT(pkT, opts);
-    return new HybridKemEncapsulator(
-      p,
-      pq,
-      t,
-      pkT,
-      await importNativeKey(
-        subtle,
-        "raw-public",
-        key,
-        p.name,
-        "encapsulateBits",
-      ),
-    );
+    c = componentsOf(createPq, createT, opts);
   } catch (e: unknown) {
     throw new HybridKemError(e);
   }
+  return {
+    alg: c.p.name,
+    _encapsulator: (pk) => create(c, pk, createPq, createT),
+  };
 }

@@ -1,35 +1,12 @@
-import type { WebCryptoOption } from "./native.ts";
-
-/**
- * Options for the functions of a hybrid KEM, and for those of its components:
- * the function of the traditional component is given the same object, and the
- * one of the post-quantum component the `useWebCrypto` which the object has
- * itself, and nothing which it inherits.
- */
-export interface KemCreateOptions {
-  /**
-   * Whether to use the runtime's Web Cryptography API:
-   *
-   * - `"auto"` (default): the hybrid KEM itself if the runtime has it, except
-   *   where Node.js prints an `ExperimentalWarning`, and its components
-   *   otherwise, each as its own package decides.
-   * - `true`: the hybrid KEM itself if the runtime has it, and its components
-   *   otherwise.
-   * - `false`: never. The components which are written in TypeScript are
-   *   used, and a component which is not is rejected: see
-   *   {@link X25519CreateOptions.x25519}.
-   */
-  useWebCrypto?: WebCryptoOption;
-}
-
 /**
  * Options for `encap` of an encapsulator.
  */
 export interface KemEncapOptions {
   /**
    * An optional seed for the deterministic encapsulation, which is for tests.
-   * If omitted, fresh random values are used. Not delegated to the hybrid KEM
-   * of the Web Cryptography API.
+   * If omitted, fresh random values are used. The Web Cryptography API cannot
+   * be given one: an encapsulator of a hybrid KEM needs its option `fallback`
+   * for it.
    *
    * For a hybrid KEM, it is the seed of the post-quantum component followed
    * by the one of the traditional component: 64 octets for MLKEM768-X25519,
@@ -65,35 +42,41 @@ export interface KemDecapsulator {
  * The function of the post-quantum component which derives a key pair
  * [publicKey, privateKey] from a seed: `deriveMlKem768KeyPair` of
  * `@webpqc/mlkem`, for example.
+ *
+ * @typeParam O The options which the function takes, if any.
  */
-export type DeriveKemKeyPair = (
+export type DeriveKemKeyPair<O = never> = (
   seed: Uint8Array,
-  opts?: KemCreateOptions,
+  opts?: O,
 ) => Promise<[Uint8Array, Uint8Array]>;
 
 /**
  * The function of the post-quantum component which creates an encapsulator
  * for a public key: `createMlKem768Encapsulator` of `@webpqc/mlkem`, for
  * example.
+ *
+ * @typeParam O The options which the function takes, if any.
  */
-export type CreateKemEncapsulator = (
+export type CreateKemEncapsulator<O = never> = (
   pk: Uint8Array,
-  opts?: KemCreateOptions,
+  opts?: O,
 ) => Promise<KemEncapsulator>;
 
 /**
  * The function of the post-quantum component which creates a decapsulator
  * for a private key, which is the seed of the component:
  * `createMlKem768Decapsulator` of `@webpqc/mlkem`, for example.
+ *
+ * @typeParam O The options which the function takes, if any.
  */
-export type CreateKemDecapsulator = (
+export type CreateKemDecapsulator<O = never> = (
   sk: Uint8Array,
-  opts?: KemCreateOptions,
+  opts?: O,
 ) => Promise<KemDecapsulator>;
 
 /**
- * A hybrid KEM: what its traditional component tells of the combination which
- * it belongs to. Sizes are in octets.
+ * A hybrid KEM: what its functions, and those of its traditional component,
+ * tell of the combination. Sizes are in octets.
  *
  * It is the framework CG of draft-irtf-cfrg-hybrid-kems with SHAKE256 as the
  * PRG and SHA3-256 as the KDF, as every hybrid KEM of
@@ -127,7 +110,8 @@ export interface HybridKemParams {
    * without printing an `ExperimentalWarning`: [major, minor] of the first
    * such version of each major version, in ascending order. Every major
    * version after the last one is taken to be one. If omitted, there is
-   * none, and `"auto"` leaves the hybrid KEM to its components on Node.js.
+   * none. A function which is given a `fallback` uses it where Node.js would
+   * print the warning.
    */
   readonly node?: readonly (readonly [major: number, minor: number])[];
 }
@@ -155,11 +139,9 @@ export interface TraditionalDecapsulator extends KemDecapsulator {
  * [publicKey, privateKey] from a seed: {@link deriveX25519KeyPair}, for
  * example.
  *
- * @typeParam O The options which the function takes.
+ * @typeParam O The options which the function takes, if any.
  */
-export type DeriveTraditionalKeyPair<
-  O extends KemCreateOptions = KemCreateOptions,
-> =
+export type DeriveTraditionalKeyPair<O = never> =
   & ((seed: Uint8Array, opts?: O) => Promise<[Uint8Array, Uint8Array]>)
   & HybridKemComponent;
 
@@ -167,11 +149,9 @@ export type DeriveTraditionalKeyPair<
  * The function of a traditional component which creates an encapsulator for
  * a public key: {@link createX25519Encapsulator}, for example.
  *
- * @typeParam O The options which the function takes.
+ * @typeParam O The options which the function takes, if any.
  */
-export type CreateTraditionalEncapsulator<
-  O extends KemCreateOptions = KemCreateOptions,
-> =
+export type CreateTraditionalEncapsulator<O = never> =
   & ((pk: Uint8Array, opts?: O) => Promise<KemEncapsulator>)
   & HybridKemComponent;
 
@@ -179,11 +159,9 @@ export type CreateTraditionalEncapsulator<
  * The function of a traditional component which creates a decapsulator for a
  * seed: {@link createX25519Decapsulator}, for example.
  *
- * @typeParam O The options which the function takes.
+ * @typeParam O The options which the function takes, if any.
  */
-export type CreateTraditionalDecapsulator<
-  O extends KemCreateOptions = KemCreateOptions,
-> =
+export type CreateTraditionalDecapsulator<O = never> =
   & ((seed: Uint8Array, opts?: O) => Promise<TraditionalDecapsulator>)
   & HybridKemComponent;
 
@@ -191,8 +169,9 @@ export type CreateTraditionalDecapsulator<
  * Interface for encapsulation of a hybrid KEM with the public key which the
  * instance holds.
  *
- * Use {@link createHybridKemEncapsulator} to create instances that implement
- * this interface.
+ * Use the function of the hybrid KEM, e.g.
+ * {@link createMlKem768X25519Encapsulator}, to create instances that
+ * implement this interface.
  */
 export interface HybridKemEncapsulatorInterface extends KemEncapsulator {
   /**
@@ -206,8 +185,9 @@ export interface HybridKemEncapsulatorInterface extends KemEncapsulator {
  * Interface for decapsulation of a hybrid KEM with the private key which the
  * instance holds.
  *
- * Use {@link createHybridKemDecapsulator} to create instances that implement
- * this interface.
+ * Use the function of the hybrid KEM, e.g.
+ * {@link createMlKem768X25519Decapsulator}, to create instances that
+ * implement this interface.
  */
 export interface HybridKemDecapsulatorInterface extends KemDecapsulator {
   /**
@@ -215,4 +195,137 @@ export interface HybridKemDecapsulatorInterface extends KemDecapsulator {
    * algorithm in the Web Cryptography API, and the value of "alg" of a JWK.
    */
   readonly alg: string;
+}
+
+/**
+ * The options of the functions of the two components of a hybrid KEM, which
+ * {@link hybridKemKeyGen}, {@link hybridKemEncap} and {@link hybridKemDecap}
+ * give them.
+ *
+ * @typeParam P The options of the function of the post-quantum component.
+ * @typeParam T The options of the function of the traditional component.
+ */
+export interface HybridKemComponentOptions<P = never, T = never> {
+  /**
+   * The options of the function of the post-quantum component: e.g.
+   * `{ fallback: mlKem768Encap }` for `createMlKem768Encapsulator` of
+   * `@webpqc/mlkem`.
+   */
+  pq?: P;
+  /**
+   * The options of the function of the traditional component: e.g.
+   * `{ fallback: x25519 }` for {@link createX25519Encapsulator}.
+   */
+  t?: T;
+}
+
+/**
+ * Key generation of a hybrid KEM by its components, which
+ * {@link hybridKemKeyGen} makes: pass it as the option `fallback` of the
+ * functions which generate and derive a key pair of the hybrid KEM.
+ *
+ * It is a value to pass, not something to call.
+ */
+export interface HybridKemKeyGenFallback {
+  /** The name of the hybrid KEM: e.g. "MLKEM768-X25519". */
+  readonly alg: string;
+  /** @internal */
+  _generateKeyPair(): Promise<[Uint8Array, Uint8Array]>;
+  /** @internal */
+  _deriveKeyPair(seed: Uint8Array): Promise<[Uint8Array, Uint8Array]>;
+}
+
+/**
+ * Encapsulation of a hybrid KEM by its components, which
+ * {@link hybridKemEncap} makes: pass it as the option `fallback` of the
+ * function which creates an encapsulator of the hybrid KEM.
+ *
+ * It is a value to pass, not something to call.
+ */
+export interface HybridKemEncapFallback {
+  /** The name of the hybrid KEM: e.g. "MLKEM768-X25519". */
+  readonly alg: string;
+  /** @internal */
+  _encapsulator(pk: Uint8Array): Promise<HybridKemEncapsulatorInterface>;
+}
+
+/**
+ * Decapsulation of a hybrid KEM by its components, which
+ * {@link hybridKemDecap} makes: pass it as the option `fallback` of the
+ * function which creates a decapsulator of the hybrid KEM.
+ *
+ * It is a value to pass, not something to call.
+ */
+export interface HybridKemDecapFallback {
+  /** The name of the hybrid KEM: e.g. "MLKEM768-X25519". */
+  readonly alg: string;
+  /**
+   * Reads `sk` before it returns: the caller erases it then.
+   * @internal
+   */
+  _decapsulator(sk: Uint8Array): Promise<HybridKemDecapsulatorInterface>;
+}
+
+/**
+ * Options for the functions which generate and derive a key pair of a
+ * hybrid KEM.
+ */
+export interface HybridKemKeyGenOptions {
+  /**
+   * Key generation by the components of the hybrid KEM, which
+   * {@link hybridKemKeyGen} makes. It is used where the runtime's Web
+   * Cryptography API does not have the hybrid KEM, and where Node.js would
+   * print an `ExperimentalWarning` for it. Without it, the function uses the
+   * Web Cryptography API only, and rejects where that cannot do it.
+   */
+  fallback?: HybridKemKeyGenFallback;
+  /**
+   * If true, the `fallback` is used always, and the hybrid KEM of the Web
+   * Cryptography API never. It needs the `fallback`, and it is not passed on
+   * to the components, which have options of their own. Defaults to false.
+   */
+  forceFallback?: boolean;
+}
+
+/**
+ * Options for the functions which create an encapsulator of a hybrid KEM.
+ */
+export interface HybridKemEncapsulatorOptions {
+  /**
+   * Encapsulation by the components of the hybrid KEM, which
+   * {@link hybridKemEncap} makes. It is used where the runtime's Web
+   * Cryptography API does not have the hybrid KEM or fails, where Node.js
+   * would print an `ExperimentalWarning` for it, and for `encap` with a
+   * seed. Without it, the encapsulator uses the Web Cryptography API only,
+   * and rejects where that cannot do it.
+   */
+  fallback?: HybridKemEncapFallback;
+  /**
+   * If true, the `fallback` is used always, and the hybrid KEM of the Web
+   * Cryptography API never. It needs the `fallback`, and it is not passed on
+   * to the components, which have options of their own. Defaults to false.
+   */
+  forceFallback?: boolean;
+}
+
+/**
+ * Options for the functions which create a decapsulator of a hybrid KEM.
+ */
+export interface HybridKemDecapsulatorOptions {
+  /**
+   * Decapsulation by the components of the hybrid KEM, which
+   * {@link hybridKemDecap} makes. It is used where the runtime's Web
+   * Cryptography API does not have the hybrid KEM, where Node.js would print
+   * an `ExperimentalWarning` for it, and for a ciphertext which the Web
+   * Cryptography API fails to decapsulate. Without it, the decapsulator uses
+   * the Web Cryptography API only, rejects where that cannot do it, and does
+   * not keep the private key in the memory of JavaScript.
+   */
+  fallback?: HybridKemDecapFallback;
+  /**
+   * If true, the `fallback` is used always, and the hybrid KEM of the Web
+   * Cryptography API never. It needs the `fallback`, and it is not passed on
+   * to the components, which have options of their own. Defaults to false.
+   */
+  forceFallback?: boolean;
 }

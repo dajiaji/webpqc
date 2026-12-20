@@ -1,18 +1,29 @@
-// A sender and a recipient of the three hybrid KEMs, with X25519 in
-// TypeScript too.
+// Every function of the three hybrid KEMs, with what makes their fallbacks
+// and X25519 in TypeScript too.
 export {
-  createHybridKemDecapsulator,
-  createHybridKemEncapsulator,
+  createMlKem1024P384Decapsulator,
+  createMlKem1024P384Encapsulator,
+  createMlKem768P256Decapsulator,
+  createMlKem768P256Encapsulator,
+  createMlKem768X25519Decapsulator,
+  createMlKem768X25519Encapsulator,
   createP256Decapsulator,
   createP256Encapsulator,
   createP384Decapsulator,
   createP384Encapsulator,
   createX25519Decapsulator,
   createX25519Encapsulator,
-  deriveHybridKemKeyPair,
+  deriveMlKem1024P384KeyPair,
+  deriveMlKem768P256KeyPair,
+  deriveMlKem768X25519KeyPair,
   deriveP256KeyPair,
   deriveP384KeyPair,
   deriveX25519KeyPair,
-  generateHybridKemKeyPair,
+  generateMlKem1024P384KeyPair,
+  generateMlKem768P256KeyPair,
+  generateMlKem768X25519KeyPair,
+  hybridKemDecap,
+  hybridKemEncap,
+  hybridKemKeyGen,
   x25519,
 } from "../../../mod.ts";

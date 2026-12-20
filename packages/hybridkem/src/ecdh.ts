@@ -1,12 +1,10 @@
 import { HybridKemError } from "./errors.ts";
 import type {
-  KemCreateOptions,
   KemEncapOptions,
   KemEncapsulator,
   TraditionalDecapsulator,
 } from "./interfaces.ts";
-import { subtleOf } from "./native.ts";
-import { copyOf, ownOption } from "./utils.ts";
+import { copyOf, ownOption, webCrypto } from "./utils.ts";
 
 /**
  * A curve of ECDH as the traditional component of a hybrid KEM
@@ -40,11 +38,8 @@ const scalarSizeOf = (c: Curve): number => c.order.length / 2;
 const pointSizeOf = (c: Curve): number => 1 + c.order.length;
 
 /** The Web Cryptography API, which ECDH is only in. */
-function ecdhSubtleOf(
-  c: Curve,
-  opts: KemCreateOptions | undefined,
-): SubtleCrypto {
-  const subtle = subtleOf(ownOption(opts, "useWebCrypto"));
+function ecdhSubtleOf(c: Curve): SubtleCrypto {
+  const subtle = webCrypto();
   if (subtle === undefined) {
     throw new Error(`ECDH with ${c.name} needs the Web Cryptography API`);
   }
@@ -234,12 +229,11 @@ async function deriveBits(
 export async function deriveEcdhKeyPair(
   c: Curve,
   seed: Uint8Array,
-  opts?: KemCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
   let copy: Uint8Array | undefined;
   let scalar: Uint8Array | undefined;
   try {
-    const subtle = ecdhSubtleOf(c, opts);
+    const subtle = ecdhSubtleOf(c);
     copy = copyOf(seed, c.seedSize, "seed");
     scalar = randomScalar(c, copy);
     return [await publicKeyOf(subtle, c, scalar), scalar];
@@ -255,10 +249,9 @@ export async function deriveEcdhKeyPair(
 export async function createEcdhEncapsulator(
   c: Curve,
   pk: Uint8Array,
-  opts?: KemCreateOptions,
 ): Promise<KemEncapsulator> {
   try {
-    const subtle = ecdhSubtleOf(c, opts);
+    const subtle = ecdhSubtleOf(c);
     // The key is read only once, here.
     const publicKey = await importPoint(
       subtle,
@@ -306,12 +299,11 @@ export async function createEcdhEncapsulator(
 export async function createEcdhDecapsulator(
   c: Curve,
   seed: Uint8Array,
-  opts?: KemCreateOptions,
 ): Promise<TraditionalDecapsulator> {
   let copy: Uint8Array | undefined;
   let scalar: Uint8Array | undefined;
   try {
-    const subtle = ecdhSubtleOf(c, opts);
+    const subtle = ecdhSubtleOf(c);
     // The key is read only once, here.
     copy = copyOf(seed, c.seedSize, "seed");
     scalar = randomScalar(c, copy);

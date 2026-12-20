@@ -2,8 +2,11 @@ import type { HybridKemParams } from "./interfaces.ts";
 
 // The hybrid KEMs of draft-irtf-cfrg-concrete-hybrid-kems-04, Section 4,
 // which the Web Cryptography API (WICG webcrypto-modern-algos) has. Each is
-// a plain literal which only the functions of its traditional component
-// refer to.
+// a plain literal which only the functions of the hybrid KEM and those of
+// its traditional component refer to.
+
+/** The seed of a hybrid KEM, which is its private key, in octets. */
+export const SEED_SIZE = 32;
 
 /** MLKEM768-X25519: ML-KEM-768 and X25519, which is X-Wing. */
 export const MLKEM768_X25519: HybridKemParams = {

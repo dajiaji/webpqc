@@ -3,11 +3,12 @@ import { createECDH } from "node:crypto";
 import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { afterEach, describe, it } from "@std/testing/bdd";
 
-import { HybridKemError, type X25519CreateOptions } from "../mod.ts";
+import { HybridKemError, type X25519Options } from "../mod.ts";
 import { original, restore, stub } from "./subtle.ts";
 import {
   bytesToHex,
   hexToBytes,
+  JS,
   PQ_ENCAP_SEED_SIZE,
   PQ_SEED_SIZE,
   shake256,
@@ -121,7 +122,12 @@ SUITES.slice(1).forEach((s) => {
       }
     });
 
-    for (const [what, opts] of Object.entries(s.options)) {
+    // ECDH takes no options: what it is given changes nothing.
+    const OPTIONS: [string, X25519Options | undefined][] = [
+      ["no options", undefined],
+      ["the options of X25519, which it does not take", JS],
+    ];
+    for (const [what, opts] of OPTIONS) {
       describe(what, () => {
         it("should match the traditional part of the test vectors", async () => {
           const vectors = await loadVectors(s.name);
@@ -462,50 +468,37 @@ SUITES.slice(1).forEach((s) => {
       });
     }
 
-    describe("useWebCrypto", () => {
-      it("should reject an invalid option", async () => {
-        for (const useWebCrypto of ["yes", "false", 1, 0, {}]) {
-          const invalid = { useWebCrypto } as X25519CreateOptions;
-          const message = 'useWebCrypto must be a boolean or "auto"';
-          await assertRejects(
-            () => s.deriveT(random(s.tSeedSize), invalid),
-            HybridKemError,
-            message,
-          );
-          await assertRejects(
-            () => s.createTEncapsulator(hexToBytes(curve.g), invalid),
-            HybridKemError,
-            message,
-          );
-          await assertRejects(
-            () => s.createTDecapsulator(random(s.tSeedSize), invalid),
-            HybridKemError,
-            message,
-          );
-        }
-      });
-
-      it("should reject if useWebCrypto is false", async () => {
-        // There is no ECDH in TypeScript, and x25519 is none.
+    describe("the Web Cryptography API", () => {
+      it("should be needed: there is no ECDH in TypeScript", async () => {
         const importKey = stub("importKey", isEcdh);
         const generateKey = stub("generateKey", isEcdh);
-        for (const opts of [{ useWebCrypto: false }, SUITES[0].js]) {
-          await assertRejects(
-            () => s.deriveT(random(s.tSeedSize), opts),
-            HybridKemError,
-            NO_ECDH,
-          );
-          await assertRejects(
-            () => s.createTEncapsulator(hexToBytes(curve.g), opts),
-            HybridKemError,
-            NO_ECDH,
-          );
-          await assertRejects(
-            () => s.createTDecapsulator(random(s.tSeedSize), opts),
-            HybridKemError,
-            NO_ECDH,
-          );
+        // a runtime without it
+        Object.defineProperty(crypto, "subtle", {
+          value: undefined,
+          configurable: true,
+        });
+        try {
+          for (const opts of [undefined, JS]) {
+            await assertRejects(
+              () => s.deriveT(random(s.tSeedSize), opts),
+              HybridKemError,
+              NO_ECDH,
+            );
+            await assertRejects(
+              () => s.createTEncapsulator(hexToBytes(curve.g), opts),
+              HybridKemError,
+              NO_ECDH,
+            );
+            await assertRejects(
+              () => s.createTDecapsulator(random(s.tSeedSize), opts),
+              HybridKemError,
+              NO_ECDH,
+            );
+          }
+        } finally {
+          delete (crypto as unknown as { subtle?: unknown }).subtle;
         }
+        assertEquals(typeof crypto.subtle.importKey, "function");
         assertEquals(importKey.calls, 0);
         assertEquals(generateKey.calls, 0);
       });

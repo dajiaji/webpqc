@@ -15,14 +15,25 @@ import { describe, it } from "@std/testing/bdd";
 const PARTS = {
   /** src/errors.ts */
   error: "HybridKemError",
+  /** src/kem.ts: what every function of a hybrid KEM does with its options */
+  native: "fallback is not the one of",
+  /** src/kem.ts: the encapsulator of the Web Cryptography API */
+  nativeEncapsulator: "failed to encapsulate",
+  /** src/kem.ts: the decapsulator of the Web Cryptography API */
+  nativeDecapsulator: "failed to decapsulate",
+  /** src/native.ts: the key pair which the Web Cryptography API generates */
+  nativeGenerate: '["decapsulateBits"]',
+  /** src/native.ts: the public key which it derives from a seed */
+  nativeDerive: "getPublicKey",
   /** src/hash.ts with src/sha3/keccak.ts: SHAKE256 and SHA3-256 */
   hash: "Uint32Array(50)",
-  /** src/hybridKemEncapsulator.ts: the usage of the key which it imports */
-  hybridEncapsulator: '"encapsulateBits"',
-  /** src/hybridKemDecapsulator.ts: the name of the private key */
-  hybridDecapsulator: '"sk"',
-  /** The key generation of the hybrid KEM in the Web Cryptography API */
-  hybridKeyGen: '["decapsulateBits"]',
+  /**
+   * What makes a fallback of the components: src/hybridKemKeyGen.ts,
+   * src/hybridKemEncapsulator.ts and src/hybridKemDecapsulator.ts
+   */
+  components: "the components are not those of",
+  /** src/hybridKemDecapsulator.ts: the public key of the traditional part */
+  hybridDecapsulator: '"publicKey"',
   /**
    * What encapsulates in src/xdh.ts and src/ecdh.ts: the ephemeral key pair,
    * which is not extractable.
@@ -44,7 +55,7 @@ const PARTS = {
 
 type Part = keyof typeof PARTS;
 
-/** The hybrid KEMs, which only their traditional components name. */
+/** The hybrid KEMs, which only what is of one of them names. */
 const NAMES = ["MLKEM768-X25519", "MLKEM768-P256", "MLKEM1024-P384"];
 
 interface Entry {
@@ -74,73 +85,134 @@ const ENTRIES: Entry[] = [
     name: "x25519Component",
     parts: ["error", "encapsulation", "xdh"],
     names: ["MLKEM768-X25519"],
-    maxSize: 3350,
+    maxSize: 3950,
   },
   {
-    name: "x25519KeyGen",
-    parts: ["error", "hash", "hybridKeyGen", "xdh"],
+    // The hybrid KEM of the Web Cryptography API only: no hash, no combiner
+    // and nothing of a component.
+    name: "nativeEncapsulator",
+    parts: ["error", "native", "nativeEncapsulator"],
     names: ["MLKEM768-X25519"],
-    maxSize: 12800,
+    maxSize: 3900,
+  },
+  {
+    name: "nativeDecapsulator",
+    parts: ["error", "native", "nativeDecapsulator", "decapsulation"],
+    names: ["MLKEM1024-P384"],
+    maxSize: 4350,
+  },
+  {
+    name: "nativeKeyGen",
+    parts: ["error", "native", "nativeGenerate", "nativeDerive"],
+    names: ["MLKEM768-P256"],
+    maxSize: 3950,
+  },
+  {
+    // The four functions of a hybrid KEM share what reads their options.
+    name: "native",
+    parts: [
+      "error",
+      "native",
+      "nativeEncapsulator",
+      "nativeDecapsulator",
+      "nativeGenerate",
+      "nativeDerive",
+      "decapsulation",
+    ],
+    names: ["MLKEM768-X25519"],
+    maxSize: 6850,
+  },
+  {
+    // With the components as the fallback: what generates, and not what
+    // derives in the Web Cryptography API.
+    name: "x25519KeyGen",
+    parts: ["error", "native", "nativeGenerate", "hash", "components", "xdh"],
+    names: ["MLKEM768-X25519"],
+    maxSize: 14300,
   },
   {
     // No X25519 in TypeScript: it is not asked for.
     name: "x25519Encapsulator",
-    parts: ["error", "hash", "hybridEncapsulator", "encapsulation", "xdh"],
+    parts: [
+      "error",
+      "native",
+      "nativeEncapsulator",
+      "hash",
+      "components",
+      "encapsulation",
+      "xdh",
+    ],
     names: ["MLKEM768-X25519"],
-    maxSize: 13600,
+    maxSize: 16150,
   },
   {
     name: "x25519Decapsulator",
-    parts: ["error", "hash", "hybridDecapsulator", "decapsulation", "xdh"],
+    parts: [
+      "error",
+      "native",
+      "nativeDecapsulator",
+      "hash",
+      "components",
+      "hybridDecapsulator",
+      "decapsulation",
+      "xdh",
+    ],
     names: ["MLKEM768-X25519"],
-    maxSize: 13700,
+    maxSize: 16350,
   },
   {
     name: "x25519Fallback",
     parts: [
       "error",
+      "native",
+      "nativeEncapsulator",
       "hash",
-      "hybridEncapsulator",
+      "components",
       "encapsulation",
       "xdh",
       "x25519",
     ],
     names: ["MLKEM768-X25519"],
-    maxSize: 15250,
+    maxSize: 17850,
   },
   {
     // Nothing of X25519, and nothing of the other curve.
     name: "p256Encapsulator",
     parts: [
       "error",
+      "native",
+      "nativeEncapsulator",
       "hash",
-      "hybridEncapsulator",
+      "components",
       "encapsulation",
       "ecdh",
       "p256",
     ],
     names: ["MLKEM768-P256"],
-    maxSize: 14300,
+    maxSize: 16350,
   },
   {
     name: "p384Decapsulator",
     parts: [
       "error",
+      "native",
+      "nativeDecapsulator",
       "hash",
+      "components",
       "hybridDecapsulator",
       "decapsulation",
       "ecdh",
       "p384",
     ],
     names: ["MLKEM1024-P384"],
-    maxSize: 14800,
+    maxSize: 16950,
   },
   {
-    // The three hybrid KEMs share what is not of a curve.
+    // The three hybrid KEMs share what is not of one of them.
     name: "allKems",
     parts: Object.keys(PARTS) as Part[],
     names: NAMES,
-    maxSize: 24500,
+    maxSize: 29300,
   },
 ];
 
@@ -199,7 +271,7 @@ describe("Tree shaking", () => {
 
   it("should not bundle the post-quantum component, which is the application's", async () => {
     // Nothing of ML-KEM: its functions are arguments.
-    for (const name of ["x25519Encapsulator", "allKems", "all"]) {
+    for (const name of ["native", "x25519Encapsulator", "allKems", "all"]) {
       const code = await bundle(name);
       assertEquals(code.includes("ML-KEM"), false, name);
       assertEquals(code.includes("3329"), false, name);

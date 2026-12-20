@@ -5,6 +5,7 @@ export type Method =
   | "importKey"
   | "exportKey"
   | "generateKey"
+  | "getPublicKey"
   | "deriveBits"
   | "sign"
   | "verify"
@@ -16,6 +17,7 @@ const METHODS: Method[] = [
   "importKey",
   "exportKey",
   "generateKey",
+  "getPublicKey",
   "deriveBits",
   "sign",
   "verify",
@@ -36,6 +38,8 @@ function nameOf(method: Method, args: unknown[]): string {
     ? args[2]
     : method === "exportKey"
     ? (args[1] as { algorithm?: unknown } | undefined)?.algorithm
+    : method === "getPublicKey"
+    ? (args[0] as { algorithm?: unknown } | undefined)?.algorithm
     : args[0];
   return typeof alg === "string"
     ? alg
