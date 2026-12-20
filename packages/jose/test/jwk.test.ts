@@ -30,9 +30,11 @@ import * as jwkModule from "../jwk.ts";
 import * as rootModule from "../mod.ts";
 import {
   ALGORITHMS,
+  emulatedBase64,
   randomBytes,
   referenceEncode,
   referenceThumbprint,
+  withNativeBase64,
 } from "./utils.ts";
 
 // A Uint8Array which reports a length other than the number of its elements.
@@ -626,6 +628,104 @@ describe("JWK", () => {
       exportPublicJwk(alg, pk);
       assertEquals(pk, pkCopy);
       assertEquals(sk, skCopy);
+    });
+  });
+
+  describe("what the runtime has to encode and to decode base64", () => {
+    const { alg, name, pubSize, privSize } = ALGORITHMS[0];
+    const pk = randomBytes(pubSize);
+    const sk = randomBytes(privSize);
+    const jwk = { ...exportPrivateJwk(alg, pk, sk) };
+    const publicJwk = { kty: "AKP", alg: name, pub: jwk.pub };
+    const derive = (): [Uint8Array, Uint8Array] => [pk.slice(), sk.slice()];
+
+    it("should encode and decode a public key", async () => {
+      const native = emulatedBase64();
+      assertEquals(
+        { ...withNativeBase64(native, () => exportPublicJwk(alg, pk)) },
+        publicJwk,
+      );
+      assertEquals(native.encoded, [pk]);
+      assertEquals(
+        withNativeBase64(native, () => importPublicJwk(alg, publicJwk)),
+        pk,
+      );
+      assertEquals(native.decoded, [jwk.pub]);
+      // The public key, and its hash.
+      assertEquals(
+        await withNativeBase64(native, () => calculateJwkThumbprint(alg, pk)),
+        await referenceThumbprint(name, pk),
+      );
+      assertEquals(native.encoded.length, 3);
+      assertEquals(native.encoded[1], pk);
+      assertEquals(native.encoded[2].length, 32);
+    });
+
+    it("should neither encode nor decode a private key", async () => {
+      const native = emulatedBase64();
+      assertEquals(
+        { ...withNativeBase64(native, () => exportPrivateJwk(alg, pk, sk)) },
+        jwk,
+      );
+      // The public key alone.
+      assertEquals(native.encoded, [pk]);
+      assertEquals(
+        withNativeBase64(native, () => importPrivateJwk(alg, jwk)),
+        sk,
+      );
+      assertEquals(native.decoded, [jwk.pub]);
+      assertEquals(
+        await withNativeBase64(
+          native,
+          () => importKeyPairJwk(alg, jwk, derive),
+        ),
+        [pk, sk],
+      );
+      assertEquals(native.decoded, [jwk.pub, jwk.pub]);
+      assertEquals(native.encoded, [pk]);
+    });
+
+    it("should not be what Object.prototype has, in a runtime which has nothing", () => {
+      const proto = Object.prototype as Record<string, unknown>;
+      for (const value of [true, () => "other"]) {
+        let exported: unknown;
+        let imported: unknown;
+        proto.toBase64 = value;
+        proto.fromBase64 = value;
+        try {
+          exported = withNativeBase64({}, () => exportPublicJwk(alg, pk));
+          imported = withNativeBase64(
+            {},
+            () => importPublicJwk(alg, publicJwk),
+          );
+        } finally {
+          delete proto.toBase64;
+          delete proto.fromBase64;
+        }
+        assertEquals<unknown>({ ...(exported as object) }, publicJwk);
+        assertEquals(imported, pk);
+      }
+    });
+
+    it("should not be needed", async () => {
+      // A runtime which has nothing gives the same.
+      const none = {};
+      assertEquals(
+        { ...withNativeBase64(none, () => exportPrivateJwk(alg, pk, sk)) },
+        jwk,
+      );
+      assertEquals(
+        withNativeBase64(none, () => importPublicJwk(alg, publicJwk)),
+        pk,
+      );
+      assertEquals(
+        await withNativeBase64(none, () => importKeyPairJwk(alg, jwk, derive)),
+        [pk, sk],
+      );
+      assertEquals(
+        await withNativeBase64(none, () => calculateJwkThumbprint(alg, pk)),
+        await referenceThumbprint(name, pk),
+      );
     });
   });
 

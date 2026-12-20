@@ -6,6 +6,24 @@
   not to ES2021, and says `"sideEffects": false` also in `esm/package.json`,
   where a bundler such as esbuild reads it. The sizes of its bundles do not
   change.
+- Encode and decode what is not secret with `Uint8Array.prototype.toBase64` and
+  `Uint8Array.fromBase64` of the runtime, if it has them: the header, the
+  payload and the signature of a JWS or a JWT, a public key ("pub"), and a JWK
+  Thumbprint. For a signature or a public key of ML-DSA, of thousands of octets,
+  they are from 5 times as fast as the code of the package (decoding a public
+  key) to more than 30 times (encoding a signature) on Node.js 26, and that code
+  was most of what `signJws`, `verifyJws`, `importPublicJwk` and
+  `calculateJwkThumbprint` took besides the algorithm itself. With a signer and
+  a verifier of `@webpqc/mldsa` which delegate to the Web Cryptography API,
+  signing, verifying and importing a key took up to 23% more time than with
+  `jose` (panva/jose) on Node.js 26, and now take as much, within 4%. What is
+  accepted does not change: a string is still rejected unless it is the one
+  encoding of its octets, with no padding and no white space, which the decoder
+  of a runtime takes. A private key ("priv") is encoded and decoded as before,
+  by code whose time does not depend on the octets, and so is everything in a
+  runtime which has neither function. A minified bundle grows by about 190 bytes
+  for what encodes (270 bytes for one which does nothing but `exportPublicJwk`
+  or `exportPrivateJwk`), and by about 280 bytes for what decodes.
 
 ## Version 0.2.0
 
