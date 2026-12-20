@@ -3,6 +3,7 @@
  */
 import { setLayer } from "./address.ts";
 import { SlhDsaError } from "./errors.ts";
+import type { SlhDsaHashClass } from "./hash.ts";
 import type { SlhDsaCreateOptions } from "./interfaces.ts";
 import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import type { SlhDsaParams } from "./params.ts";
@@ -16,9 +17,9 @@ import { assertBytes, byteLengthOf, getCrypto, ownOption } from "./utils.ts";
  * application which only generates key pairs does not bundle signing.
  */
 class SlhDsaKeyGen extends SlhDsaTree {
-  constructor(params: SlhDsaParams) {
+  constructor(params: SlhDsaParams, Hash: SlhDsaHashClass) {
     // Only the XMSS tree at the top layer is computed.
-    super(params, params.hPrime);
+    super(params, Hash, params.hPrime);
   }
 
   /**
@@ -42,7 +43,7 @@ class SlhDsaKeyGen extends SlhDsaTree {
     const n = this._n;
     const sk = new Uint8Array(this._skSize);
     sk.set(seed);
-    this._pkSeed = sk.subarray(2 * n, 3 * n);
+    this._h.setKey(sk.subarray(2 * n, 3 * n));
     // PK.root is the root of the XMSS tree at the top layer.
     const adrs = this._adrs;
     adrs.fill(0);
@@ -60,6 +61,7 @@ class SlhDsaKeyGen extends SlhDsaTree {
  */
 export async function generateKeyPair(
   params: SlhDsaParams,
+  Hash: SlhDsaHashClass,
   opts?: SlhDsaCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
   let seed: Uint8Array | undefined;
@@ -73,7 +75,7 @@ export async function generateKeyPair(
     if (native !== undefined) return native;
     seed = new Uint8Array(3 * params.n);
     getCrypto().getRandomValues(seed);
-    keyGen = new SlhDsaKeyGen(params);
+    keyGen = new SlhDsaKeyGen(params, Hash);
     return keyGen._keyGenInternal(seed);
   } catch (e: unknown) {
     throw new SlhDsaError(e);
@@ -92,6 +94,7 @@ export async function generateKeyPair(
 // deno-lint-ignore require-await
 export async function deriveKeyPair(
   params: SlhDsaParams,
+  Hash: SlhDsaHashClass,
   seed: Uint8Array,
 ): Promise<[Uint8Array, Uint8Array]> {
   let keyGen: SlhDsaKeyGen | undefined;
@@ -100,7 +103,7 @@ export async function deriveKeyPair(
     if (byteLengthOf(seed) !== 3 * params.n) {
       throw new Error(`seed must be ${3 * params.n} bytes in length`);
     }
-    keyGen = new SlhDsaKeyGen(params);
+    keyGen = new SlhDsaKeyGen(params, Hash);
     return keyGen._keyGenInternal(seed);
   } catch (e: unknown) {
     throw new SlhDsaError(e);

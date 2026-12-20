@@ -28,15 +28,16 @@ An SLH-DSA (NIST FIPS 205) implementation written in TypeScript.<br>
 </div>
 
 - ✅ Pure SLH-DSA ([NIST FIPS 205](https://csrc.nist.gov/pubs/fips/205/final))
-  with all six SHAKE parameter sets. Choose `128s`, `192s` or `256s` for smaller
-  signatures, or `128f`, `192f` or `256f` for faster signing and key generation.
-  SHA2 parameter sets and the pre-hash variant (HashSLH-DSA) are unsupported.
+  with all twelve parameter sets: six with SHAKE and six with SHA2. Choose
+  `128s`, `192s` or `256s` for smaller signatures, or `128f`, `192f` or `256f`
+  for faster signing and key generation. The pre-hash variant (HashSLH-DSA) is
+  unsupported.
 - ✅ Dependency-free TypeScript with native SLH-DSA support via the
   [Web Cryptography API](https://github.com/dajiaji/webpqc#web-cryptography-api).
 - ✅ Hedged and deterministic signing with optional context strings.
 - ✅ Import key generation, signing and verification separately for smaller
   bundles.
-- ✅ Passes the pure SLH-DSA SHAKE test vectors from
+- ✅ Passes the pure SLH-DSA test vectors from
   [NIST ACVP](https://github.com/usnistgov/ACVP-Server/tree/master/gen-val/json-files).
 
 > [!WARNING]
@@ -79,6 +80,11 @@ signer.destroy();
 const verifier = await createSlhDsaShake128sVerifier(pk);
 const ok = await verifier.verify(sig, msg); // true
 ```
+
+Every parameter set has the same four functions. For another one, replace
+`Shake128s` in their names: e.g. `Sha2128s` for SLH-DSA-SHA2-128s, or
+`Shake256f` for SLH-DSA-SHAKE-256f. The TypeScript implementation is about three
+times faster with SHA2 than with SHAKE.
 
 ## Contributing
 

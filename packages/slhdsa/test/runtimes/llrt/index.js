@@ -9,6 +9,9 @@ const PATHS = [
   "/shake128f",
   "/shake192f",
   "/shake256f",
+  "/sha2128f",
+  "/sha2192f",
+  "/sha2256f",
 ];
 
 let failed = false;

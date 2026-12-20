@@ -5,10 +5,15 @@ import { describe, expect, it } from "vitest";
 const TIMEOUT = 120000;
 
 describe("Cloudflare Workers", () => {
-  for (const set of ["128s", "128f", "192s", "192f", "256s", "256f"]) {
-    describe(`GET /shake${set}`, () => {
+  const SETS = ["128s", "128f", "192s", "192f", "256s", "256f"];
+  for (
+    const path of ["shake", "sha2"].flatMap((hash) =>
+      SETS.map((set) => `/${hash}${set}`)
+    )
+  ) {
+    describe(`GET ${path}`, () => {
       it("should return ok", async () => {
-        const res = await SELF.fetch(`https://example.com/shake${set}`);
+        const res = await SELF.fetch(`https://example.com${path}`);
         expect(res.status).toBe(200);
         expect(await res.text()).toBe("ok");
       }, TIMEOUT);

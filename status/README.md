@@ -35,6 +35,8 @@ Web Crypto.
 
 Results of a probe before version 12 did not watch key generation: it is shown
 as "not watched" there, and such a package is at most "partly via Web Crypto".
+Results of a probe before version 13 have nothing of `@webpqc/slhdsa` with the
+SHA2 parameter sets, which it did not have yet: they are shown as "?" there.
 
 `@webpqc/slhdsa` is run with every parameter set. The ones for small signatures
 (`s`) take seconds in TypeScript and minutes without a JIT compiler. The runtime

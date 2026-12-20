@@ -43,3 +43,39 @@ export {
   deriveSlhDsaShake256fKeyPair,
   generateSlhDsaShake256fKeyPair,
 } from "./src/slhDsaShake256f.ts";
+export {
+  createSlhDsaSha2128sSigner,
+  createSlhDsaSha2128sVerifier,
+  deriveSlhDsaSha2128sKeyPair,
+  generateSlhDsaSha2128sKeyPair,
+} from "./src/slhDsaSha2128s.ts";
+export {
+  createSlhDsaSha2128fSigner,
+  createSlhDsaSha2128fVerifier,
+  deriveSlhDsaSha2128fKeyPair,
+  generateSlhDsaSha2128fKeyPair,
+} from "./src/slhDsaSha2128f.ts";
+export {
+  createSlhDsaSha2192sSigner,
+  createSlhDsaSha2192sVerifier,
+  deriveSlhDsaSha2192sKeyPair,
+  generateSlhDsaSha2192sKeyPair,
+} from "./src/slhDsaSha2192s.ts";
+export {
+  createSlhDsaSha2192fSigner,
+  createSlhDsaSha2192fVerifier,
+  deriveSlhDsaSha2192fKeyPair,
+  generateSlhDsaSha2192fKeyPair,
+} from "./src/slhDsaSha2192f.ts";
+export {
+  createSlhDsaSha2256sSigner,
+  createSlhDsaSha2256sVerifier,
+  deriveSlhDsaSha2256sKeyPair,
+  generateSlhDsaSha2256sKeyPair,
+} from "./src/slhDsaSha2256s.ts";
+export {
+  createSlhDsaSha2256fSigner,
+  createSlhDsaSha2256fVerifier,
+  deriveSlhDsaSha2256fKeyPair,
+  generateSlhDsaSha2256fKeyPair,
+} from "./src/slhDsaSha2256f.ts";

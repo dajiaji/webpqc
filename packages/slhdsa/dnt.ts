@@ -154,6 +154,34 @@ for (const dir of ["esm"]) {
   } catch { /* ignore */ }
 }
 
+// esm/ has a package.json of its own, which dnt writes: a bundler such as
+// esbuild reads "sideEffects" from it, not from the one of the package, and
+// so kept the code which a module runs when it is loaded, e.g. the private
+// members of the signer, which are compiled to statements after its class,
+// in an application which only verifies. The same is said here.
+for (const dir of ["esm"]) {
+  // What dnt adds for what is newer than its target (e.g. `Object.hasOwn`)
+  // does have side effects: a bundler would drop it now.
+  const polyfills = `${outDir}/${dir}/_dnt.polyfills.js`;
+  let found = true;
+  try {
+    await Deno.stat(polyfills);
+  } catch {
+    found = false;
+  }
+  if (found) {
+    throw new Error(
+      `${polyfills}: the sources use what dnt adds a polyfill for`,
+    );
+  }
+  const path = `${outDir}/${dir}/package.json`;
+  const esm = JSON.parse(await Deno.readTextFile(path));
+  await Deno.writeTextFile(
+    path,
+    JSON.stringify({ ...esm, sideEffects: false }, null, 2) + "\n",
+  );
+}
+
 // The Cloudflare Workers test imports the package built above, rather than
 // one from the npm registry, so that it tests the current sources. It is
 // placed both in the copy of the test under npm/test/, which the CI uses, and

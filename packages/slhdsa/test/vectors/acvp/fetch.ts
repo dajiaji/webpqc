@@ -30,8 +30,7 @@ for (const name of NAMES) {
   const data = await res.json();
   const total = data.testGroups.length;
   data.testGroups = data.testGroups.filter((group: TestGroup) =>
-    // The parameter sets with SHA2 and HashSLH-DSA are not implemented.
-    group.parameterSet.startsWith("SLH-DSA-SHAKE-") &&
+    // HashSLH-DSA is not implemented.
     group.preHash !== "preHash"
   );
   // One test group per line, which keeps the files small and diffable.
