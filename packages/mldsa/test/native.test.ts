@@ -3,6 +3,7 @@ import { afterEach, describe, it } from "@std/testing/bdd";
 
 import { MlDsaError } from "../mod.ts";
 import type { WebCryptoOption } from "../mod.ts";
+import { MlDsaBase } from "../src/mlDsaBase.ts";
 import { nativeByDefault } from "../src/native.ts";
 import { internals, PARAMETER_SETS, SUITES } from "./utils.ts";
 
@@ -62,11 +63,41 @@ function stub(
   return counter;
 }
 
+// ExpandA, which every decoding of a key in this implementation calls once.
+const base = MlDsaBase.prototype as unknown as {
+  _expandA: (rho: Uint8Array) => unknown;
+};
+const expandA = base._expandA;
+
+/** Counts the keys which this implementation decodes. */
+function countDecoding(): { calls: number } {
+  const counter = { calls: 0 };
+  base._expandA = function (this: unknown, rho: Uint8Array) {
+    counter.calls++;
+    return expandA.call(this, rho);
+  };
+  return counter;
+}
+
+/**
+ * Gives the copy of a seed which a signer holds: the one which it imports
+ * into the Web Cryptography API, as nothing else gives access to it.
+ */
+function watchSeed(): { seed: Uint8Array | undefined } {
+  const held: { seed: Uint8Array | undefined } = { seed: undefined };
+  stub("importKey", (args) => {
+    if (args[0] === "raw-seed") held.seed = args[1] as Uint8Array;
+    return originals.importKey.apply(crypto.subtle, args);
+  });
+  return held;
+}
+
 describe("useWebCrypto", () => {
   afterEach(() => {
     for (const method of Object.keys(originals) as Method[]) {
       proto[method] = originals[method];
     }
+    base._expandA = expandA;
   });
 
   describe("nativeByDefault", () => {
@@ -257,6 +288,182 @@ describe("useWebCrypto", () => {
         const signer = await p.createSigner(sk, { useWebCrypto: true });
         await signer.sign(msg, { seed: new Uint8Array(32) });
         assertEquals(sign.calls, 0);
+        signer.destroy();
+      });
+
+      it("should not decode a private key which the native one signs with", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        if (!(await hasNative(p.name, pk))) return;
+        const js = await p.createSigner(sk, { useWebCrypto: false });
+        const verifier = await p.createVerifier(pk, { useWebCrypto: false });
+        const decoding = countDecoding();
+        const signer = await p.createSigner(sk, { useWebCrypto: true });
+        // without a context, which the native one of Deno 2.9 does not take
+        for (let i = 0; i < 2; i++) {
+          assertEquals(
+            await verifier.verify(await signer.sign(msg), msg),
+            true,
+          );
+        }
+        assertEquals(decoding.calls, 0);
+        // decoded once it signs by itself, and only once: both of the
+        // signatures which are asked for at the same time are of the key
+        const seed = new Uint8Array(32).fill(7);
+        const expected = await js.sign(msg, { seed });
+        const sigs = await Promise.all([
+          signer.sign(msg, { seed }),
+          signer.sign(msg, { seed }),
+        ]);
+        assertEquals(sigs, [expected, expected]);
+        assertEquals(decoding.calls, 1);
+        assertEquals(await signer.sign(msg, { seed }), expected);
+        assertEquals(await verifier.verify(await signer.sign(msg), msg), true);
+        assertEquals(decoding.calls, 1);
+        signer.destroy();
+        js.destroy();
+      });
+
+      it("should decode a private key where the native one fails", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        if (!(await hasNative(p.name, pk))) return;
+        const verifier = await p.createVerifier(pk, { useWebCrypto: false });
+        const signer = await p.createSigner(sk, { useWebCrypto: true });
+        const decoding = countDecoding();
+        stub("sign", () => Promise.reject(new Error("failure")));
+        for (let i = 0; i < 2; i++) {
+          assertEquals(
+            await verifier.verify(await signer.sign(msg), msg),
+            true,
+          );
+        }
+        assertEquals(decoding.calls, 1);
+        signer.destroy();
+      });
+
+      it("should not decode a private key of a signer which is destroyed", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        if (!(await hasNative(p.name, pk))) return;
+        const decoding = countDecoding();
+        // before it signed by itself, with a seed and without one
+        const signer = await p.createSigner(sk, { useWebCrypto: true });
+        signer.destroy();
+        for (const o of [{}, { seed: new Uint8Array(32) }]) {
+          await assertRejects(
+            () => signer.sign(msg, o),
+            MlDsaError,
+            "the signer has been destroyed",
+          );
+        }
+        // while the native one, which then fails, was signing
+        const signer2 = await p.createSigner(sk, { useWebCrypto: true });
+        stub("sign", () => Promise.reject(new Error("failure")));
+        const signing = signer2.sign(msg);
+        signer2.destroy();
+        await assertRejects(
+          () => signing,
+          MlDsaError,
+          "the signer has been destroyed",
+        );
+        assertEquals(decoding.calls, 0);
+      });
+
+      it("should erase the seed of a signer which is destroyed before it decodes the key", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        if (!(await hasNative(p.name, pk))) return;
+        assertEquals(sk.byteLength, 32);
+        const key = sk.slice();
+        const decoding = countDecoding();
+        const held = watchSeed();
+        const signer = await p.createSigner(key, { useWebCrypto: true });
+        // a copy of the private key, which is the caller's
+        assertEquals(held.seed !== key, true);
+        assertEquals(held.seed, sk);
+        // held as long as the native one signs
+        await signer.sign(msg);
+        assertEquals(held.seed, sk);
+        signer.destroy();
+        assertEquals(held.seed, new Uint8Array(32));
+        assertEquals(decoding.calls, 0);
+        assertEquals(key, sk);
+      });
+
+      it("should erase the seed once the signer has decoded the key", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        if (!(await hasNative(p.name, pk))) return;
+        const key = sk.slice();
+        const js = await p.createSigner(sk, { useWebCrypto: false });
+        const verifier = await p.createVerifier(pk, { useWebCrypto: false });
+        const seed = new Uint8Array(32).fill(7);
+        const expected = await js.sign(msg, { seed });
+
+        // by the first signature which it computes by itself: with a seed
+        let held = watchSeed();
+        let signer = await p.createSigner(key, { useWebCrypto: true });
+        assertEquals(held.seed, sk);
+        assertEquals(await signer.sign(msg, { seed }), expected);
+        assertEquals(held.seed, new Uint8Array(32));
+        // the key which it was decoded to is the one which it signs with
+        assertEquals(await signer.sign(msg, { seed }), expected);
+        assertEquals(await verifier.verify(await signer.sign(msg), msg), true);
+        signer.destroy();
+        assertEquals(held.seed, new Uint8Array(32));
+
+        // and where the native one fails
+        held = watchSeed();
+        signer = await p.createSigner(key, { useWebCrypto: true });
+        assertEquals(held.seed, sk);
+        stub("sign", () => Promise.reject(new Error("failure")));
+        assertEquals(await verifier.verify(await signer.sign(msg), msg), true);
+        assertEquals(held.seed, new Uint8Array(32));
+        assertEquals(await signer.sign(msg, { seed }), expected);
+        signer.destroy();
+
+        assertEquals(key, sk);
+        js.destroy();
+      });
+
+      it("should not decode a public key which the native one verifies with", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        if (!(await hasNative(p.name, pk))) return;
+        const signer = await p.createSigner(sk, { useWebCrypto: false });
+        const sig = await signer.sign(msg);
+        const decoding = countDecoding();
+        const verifier = await p.createInternalVerifier(pk, {
+          useWebCrypto: true,
+        });
+        assertEquals(await verifier.verify(sig, msg), true);
+        assertEquals(decoding.calls, 0);
+        assertEquals(internals(verifier)._a.length, 0);
+        // decoded once it verifies by itself what the native one rejects,
+        // and only once
+        const other = new TextEncoder().encode("another message");
+        assertEquals(
+          await Promise.all([
+            verifier.verify(sig, other),
+            verifier.verify(sig, other),
+          ]),
+          [false, false],
+        );
+        assertEquals(decoding.calls, 1);
+        assertEquals(internals(verifier)._pk, undefined);
+        assertEquals(await verifier.verify(sig, other), false);
+        assertEquals(await verifier.verify(sig, msg), true);
+        assertEquals(decoding.calls, 1);
+        // still delegated to, as the two agreed
+        assertEquals(internals(verifier)._native !== undefined, true);
+        signer.destroy();
+      });
+
+      it("should decode the public key as it was when the verifier was created", async () => {
+        const [pk, sk] = await p.generateKeyPair();
+        if (!(await hasNative(p.name, pk))) return;
+        const signer = await p.createSigner(sk, { useWebCrypto: false });
+        const sig = await signer.sign(msg);
+        const key = pk.slice();
+        const verifier = await p.createVerifier(key, { useWebCrypto: true });
+        key.fill(0);
+        stub("verify", () => Promise.reject(new Error("failure")));
+        assertEquals(await verifier.verify(sig, msg), true);
         signer.destroy();
       });
 

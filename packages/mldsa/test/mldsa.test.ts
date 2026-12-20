@@ -403,6 +403,36 @@ PARAMS.forEach((p) =>
         signer.destroy();
       });
 
+      it("should hold of a seed what it holds of the key which the seed expands to", async () => {
+        // A signer does not decode the expanded form of a seed, but is given
+        // the key as key generation derives it: the signatures are the same.
+        for (let i = 0; i < 4; i++) {
+          const [pk, sk] = await p.deriveKeyPair(new Uint8Array(32).fill(i));
+          const opts = { useWebCrypto: false };
+          const ofSeed = await p.createSigner(sk, opts);
+          const ofExpanded = await p.createSigner(
+            await p.expandPrivateKey(sk),
+            opts,
+          );
+          const verifier = await p.createVerifier(pk, opts);
+          for (
+            const o of [
+              { seed: new Uint8Array(32) },
+              { seed: new Uint8Array(32).fill(0xa5), context: msg },
+            ]
+          ) {
+            const sig = await ofSeed.sign(msg, o);
+            assertEquals(sig, await ofExpanded.sign(msg, o));
+            assertEquals(
+              await verifier.verify(sig, msg, { context: o.context }),
+              true,
+            );
+          }
+          ofSeed.destroy();
+          ofExpanded.destroy();
+        }
+      });
+
       it("should erase the private key", async () => {
         const [_pk, sk] = await p.generateKeyPair();
         const esk = await p.expandPrivateKey(sk);
