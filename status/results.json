@@ -1,8 +1,8 @@
 {
   "runtimes": {
     "safari": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T02:46:24.038Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T00:53:04.561Z",
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -98,12 +98,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-128f": {
@@ -112,12 +113,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192s": {
@@ -126,12 +128,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192f": {
@@ -140,12 +143,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256s": {
@@ -154,12 +158,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256f": {
@@ -168,12 +173,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHAKE-128s": {
@@ -444,6 +450,168 @@
           }
         },
         "ML-DSA-87": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
           "works": true,
           "native": false,
           "operations": {
@@ -780,8 +948,8 @@
       }
     },
     "node-24": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T04:27:21.826Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T01:51:08.487Z",
       "runtime": {
         "name": "Node.js",
         "version": "24.24.0"
@@ -883,12 +1051,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -898,12 +1067,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -913,12 +1083,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -928,12 +1099,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -943,12 +1115,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -958,12 +1131,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -1264,6 +1438,162 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -1579,8 +1909,8 @@
       }
     },
     "node-22": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T04:27:47.882Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T01:51:37.370Z",
       "runtime": {
         "name": "Node.js",
         "version": "22.24.0"
@@ -1676,12 +2006,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-128f": {
@@ -1690,12 +2021,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192s": {
@@ -1704,12 +2036,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192f": {
@@ -1718,12 +2051,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256s": {
@@ -1732,12 +2066,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256f": {
@@ -1746,12 +2081,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-public' is not a valid enum value of type KeyFormat.",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument value 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHAKE-128s": {
@@ -2020,6 +2356,162 @@
           }
         },
         "ML-DSA-87": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
           "works": true,
           "native": false,
           "operations": {
@@ -2369,8 +2861,8 @@
       }
     },
     "electron": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T04:28:16.345Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T01:52:09.558Z",
       "runtime": {
         "name": "Electron",
         "version": "45.7.0"
@@ -2472,12 +2964,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2487,12 +2980,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2502,12 +2996,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2517,12 +3012,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2532,12 +3028,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2547,12 +3044,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -2853,6 +3351,162 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -3181,8 +3835,8 @@
       }
     },
     "deno": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T04:29:47.101Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T01:53:46.476Z",
       "runtime": {
         "name": "Deno",
         "version": "2.9.9"
@@ -3289,7 +3943,8 @@
             "sign": true,
             "verify": true,
             "sign (context)": true,
-            "verify (context)": true
+            "verify (context)": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -3304,7 +3959,8 @@
             "sign": true,
             "verify": true,
             "sign (context)": true,
-            "verify (context)": true
+            "verify (context)": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -3319,7 +3975,8 @@
             "sign": true,
             "verify": true,
             "sign (context)": true,
-            "verify (context)": true
+            "verify (context)": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -3334,7 +3991,8 @@
             "sign": true,
             "verify": true,
             "sign (context)": true,
-            "verify (context)": true
+            "verify (context)": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -3349,7 +4007,8 @@
             "sign": true,
             "verify": true,
             "sign (context)": true,
-            "verify (context)": true
+            "verify (context)": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -3364,7 +4023,8 @@
             "sign": true,
             "verify": true,
             "sign (context)": true,
-            "verify (context)": true
+            "verify (context)": true,
+            "interoperates with webpqc": true
           },
           "supports": true
         },
@@ -3671,6 +4331,162 @@
               "method": "verify",
               "by": "typescript",
               "note": "its result was not taken"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": true,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "native"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "native"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": true,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "native"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "native"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": true,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "native"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "native"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": true,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "native"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "native"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": true,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "native"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "native"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": true,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "native"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "native"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "native"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "native"
             }
           }
         },
@@ -4001,8 +4817,8 @@
       }
     },
     "bun": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T04:30:14.709Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T01:54:22.247Z",
       "runtime": {
         "name": "Bun",
         "version": "1.5.0"
@@ -4104,12 +4920,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4119,12 +4936,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4134,12 +4952,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4149,12 +4968,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4164,12 +4984,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4179,12 +5000,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "TypeError: Failed to execute 'importKey' on 'SubtleCrypto': 1st argument 'raw-private' is not a valid enum value of type KeyFormat.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4486,6 +5308,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized algorithm name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -4822,8 +5806,8 @@
       }
     },
     "llrt": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T04:30:43.865Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T01:54:56.346Z",
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -4925,12 +5909,13 @@
             "generateKey": "NotSupportedError: Algorithm not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm not supported",
+            "importKey (raw-private)": "NotSupportedError: Algorithm not supported",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4940,12 +5925,13 @@
             "generateKey": "NotSupportedError: Algorithm not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm not supported",
+            "importKey (raw-private)": "NotSupportedError: Algorithm not supported",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4955,12 +5941,13 @@
             "generateKey": "NotSupportedError: Algorithm not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm not supported",
+            "importKey (raw-private)": "NotSupportedError: Algorithm not supported",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4970,12 +5957,13 @@
             "generateKey": "NotSupportedError: Algorithm not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm not supported",
+            "importKey (raw-private)": "NotSupportedError: Algorithm not supported",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -4985,12 +5973,13 @@
             "generateKey": "NotSupportedError: Algorithm not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm not supported",
+            "importKey (raw-private)": "NotSupportedError: Algorithm not supported",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -5000,12 +5989,13 @@
             "generateKey": "NotSupportedError: Algorithm not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm not supported",
+            "importKey (raw-private)": "NotSupportedError: Algorithm not supported",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -5306,6 +6296,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -5603,8 +6755,8 @@
       }
     },
     "workerd": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T05:07:53.339Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T02:40:35.970Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261214.1"
@@ -5700,12 +6852,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128s\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-private)": "NotSupportedError: Key format \"raw-private\" requires the webcrypto_modern_algorithms flag.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-128f": {
@@ -5714,12 +6867,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128f\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-private)": "NotSupportedError: Key format \"raw-private\" requires the webcrypto_modern_algorithms flag.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192s": {
@@ -5728,12 +6882,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192s\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-private)": "NotSupportedError: Key format \"raw-private\" requires the webcrypto_modern_algorithms flag.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192f": {
@@ -5742,12 +6897,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192f\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-private)": "NotSupportedError: Key format \"raw-private\" requires the webcrypto_modern_algorithms flag.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256s": {
@@ -5756,12 +6912,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256s\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-private)": "NotSupportedError: Key format \"raw-private\" requires the webcrypto_modern_algorithms flag.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256f": {
@@ -5770,12 +6927,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256f\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Key format \"raw-public\" requires the webcrypto_modern_algorithms flag.",
+            "importKey (raw-private)": "NotSupportedError: Key format \"raw-private\" requires the webcrypto_modern_algorithms flag.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHAKE-128s": {
@@ -6053,6 +7211,168 @@
               "method": "generateKey",
               "by": "typescript",
               "note": "NotSupportedError: Unrecognized key generation algorithm \"ML-DSA-87\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128s\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128f\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192s\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192f\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256s\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256f\" requested."
             },
             "sign": {
               "method": "sign",
@@ -6402,8 +7722,8 @@
       }
     },
     "workerd-flag": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T05:08:21.521Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T02:41:07.803Z",
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261214.1",
@@ -6508,12 +7828,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128s\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-128s\" requested.",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-128s\" requested.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -6523,12 +7844,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128f\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-128f\" requested.",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-128f\" requested.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -6538,12 +7860,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192s\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-192s\" requested.",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-192s\" requested.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -6553,12 +7876,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192f\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-192f\" requested.",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-192f\" requested.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -6568,12 +7892,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256s\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-256s\" requested.",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-256s\" requested.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -6583,12 +7908,13 @@
             "generateKey": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256f\" requested.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-256f\" requested.",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized key import algorithm \"SLH-DSA-SHA2-256f\" requested.",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -6890,6 +8216,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128s\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-128f\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192s\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-192f\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256s\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unrecognized key generation algorithm \"SLH-DSA-SHA2-256f\" requested."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -7213,8 +8701,8 @@
       }
     },
     "fastly": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T05:09:17.019Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T02:42:03.087Z",
       "runtime": {
         "name": "Fastly Compute",
         "version": "js-compute 4.4.2 (viceroy 0.23.0)"
@@ -7310,12 +8798,13 @@
             "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-128f": {
@@ -7324,12 +8813,13 @@
             "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192s": {
@@ -7338,12 +8828,13 @@
             "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192f": {
@@ -7352,12 +8843,13 @@
             "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256s": {
@@ -7366,12 +8858,13 @@
             "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256f": {
@@ -7380,12 +8873,13 @@
             "generateKey": "TypeError: t13.generateKey is not a function",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
+            "importKey (raw-private)": "NotSupportedError: crypto.subtle.importkey: Provided format parameter is not supported. Supported formats are: 'spki', 'pkcs8', 'jwk', and 'raw'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHAKE-128s": {
@@ -7654,6 +9148,162 @@
           }
         },
         "ML-DSA-87": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
           "works": true,
           "native": false,
           "operations": {
@@ -7983,8 +9633,8 @@
       }
     },
     "chrome": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:15:03.259Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:51:49.625Z",
       "runtime": {
         "name": "Chrome",
         "version": "159.0.8154.112"
@@ -8086,12 +9736,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8101,12 +9752,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8116,12 +9768,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8131,12 +9784,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8146,12 +9800,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8161,12 +9816,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8468,6 +10124,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -8791,8 +10609,8 @@
       }
     },
     "edge": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:15:29.559Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:52:18.926Z",
       "runtime": {
         "name": "Edge",
         "version": "159.0.4402.72"
@@ -8894,12 +10712,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8909,12 +10728,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8924,12 +10744,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8939,12 +10760,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8954,12 +10776,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -8969,12 +10792,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -9276,6 +11100,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -9599,8 +11585,8 @@
       }
     },
     "chromium": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:15:56.444Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:52:50.386Z",
       "runtime": {
         "name": "Chromium",
         "version": "160.0.8195.19"
@@ -9702,12 +11688,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -9717,12 +11704,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -9732,12 +11720,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -9747,12 +11736,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -9762,12 +11752,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -9777,12 +11768,13 @@
             "generateKey": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
+            "importKey (raw-private)": "NotSupportedError: Failed to execute 'importKey' on 'SubtleCrypto': Algorithm: Unrecognized name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -10084,6 +12076,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': Algorithm: Unrecognized name"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -10407,8 +12561,8 @@
       }
     },
     "firefox": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:16:25.845Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:53:23.440Z",
       "runtime": {
         "name": "Firefox",
         "version": "162.0"
@@ -10504,12 +12658,13 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-private)": "SyntaxError: An invalid or illegal string was specified",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-128f": {
@@ -10518,12 +12673,13 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-private)": "SyntaxError: An invalid or illegal string was specified",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192s": {
@@ -10532,12 +12688,13 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-private)": "SyntaxError: An invalid or illegal string was specified",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192f": {
@@ -10546,12 +12703,13 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-private)": "SyntaxError: An invalid or illegal string was specified",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256s": {
@@ -10560,12 +12718,13 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-private)": "SyntaxError: An invalid or illegal string was specified",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256f": {
@@ -10574,12 +12733,13 @@
             "generateKey": "NotSupportedError: Operation is not supported",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Operation is not supported",
+            "importKey (raw-private)": "SyntaxError: An invalid or illegal string was specified",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHAKE-128s": {
@@ -10850,6 +13010,168 @@
           }
         },
         "ML-DSA-87": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Operation is not supported"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
           "works": true,
           "native": false,
           "operations": {
@@ -11206,8 +13528,8 @@
       }
     },
     "webkit": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:17:22.225Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:54:10.782Z",
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -11303,12 +13625,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-128f": {
@@ -11317,12 +13640,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192s": {
@@ -11331,12 +13655,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-192f": {
@@ -11345,12 +13670,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256s": {
@@ -11359,12 +13685,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHA2-256f": {
@@ -11373,12 +13700,13 @@
             "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
+            "importKey (raw-private)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           }
         },
         "SLH-DSA-SHAKE-128s": {
@@ -11649,6 +13977,168 @@
           }
         },
         "ML-DSA-87": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: The operation is not supported."
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
           "works": true,
           "native": false,
           "operations": {
@@ -12005,8 +14495,8 @@
       }
     },
     "servo": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:17:46.858Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:54:41.015Z",
       "runtime": {
         "name": "Servo",
         "version": "0.9.0"
@@ -12108,12 +14598,13 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128s",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128s",
+            "importKey (raw-private)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128s",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12123,12 +14614,13 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128f",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128f",
+            "importKey (raw-private)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128f",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12138,12 +14630,13 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192s",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192s",
+            "importKey (raw-private)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192s",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12153,12 +14646,13 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192f",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192f",
+            "importKey (raw-private)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192f",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12168,12 +14662,13 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256s",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256s",
+            "importKey (raw-private)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256s",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12183,12 +14678,13 @@
             "generateKey": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256f",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256f",
+            "importKey (raw-private)": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256f",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12489,6 +14985,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128s"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-128f"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192s"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-192f"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256s"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Unsupported algorithm: SLH-DSA-SHA2-256f"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -12812,8 +15470,8 @@
       }
     },
     "ladybird": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:18:31.515Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:55:24.803Z",
       "runtime": {
         "name": "Ladybird",
         "version": "2026.51.1"
@@ -12915,12 +15573,13 @@
             "generateKey": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128s' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128s' is not supported for operation 'importKey'",
+            "importKey (raw-private)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128s' is not supported for operation 'importKey'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12930,12 +15589,13 @@
             "generateKey": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128f' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128f' is not supported for operation 'importKey'",
+            "importKey (raw-private)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128f' is not supported for operation 'importKey'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12945,12 +15605,13 @@
             "generateKey": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192s' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192s' is not supported for operation 'importKey'",
+            "importKey (raw-private)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192s' is not supported for operation 'importKey'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12960,12 +15621,13 @@
             "generateKey": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192f' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192f' is not supported for operation 'importKey'",
+            "importKey (raw-private)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192f' is not supported for operation 'importKey'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12975,12 +15637,13 @@
             "generateKey": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256s' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256s' is not supported for operation 'importKey'",
+            "importKey (raw-private)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256s' is not supported for operation 'importKey'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -12990,12 +15653,13 @@
             "generateKey": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256f' is not supported for operation 'generateKey'",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256f' is not supported for operation 'importKey'",
+            "importKey (raw-private)": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256f' is not supported for operation 'importKey'",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -13296,6 +15960,168 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128s' is not supported for operation 'generateKey'"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-128f' is not supported for operation 'generateKey'"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192s' is not supported for operation 'generateKey'"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-192f' is not supported for operation 'generateKey'"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256s' is not supported for operation 'generateKey'"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript",
+              "note": "NotSupportedError: Algorithm 'SLH-DSA-SHA2-256f' is not supported for operation 'generateKey'"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },
@@ -13632,8 +16458,8 @@
       }
     },
     "node-26": {
-      "probeVersion": 12,
-      "probedAt": "2026-12-19T06:19:01.433Z",
+      "probeVersion": 13,
+      "probedAt": "2026-12-20T03:56:01.481Z",
       "runtime": {
         "name": "Node.js",
         "version": "26.15.0"
@@ -13735,12 +16561,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -13750,12 +16577,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -13765,12 +16593,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -13780,12 +16609,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -13795,12 +16625,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -13810,12 +16641,13 @@
             "generateKey": "NotSupportedError: Unrecognized algorithm name",
             "exportKey (raw-public)": null,
             "exportKey (raw-private)": null,
-            "importKey (raw-public)": null,
-            "importKey (raw-private)": null,
+            "importKey (raw-public)": "NotSupportedError: Unrecognized algorithm name",
+            "importKey (raw-private)": "NotSupportedError: Unrecognized algorithm name",
             "sign": null,
             "verify": null,
             "sign (context)": null,
-            "verify (context)": null
+            "verify (context)": null,
+            "interoperates with webpqc": null
           },
           "supports": false
         },
@@ -14116,6 +16948,162 @@
             "verify-context": {
               "method": "verify",
               "by": "native"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-128f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-192f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256s": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
+            }
+          }
+        },
+        "SLH-DSA-SHA2-256f": {
+          "works": true,
+          "native": false,
+          "operations": {
+            "keygen": {
+              "method": "generateKey",
+              "by": "typescript"
+            },
+            "sign": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify": {
+              "method": "verify",
+              "by": "typescript"
+            },
+            "sign-context": {
+              "method": "sign",
+              "by": "typescript"
+            },
+            "verify-context": {
+              "method": "verify",
+              "by": "typescript"
             }
           }
         },

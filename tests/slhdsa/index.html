@@ -5,6 +5,14 @@
   <body>
     <script type="module">
     import {
+      createSlhDsaSha2128fSigner,
+      createSlhDsaSha2128fVerifier,
+      createSlhDsaSha2128sSigner,
+      createSlhDsaSha2128sVerifier,
+      createSlhDsaSha2192fSigner,
+      createSlhDsaSha2192fVerifier,
+      createSlhDsaSha2256fSigner,
+      createSlhDsaSha2256fVerifier,
       createSlhDsaShake128fSigner,
       createSlhDsaShake128fVerifier,
       createSlhDsaShake128sSigner,
@@ -13,10 +21,18 @@
       createSlhDsaShake192fVerifier,
       createSlhDsaShake256fSigner,
       createSlhDsaShake256fVerifier,
+      deriveSlhDsaSha2128fKeyPair,
+      deriveSlhDsaSha2128sKeyPair,
+      deriveSlhDsaSha2192fKeyPair,
+      deriveSlhDsaSha2256fKeyPair,
       deriveSlhDsaShake128fKeyPair,
       deriveSlhDsaShake128sKeyPair,
       deriveSlhDsaShake192fKeyPair,
       deriveSlhDsaShake256fKeyPair,
+      generateSlhDsaSha2128fKeyPair,
+      generateSlhDsaSha2128sKeyPair,
+      generateSlhDsaSha2192fKeyPair,
+      generateSlhDsaSha2256fKeyPair,
       generateSlhDsaShake128fKeyPair,
       generateSlhDsaShake128sKeyPair,
       generateSlhDsaShake192fKeyPair,
@@ -92,9 +108,9 @@
       document.getElementById("pass").innerHTML = "running...";
       document.getElementById("fail").innerHTML = "running...";
 
-      // Only one of the "s" parameter sets is here, as they take minutes in
-      // total with some browsers. The tests for the other runtimes have all
-      // of them.
+      // Only one of the "s" parameter sets of each hash function is here, as
+      // they take minutes in total with some browsers. The tests for the
+      // other runtimes have all of them.
       for (
         const fns of [
           [
@@ -120,6 +136,30 @@
             deriveSlhDsaShake256fKeyPair,
             createSlhDsaShake256fSigner,
             createSlhDsaShake256fVerifier,
+          ],
+          [
+            generateSlhDsaSha2128sKeyPair,
+            deriveSlhDsaSha2128sKeyPair,
+            createSlhDsaSha2128sSigner,
+            createSlhDsaSha2128sVerifier,
+          ],
+          [
+            generateSlhDsaSha2128fKeyPair,
+            deriveSlhDsaSha2128fKeyPair,
+            createSlhDsaSha2128fSigner,
+            createSlhDsaSha2128fVerifier,
+          ],
+          [
+            generateSlhDsaSha2192fKeyPair,
+            deriveSlhDsaSha2192fKeyPair,
+            createSlhDsaSha2192fSigner,
+            createSlhDsaSha2192fVerifier,
+          ],
+          [
+            generateSlhDsaSha2256fKeyPair,
+            deriveSlhDsaSha2256fKeyPair,
+            createSlhDsaSha2256fSigner,
+            createSlhDsaSha2256fVerifier,
           ],
         ]
       ) {
