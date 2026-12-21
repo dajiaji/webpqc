@@ -50,12 +50,15 @@ import {
   createMlDsa65Signer,
   createMlDsa65Verifier,
   generateMlDsa65KeyPair,
+  mlDsa65KeyGen,
+  mlDsa65Sign,
+  mlDsa65Verify,
 } from "@webpqc/mldsa";
 
-const [pk, sk] = await generateMlDsa65KeyPair();
+const [pk, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
 const kid = await calculateCoseKeyThumbprint(ML_DSA_65, pk);
 const trustedKey = exportPublicCoseKey(ML_DSA_65, pk, { kid, keyOps: [2] });
-const signer = await createMlDsa65Signer(sk);
+const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
 const payload = new TextEncoder().encode("hello");
 const externalAad = new TextEncoder().encode("example application");
 const typ = "application/example+cbor";
@@ -71,6 +74,7 @@ signer.destroy();
 
 const verifier = await createMlDsa65Verifier(
   importPublicCoseKey(ML_DSA_65, trustedKey),
+  { fallback: mlDsa65Verify },
 );
 await verifyCoseSign1(verifier, message, {
   typ,

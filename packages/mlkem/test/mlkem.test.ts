@@ -393,54 +393,77 @@ describe("input validation", () => {
         }
       });
 
-      it("rejects a key which is resized while it is given", async () => {
+      it("takes a key as it is after the options are read", async () => {
         const [pk, seed] = await p.generateKeyPair();
         const sk = await p.expandPrivateKey(seed);
+        const [ct, ss] = await (await p.createEncapsulator(pk)).encap();
         // Not in the type definitions which the npm build is checked with.
         const ResizableArrayBuffer = ArrayBuffer as unknown as new (
           length: number,
           options: { maxByteLength: number },
         ) => ArrayBuffer & { resize(size: number): void };
-        // The option is read after the size of the key is checked.
-        const resizing = (key: Uint8Array, size: number) => {
+        // Reading an option resizes the key. The options are read before
+        // the key is, which is then read once.
+        const resizing = <F>(key: Uint8Array, size: number, fallback: F) => {
           const buf = new ResizableArrayBuffer(key.length, {
             maxByteLength: key.length + 1,
           });
           const resizable = new Uint8Array(buf);
           resizable.set(key);
-          const opts = {
-            get useWebCrypto(): boolean {
-              buf.resize(size);
-              return false;
+          return {
+            resizable,
+            forced: {
+              fallback,
+              get forceFallback(): boolean {
+                buf.resize(size);
+                return true;
+              },
+            },
+            delegated: {
+              get fallback(): F {
+                buf.resize(size);
+                return fallback;
+              },
             },
           };
-          return { resizable, opts };
         };
-        // without z, a seed of the length, and longer
-        for (const size of [sk.length - 32, 64, sk.length + 1]) {
-          const { resizable, opts } = resizing(sk, size);
-          await assertRejects(
-            () => p.createDecapsulator(resizable, opts),
-            MlKemError,
-            "Invalid decapsulation key",
-          );
-          assertEquals(resizable.length, size);
-        }
-        for (const size of [0, seed.length + 1]) {
-          const { resizable, opts } = resizing(seed, size);
-          await assertRejects(
-            () => p.createDecapsulator(resizable, opts),
-            MlKemError,
-            "Invalid decapsulation key",
-          );
-        }
-        for (const size of [pk.length - 1, pk.length + 1]) {
-          const { resizable, opts } = resizing(pk, size);
-          await assertRejects(
-            () => p.createEncapsulator(resizable, opts),
-            MlKemError,
-            "invalid encapsulation key",
-          );
+        for (const which of ["forced", "delegated"] as const) {
+          // without z, and longer
+          for (const size of [sk.length - 32, sk.length + 1]) {
+            const r = resizing(sk, size, p.raw.decap);
+            await assertRejects(
+              () => p.raw.createDecapsulator(r.resizable, r[which]),
+              MlKemError,
+              "Invalid decapsulation key",
+            );
+            assertEquals(r.resizable.length, size);
+          }
+          for (const size of [0, seed.length + 1]) {
+            const r = resizing(seed, size, p.raw.decap);
+            await assertRejects(
+              () => p.raw.createDecapsulator(r.resizable, r[which]),
+              MlKemError,
+              "Invalid decapsulation key",
+            );
+          }
+          for (const size of [pk.length - 1, pk.length + 1]) {
+            const r = resizing(pk, size, p.raw.encap);
+            await assertRejects(
+              () => p.raw.createEncapsulator(r.resizable, r[which]),
+              MlKemError,
+              "invalid encapsulation key",
+            );
+          }
+          // What is left of a key in the expanded form is a seed, if it is
+          // of the length of one: the one of another key pair.
+          const r = resizing(sk, 64, p.raw.decap);
+          const other = await p.raw.createDecapsulator(r.resizable, r[which]);
+          assertEquals(r.resizable.length, 64);
+          assertNotEquals(await other.decap(ct), ss);
+          const expected = await p.createDecapsulator(sk.slice(0, 64), JS);
+          assertEquals(await other.decap(ct), await expected.decap(ct));
+          other.destroy();
+          expected.destroy();
         }
       });
 

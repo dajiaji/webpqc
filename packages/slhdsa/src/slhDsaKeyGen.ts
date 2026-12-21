@@ -4,11 +4,9 @@
 import { setLayer } from "./address.ts";
 import { SlhDsaError } from "./errors.ts";
 import type { SlhDsaHashClass } from "./hash.ts";
-import type { SlhDsaCreateOptions } from "./interfaces.ts";
-import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaTree } from "./slhDsaTree.ts";
-import { assertBytes, byteLengthOf, getCrypto, ownOption } from "./utils.ts";
+import { assertBytes, byteLengthOf, getCrypto } from "./utils.ts";
 
 /**
  * Key generation of SLH-DSA.
@@ -55,24 +53,17 @@ class SlhDsaKeyGen extends SlhDsaTree {
 }
 
 /**
- * Generates a keypair [publicKey, privateKey]: in the Web Cryptography API
- * if it is delegated to and can, and here otherwise.
+ * Generates a key pair in TypeScript.
  * @internal
  */
+// deno-lint-ignore require-await
 export async function generateKeyPair(
   params: SlhDsaParams,
   Hash: SlhDsaHashClass,
-  opts?: SlhDsaCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
   let seed: Uint8Array | undefined;
   let keyGen: SlhDsaKeyGen | undefined;
   try {
-    const native = await generateNativeKeyPair(
-      nativeSubtle(ownOption(opts, "useWebCrypto")),
-      params.name,
-      params.n,
-    );
-    if (native !== undefined) return native;
     seed = new Uint8Array(3 * params.n);
     getCrypto().getRandomValues(seed);
     keyGen = new SlhDsaKeyGen(params, Hash);

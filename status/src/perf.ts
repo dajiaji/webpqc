@@ -26,7 +26,7 @@ export interface PerfRow {
   label: string;
   /** keygen, encap, decap, import+encap, sign, verify, import+sign, ... */
   op: string;
-  /** `@webpqc/*` in TypeScript (`useWebCrypto: false`). */
+  /** `@webpqc/*` in TypeScript (`forceFallback: true`). */
   ts: Speed;
   /**
    * `@webpqc/*` delegating to the Web Cryptography API. Absent where it does

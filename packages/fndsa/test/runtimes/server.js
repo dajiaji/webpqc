@@ -5,6 +5,12 @@ import {
   createFnDsa512Verifier,
   deriveFnDsa1024KeyPair,
   deriveFnDsa512KeyPair,
+  fnDsa1024KeyGen,
+  fnDsa1024Sign,
+  fnDsa1024Verify,
+  fnDsa512KeyGen,
+  fnDsa512Sign,
+  fnDsa512Verify,
   generateFnDsa1024KeyPair,
   generateFnDsa512KeyPair,
 } from "./fndsa.js";
@@ -27,12 +33,18 @@ function compare(x, y) {
 
 const [fnDsa512, fnDsa1024] = [
   {
+    keygen: fnDsa512KeyGen,
+    sign: fnDsa512Sign,
+    verify: fnDsa512Verify,
     generateKeyPair: generateFnDsa512KeyPair,
     deriveKeyPair: deriveFnDsa512KeyPair,
     createSigner: createFnDsa512Signer,
     createVerifier: createFnDsa512Verifier,
   },
   {
+    keygen: fnDsa1024KeyGen,
+    sign: fnDsa1024Sign,
+    verify: fnDsa1024Verify,
     generateKeyPair: generateFnDsa1024KeyPair,
     deriveKeyPair: deriveFnDsa1024KeyPair,
     createSigner: createFnDsa1024Signer,
@@ -53,12 +65,23 @@ export async function testServer(request) {
     return new Response("ng: invalid path", { status: 404 });
   }
   try {
+    // There is no native implementation yet.
+    let unavailable = false;
+    try {
+      await suite.generateKeyPair();
+    } catch (e) {
+      unavailable = e instanceof Error && e.message.includes("not available");
+    }
+    if (!unavailable) {
+      throw new Error("Expected native-only key generation to reject");
+    }
+
     // generateKeyPair/sign/verify
-    const [pk, sk] = await suite.generateKeyPair();
-    const signer = await suite.createSigner(sk);
+    const [pk, sk] = await suite.generateKeyPair({ fallback: suite.keygen });
+    const signer = await suite.createSigner(sk, { fallback: suite.sign });
     const msg = new TextEncoder().encode("hello world");
     const sig = await signer.sign(msg);
-    const verifier = await suite.createVerifier(pk);
+    const verifier = await suite.createVerifier(pk, { fallback: suite.verify });
     if (!(await verifier.verify(sig, msg))) {
       throw new Error("The signature was rejected.");
     }
@@ -69,13 +92,19 @@ export async function testServer(request) {
     // deriveKeyPair
     const seed = new Uint8Array(48);
     globalThis.crypto.getRandomValues(seed);
-    const [dPk, dSk] = await suite.deriveKeyPair(seed);
-    const [dPk2, dSk2] = await suite.deriveKeyPair(seed);
+    const [dPk, dSk] = await suite.deriveKeyPair(seed, {
+      fallback: suite.keygen,
+    });
+    const [dPk2, dSk2] = await suite.deriveKeyPair(seed, {
+      fallback: suite.keygen,
+    });
     if (!compare(dPk, dPk2) || !compare(dSk, dSk2)) {
       throw new Error("The two derived keypairs mismatch.");
     }
-    const dSigner = await suite.createSigner(dSk);
-    const dVerifier = await suite.createVerifier(dPk);
+    const dSigner = await suite.createSigner(dSk, { fallback: suite.sign });
+    const dVerifier = await suite.createVerifier(dPk, {
+      fallback: suite.verify,
+    });
     if (!(await dVerifier.verify(await dSigner.sign(msg), msg))) {
       throw new Error("The signature by the derived private key was rejected.");
     }
@@ -84,16 +113,22 @@ export async function testServer(request) {
     }
     dSigner.destroy();
 
-    // the default and useWebCrypto: false interoperate
-    const jsSigner = await suite.createSigner(sk, { useWebCrypto: false });
+    // The supplied and forced fallbacks interoperate.
+    const jsSigner = await suite.createSigner(sk, {
+      fallback: suite.sign,
+      forceFallback: true,
+    });
     const jsVerifier = await suite.createVerifier(pk, {
-      useWebCrypto: false,
+      fallback: suite.verify,
+      forceFallback: true,
     });
     if (!(await jsVerifier.verify(await signer.sign(msg), msg))) {
-      throw new Error("The default signature was rejected without native.");
+      throw new Error("The forced verifier rejected the signature.");
     }
     if (!(await verifier.verify(await jsSigner.sign(msg), msg))) {
-      throw new Error("The signature without native was rejected.");
+      throw new Error(
+        "The verifier rejected the signature from the forced signer.",
+      );
     }
     jsSigner.destroy();
 

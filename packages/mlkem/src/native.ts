@@ -1,16 +1,14 @@
 /**
- * Delegation to the runtime's Web Cryptography API (WICG
+ * ML-KEM of the runtime's Web Cryptography API (WICG
  * webcrypto-modern-algos). Support is detected by importing or generating
  * the key, as unsupported runtimes throw various errors.
  */
 
 import { SEED_SIZE } from "./params.ts";
 
-/** See `MlKemCreateOptions.useWebCrypto`. */
-export type WebCryptoOption = boolean | "auto";
-
 /** The ML-KEM operations, which TypeScript does not define yet. */
 export interface KemSubtle extends SubtleCrypto {
+  getPublicKey?(key: CryptoKey, usages: KeyUsage[]): Promise<CryptoKey>;
   encapsulateBits(
     algorithm: Algorithm,
     key: CryptoKey,
@@ -43,7 +41,8 @@ function globals(): Globals {
 }
 
 /**
- * Whether `"auto"` delegates: not on Node.js versions which warn.
+ * Whether the Web Cryptography API is used where there is a fallback: not on
+ * the versions of Node.js which print an `ExperimentalWarning` for it.
  * @internal
  */
 export function nativeByDefault(
@@ -70,16 +69,17 @@ export function nativeByDefault(
     (major === 24 && minor >= 23);
 }
 
-/** @internal */
+/**
+ * The Web Cryptography API, if it has the operations of ML-KEM: it may still
+ * lack the parameter set. With `quiet`, which is for a caller that has a
+ * fallback, it is undefined as well where Node.js would print a warning.
+ * @internal
+ */
 export function nativeSubtle(
-  option: WebCryptoOption | undefined,
   name: string,
+  quiet: boolean,
 ): KemSubtle | undefined {
-  if (option === false) return undefined;
-  if (option !== true && (option ?? "auto") !== "auto") {
-    throw new Error('useWebCrypto must be a boolean or "auto"');
-  }
-  if (option !== true && !nativeByDefault(name)) return undefined;
+  if (quiet && !nativeByDefault(name)) return undefined;
   // Not `globalThis` by itself, which dnt replaces with a proxy of its own
   // in the package for npm.
   const subtle = globalThis.crypto?.subtle as Partial<KemSubtle> | undefined;
@@ -163,6 +163,41 @@ export async function generateNativeKeyPair(
   }
   // A seed which is not returned is erased.
   seed?.fill(0);
+  return undefined;
+}
+
+/**
+ * The public key of a seed, which the Web Cryptography API derives. Returns
+ * undefined if the runtime cannot.
+ * @internal
+ */
+export async function deriveNativePublicKey(
+  subtle: KemSubtle | undefined,
+  name: string,
+  seed: Uint8Array,
+  pkSize: number,
+): Promise<Uint8Array | undefined> {
+  if (typeof subtle?.getPublicKey !== "function") return undefined;
+  const native = await importNativeKey(
+    subtle,
+    "raw-seed",
+    seed,
+    name,
+    "decapsulateBits",
+  );
+  if (native === undefined) return undefined;
+  try {
+    const pk = new Uint8Array(
+      await exportNativeKey(
+        subtle,
+        "raw-public",
+        await subtle.getPublicKey(native.key, []),
+      ),
+    );
+    if (pk.byteLength === pkSize) return pk;
+  } catch {
+    // falls back
+  }
   return undefined;
 }
 

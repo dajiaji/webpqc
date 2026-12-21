@@ -19,9 +19,12 @@ import type { AkpAlgorithm, AkpPrivateJwk, AkpPublicJwk } from "./types.ts";
  *
  * ```ts
  * import { ML_DSA_65, exportPublicJwk } from "@webpqc/jose";
- * import { generateMlDsa65KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   generateMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ * } from "@webpqc/mldsa";
  *
- * const [pk, _sk] = await generateMlDsa65KeyPair();
+ * const [pk, _sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
  * const jwk = exportPublicJwk(ML_DSA_65, pk);
  * // { kty: "AKP", alg: "ML-DSA-65", pub: "..." }
  * ```
@@ -61,9 +64,12 @@ export function exportPublicJwk<A extends string>(
  *
  * ```ts
  * import { exportPrivateJwk, ML_DSA_65 } from "@webpqc/jose";
- * import { generateMlDsa65KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   generateMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa65KeyPair();
+ * const [pk, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
  * const jwk = exportPrivateJwk(ML_DSA_65, pk, sk);
  * // { kty: "AKP", alg: "ML-DSA-65", pub: "...", priv: "..." }
  * ```

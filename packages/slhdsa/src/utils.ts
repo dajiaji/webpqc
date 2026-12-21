@@ -116,3 +116,23 @@ export function getCrypto(): Crypto {
   }
   return globalThis.crypto;
 }
+
+const MAX_CONTEXT_SIZE = 255;
+/** Validate and snapshot the context before delegation. */
+export function checkContext(ctx?: Uint8Array): Uint8Array {
+  if (ctx === undefined) {
+    return new Uint8Array(0);
+  }
+  assertBytes(ctx, "context");
+  if (byteLengthOf(ctx) > MAX_CONTEXT_SIZE) {
+    throw new Error("context must be at most 255 bytes in length");
+  }
+  // A copy as a plain Uint8Array, so that the length which is encoded
+  // before the context is the number of the octets which are hashed,
+  // whatever `length` or `byteLength` a subclass of Uint8Array reports.
+  const copy = new Uint8Array(ctx);
+  if (copy.byteLength > MAX_CONTEXT_SIZE) {
+    throw new Error("context must be at most 255 bytes in length");
+  }
+  return copy;
+}

@@ -16,22 +16,13 @@ import {
 } from "./address.ts";
 import { SlhDsaError } from "./errors.ts";
 import type { SlhDsaHashClass, SlhDsaSignHash } from "./hash.ts";
-import type {
-  SlhDsaCreateOptions,
-  SlhDsaSignerInterface,
-  SlhDsaSignOptions,
-} from "./interfaces.ts";
-import {
-  importNativeKey,
-  type NativeKey,
-  nativeParams,
-  nativeSubtle,
-} from "./native.ts";
+import type { SlhDsaSignerInterface, SlhDsaSignOptions } from "./interfaces.ts";
 import type { SlhDsaParams } from "./params.ts";
 import { SlhDsaTree } from "./slhDsaTree.ts";
 import {
   assertBytes,
   byteLengthOf,
+  checkContext,
   copyBytes,
   getCrypto,
   ownOption,
@@ -55,12 +46,6 @@ export class SlhDsaSigner extends SlhDsaTree<SlhDsaSignHash>
   // erase it.
   #hasKey = false;
   #sk: Uint8Array;
-  // The key in the Web Cryptography API, if delegated to.
-  #native: NativeKey | undefined;
-  // Set once a non-empty context has failed natively.
-  #nativeNoContext = false;
-  // Set once a native signature has been verified here.
-  #nativeChecked = false;
   // A secret value of FORS.
   protected _forsSk: Uint8Array;
 
@@ -77,6 +62,7 @@ export class SlhDsaSigner extends SlhDsaTree<SlhDsaSignHash>
   }
 
   /** Signs a message: returns signature. */
+  // deno-lint-ignore require-await
   async sign(msg: Uint8Array, opts?: SlhDsaSignOptions): Promise<Uint8Array> {
     // addrnd which is wiped afterwards: the one generated here, or the copy
     // of the one given. The one given belongs to the caller.
@@ -99,7 +85,7 @@ export class SlhDsaSigner extends SlhDsaTree<SlhDsaSignHash>
         throw new Error("deterministic must be a boolean");
       }
       assertBytes(msg, "msg");
-      const ctx = this._checkContext(context);
+      const ctx = checkContext(context);
       // opt_rand (FIPS 205, Algorithm 19, line 2)
       let optRand: Uint8Array | undefined;
       if (seed !== undefined) {
@@ -122,22 +108,8 @@ export class SlhDsaSigner extends SlhDsaTree<SlhDsaSignHash>
       // line 3 and 5), and both must be of the same octets: if the original
       // is on a SharedArrayBuffer which another thread writes to, R of one
       // message would go with the digest of another one, which who knows R
-      // can choose. The copy is also what the native one signs, after
-      // which the first signature is verified here, or this implementation
-      // signs instead.
+      // can choose.
       msg = copyBytes(msg);
-      // The Web Cryptography API can be given neither addrnd nor the
-      // deterministic variant.
-      const native = optRand === undefined && !deterministic
-        ? this.#nativeFor(ctx)
-        : undefined;
-      if (native !== undefined) {
-        const sig = await this.#nativeSign(native, msg, ctx);
-        if (sig !== undefined) return sig;
-        if (!this.#hasKey) {
-          throw new Error("the signer has been destroyed");
-        }
-      }
       if (deterministic) {
         // PK.seed
         optRand = this.#sk.subarray(2 * n, 3 * n);
@@ -154,70 +126,9 @@ export class SlhDsaSigner extends SlhDsaTree<SlhDsaSignHash>
     }
   }
 
-  #nativeFor(ctx: Uint8Array): NativeKey | undefined {
-    if (ctx.byteLength > 0 && this.#nativeNoContext) return undefined;
-    return this.#native;
-  }
-
-  /**
-   * Returns undefined if the native one gives no signature of the private
-   * key which the instance holds.
-   */
-  async #nativeSign(
-    native: NativeKey,
-    msg: Uint8Array,
-    ctx: Uint8Array,
-  ): Promise<Uint8Array | undefined> {
-    let sig: Uint8Array | undefined;
-    try {
-      sig = new Uint8Array(
-        await native.subtle.sign(
-          nativeParams(this._name, ctx),
-          native.key,
-          msg as Uint8Array<ArrayBuffer>,
-        ),
-      );
-    } catch {
-      // as what is not a signature of the key
-    }
-    if (sig !== undefined && this.#takes(sig, msg, ctx)) return sig;
-    if (ctx.byteLength > 0) {
-      this.#nativeNoContext = true;
-    } else {
-      this.#native = undefined;
-    }
-    return undefined;
-  }
-
-  /**
-   * Whether a signature of the native one is taken. The first one is
-   * verified here, as the runtime may not have checked that the parts of
-   * the private key belong together, which _signInternal() does. The ones
-   * after it are taken as they are, also with a context: what the native
-   * one signs is up to the runtime.
-   */
-  #takes(sig: Uint8Array, msg: Uint8Array, ctx: Uint8Array): boolean {
-    if (sig.byteLength !== this._sigSize) return false;
-    if (this.#nativeChecked) return true;
-    if (!this.#hasKey) return false;
-    // A copy of the public key, not a view of the private key: the caller
-    // awaits, and _verifyWith() keeps a view of its key until _zero().
-    const pk = this.#sk.slice(2 * this._n);
-    try {
-      if (!this._verifyWith(pk, sig, this._formatMessage(msg, ctx))) {
-        return false;
-      }
-    } finally {
-      this._zero();
-    }
-    this.#nativeChecked = true;
-    return true;
-  }
-
   /** Erases the private key which the instance holds. */
   destroy(): void {
     this.#hasKey = false;
-    this.#native = undefined;
     this.#sk.fill(0);
   }
 
@@ -225,26 +136,15 @@ export class SlhDsaSigner extends SlhDsaTree<SlhDsaSignHash>
    * Creates a signer which holds a copy of a private key.
    * @internal
    */
-  static async _create(
+  static _create(
     params: SlhDsaParams,
     Hash: SlhDsaHashClass<SlhDsaSignHash>,
     sk: Uint8Array,
-    opts?: SlhDsaCreateOptions,
-  ): Promise<SlhDsaSigner> {
+  ): SlhDsaSigner {
     let signer: SlhDsaSigner | undefined;
     try {
       signer = new SlhDsaSigner(params, Hash, getCrypto());
-      // The option is read first, so that nothing runs between the
-      // validation of the key and its copy.
-      const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
       signer._importKey(sk);
-      signer.#native = await importNativeKey(
-        subtle,
-        "raw-private",
-        signer.#sk,
-        params.name,
-        "sign",
-      );
       return signer;
     } catch (e: unknown) {
       signer?.destroy();
@@ -451,13 +351,12 @@ class SlhDsaSignerHandle implements SlhDsaSignerInterface {
 /**
  * Creates a signer which holds a private key, for a factory function.
  */
-export async function createSignerHandle(
+export function createSignerHandle(
   params: SlhDsaParams,
   Hash: SlhDsaHashClass<SlhDsaSignHash>,
   sk: Uint8Array,
-  opts?: SlhDsaCreateOptions,
-): Promise<SlhDsaSignerInterface> {
+): SlhDsaSignerInterface {
   return new SlhDsaSignerHandle(
-    await SlhDsaSigner._create(params, Hash, sk, opts),
+    SlhDsaSigner._create(params, Hash, sk),
   );
 }

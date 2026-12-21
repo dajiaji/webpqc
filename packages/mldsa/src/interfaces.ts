@@ -1,35 +1,68 @@
-import type { WebCryptoOption } from "./native.ts";
+/** TypeScript fallback for key generation with one parameter set. */
+export interface MlDsaKeyGenFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _generateKeyPair: () => Promise<[Uint8Array, Uint8Array]>;
+  /** @internal */
+  readonly _deriveKeyPair: (
+    seed: Uint8Array,
+  ) => Promise<[Uint8Array, Uint8Array]>;
+}
 
-/**
- * Options for key generation and for the factory functions of a signer and a
- * verifier, such as {@link generateMlDsa65KeyPair},
- * {@link createMlDsa65Signer} and {@link createMlDsa65Verifier}.
- */
-export interface MlDsaCreateOptions {
-  /**
-   * Whether to delegate key generation, signing and verification to the
-   * runtime's Web Cryptography API, falling back to this implementation where
-   * it cannot:
-   *
-   * - `"auto"` (default): if available, except on Node.js before 24.23 and
-   *   26.12, which print an `ExperimentalWarning`.
-   * - `true`: if available.
-   * - `false`: never.
-   */
-  useWebCrypto?: WebCryptoOption;
+/** Selects the implementation. Without a fallback only Web Crypto is used. */
+export interface MlDsaKeyGenOptions {
+  /** Use this implementation when the runtime cannot perform the operation. */
+  fallback?: MlDsaKeyGenFallback;
+  /** Always use the supplied fallback. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for signing with one parameter set. */
+export interface MlDsaSignFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _signer: (key: Uint8Array) => MlDsaSignerInterface;
+}
+
+/** Selects the implementation. Without a fallback only Web Crypto is used. */
+export interface MlDsaSignerOptions {
+  /** Use this implementation when the runtime cannot perform the operation. */
+  fallback?: MlDsaSignFallback;
+  /** Always use the supplied fallback. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for verification with one parameter set. */
+export interface MlDsaVerifyFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _verifier: (key: Uint8Array) => MlDsaVerifierInterface;
+}
+
+/** Selects the implementation. Without a fallback only Web Crypto is used. */
+export interface MlDsaVerifierOptions {
+  /** Use this implementation when the runtime cannot perform the operation. */
+  fallback?: MlDsaVerifyFallback;
+  /** Always use the supplied fallback. */
+  forceFallback?: boolean;
 }
 
 /**
  * Options for {@link MlDsaSignerInterface.sign}.
  */
 export interface MlDsaSignOptions {
-  /** A context string of at most 255 octets. Defaults to the empty string. */
+  /**
+   * A context string of at most 255 octets. Defaults to the empty string.
+   * On Deno, a non-empty context requires a signing fallback.
+   */
   context?: Uint8Array;
   /**
    * An optional 32-octet seed (`rnd` in FIPS 204) for the signature
    * generation. If omitted, a fresh random value is used (the hedged variant).
-   * Passing 32 zero octets gives the deterministic variant. Not delegated to
-   * the Web Cryptography API.
+   * Passing 32 zero octets gives the deterministic variant. Requires a signing fallback.
    */
   seed?: Uint8Array;
 }
@@ -38,7 +71,10 @@ export interface MlDsaSignOptions {
  * Options for {@link MlDsaVerifierInterface.verify}.
  */
 export interface MlDsaVerifyOptions {
-  /** The context string the signature was generated with. */
+  /**
+   * The context string the signature was generated with.
+   * On Deno, a non-empty context requires a verification fallback.
+   */
   context?: Uint8Array;
 }
 

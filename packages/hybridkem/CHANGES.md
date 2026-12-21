@@ -2,6 +2,65 @@
 
 ## Unreleased
 
+- **Breaking change:** each hybrid KEM has its own functions, which use the
+  hybrid KEM of the runtime's Web Cryptography API: `generate*KeyPair()`,
+  `derive*KeyPair()`, `create*Encapsulator()` and `create*Decapsulator()` of
+  `MlKem768X25519`, `MlKem768P256` and `MlKem1024P384`, e.g.
+  `createMlKem768X25519Encapsulator(pk)`. They take no functions of the
+  components. What combines the components is used only where an application
+  passes it as the new option `fallback`, which `hybridKemKeyGen()`,
+  `hybridKemEncap()` and `hybridKemDecap()` make of the functions of the two
+  components, e.g.
+  `createMlKem768X25519Encapsulator(pk, { fallback: hybridKemEncap(createMlKem768Encapsulator, createX25519Encapsulator) })`.
+  `generateHybridKemKeyPair()`, `deriveHybridKemKeyPair()`,
+  `createHybridKemEncapsulator()` and `createHybridKemDecapsulator()` are
+  removed: they bundled the combiner and the hash functions whether the runtime
+  needed them or not. Without `fallback`, a function now rejects where the Web
+  Cryptography API cannot do what it is asked: where the runtime does not have
+  the hybrid KEM, where it fails, and for `encap()` with a `seed`. An
+  application which passes none bundles nothing but what calls the Web
+  Cryptography API: minified with esbuild, one which encapsulates with
+  MLKEM768-X25519 is 3.4 KB, where it was 28.3 KB with ML-KEM-768 of
+  `@webpqc/mlkem`. With a fallback which has the TypeScript implementation of
+  ML-KEM-768, it is 31.8 KB.
+- **Breaking change:** the option `useWebCrypto` is removed, with the types
+  `KemCreateOptions`, `X25519CreateOptions` and `WebCryptoOption`. Calls with a
+  `useWebCrypto` option now reject even if its value is `undefined`. The new
+  option `forceFallback: true` is what `useWebCrypto: false` was for the
+  function which it is given to, and needs `fallback`. It is not passed on to
+  the components: each takes its own options, as `pq` and `t` of the third
+  argument of `hybridKemKeyGen()`, `hybridKemEncap()` and `hybridKemDecap()`,
+  e.g. `{ pq: { fallback: mlKem768Encap } }` for `@webpqc/mlkem` 4.0.0 or later.
+  The options of the hybrid KEM itself were passed on to both of them. What
+  `"auto"` did is done wherever `fallback` is given: the hybrid KEM of the Web
+  Cryptography API is not used where Node.js prints an `ExperimentalWarning` for
+  it. It is used there without `fallback`, as with `useWebCrypto: true`. The
+  options are `HybridKemKeyGenOptions`, `HybridKemEncapsulatorOptions` and
+  `HybridKemDecapsulatorOptions`, the fallbacks `HybridKemKeyGenFallback`,
+  `HybridKemEncapFallback` and `HybridKemDecapFallback`, and the options of the
+  components `HybridKemComponentOptions`.
+- **Breaking change:** the option `x25519` of the functions of X25519 is renamed
+  to `fallback`, and their option `useWebCrypto` is replaced by `forceFallback`
+  as above. The type of the options is `X25519Options`. A `fallback` which is
+  not a function is rejected, also where the runtime has X25519. The functions
+  of P-256 and P-384 take no options: there is no ECDH in TypeScript, and
+  `useWebCrypto: false` only made them reject.
+- With `fallback`, the functions of X25519 use it for whatever the X25519 of the
+  Web Cryptography API fails to do: on a runtime which has a part of it only,
+  e.g. one which imports a private key and not a public key, and for a
+  u-coordinate which the runtime does not take. They rejected there. A
+  decapsulator of X25519 keeps the scalar for the fallback until `destroy()`,
+  and only in the Web Cryptography API without one. A decapsulation which fails
+  after `destroy()` says that the decapsulator has been destroyed.
+- `derive*KeyPair(seed, opts?)` derives the public key in the Web Cryptography
+  API where it can (`getPublicKey()`). The components always derived it.
+- A decapsulator which is given no `fallback` keeps the private key in the Web
+  Cryptography API only, where it cannot be exported: the copy of the seed is
+  erased when the decapsulator is created. With `fallback`, it is kept for the
+  fallback until `destroy()`, as before.
+- With a `fallback`, the public key of an encapsulator is checked by the
+  components when the encapsulator is created, as before. Without one, the
+  runtime checks it as it does.
 - The npm package is compiled to ES2022, which the sources are written in, not
   to ES2021, and says `"sideEffects": false` also in `esm/package.json`, where a
   bundler such as esbuild reads it. A bundle of it is now as small as one of the

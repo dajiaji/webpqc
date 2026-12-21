@@ -3,6 +3,7 @@
  */
 export class HqcError extends Error {
   /**
+   * Wraps the reason an operation failed.
    * @param e The error, or the message of the error, which this one wraps.
    */
   public constructor(e: unknown) {

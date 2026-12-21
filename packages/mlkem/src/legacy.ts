@@ -1,12 +1,9 @@
+import { checkModulus } from "./checks.ts";
 import { MlKemError } from "./errors.ts";
 import type { MlKemInterface } from "./interfaces.ts";
 import { baseOf } from "./mlKemBase.ts";
 import { decapsInternal, decodeDecapKey } from "./mlKemDecapsulator.ts";
-import {
-  checkModulus,
-  decodeEncapKey,
-  encapsInternal,
-} from "./mlKemEncapsulator.ts";
+import { decodeEncapKey, encapsInternal } from "./mlKemEncapsulator.ts";
 import { deriveKeyPairInternal } from "./mlKemKeyGen.ts";
 import {
   ctSizeOf,

@@ -1,7 +1,6 @@
-import { Q } from "./consts.ts";
+import { checkModulus, copyEncapSeed } from "./checks.ts";
 import { MlKemError } from "./errors.ts";
 import type {
-  MlKemCreateOptions,
   MlKemEncapOptions,
   MlKemEncapsulatorInterface,
 } from "./interfaces.ts";
@@ -11,7 +10,6 @@ import {
   type MlKemBase,
   newEncapKey,
 } from "./mlKemBase.ts";
-import { importNativeKey, type NativeKey, nativeSubtle } from "./native.ts";
 import {
   ctSizeOf,
   type MlKemEncapParams,
@@ -35,21 +33,6 @@ import {
   getCrypto,
   ownOption,
 } from "./utils.ts";
-
-/**
- * The modulus check of an encapsulation key (FIPS 203, Section 7.2): whether
- * the coefficients of tHat are reduced.
- */
-export function checkModulus(pk: Uint8Array, k: number): boolean {
-  for (let i = 0; i < 384 * k; i += 3) {
-    const d1 = pk[i] | ((pk[i + 1] & 0xF) << 8);
-    const d2 = (pk[i + 1] >> 4) | (pk[i + 2] << 4);
-    if (d1 >= Q || d2 >= Q) {
-      return false;
-    }
-  }
-  return true;
-}
 
 /**
  * Decodes an encapsulation key into `key`. The caller must have checked its
@@ -125,52 +108,36 @@ export function encapsInternal(
 }
 
 /**
- * Encapsulation of ML-KEM with the public key which the instance holds.
+ * Encapsulation of ML-KEM in TypeScript, with the public key which the
+ * instance holds.
  */
 export class MlKemEncapsulator implements MlKemEncapsulatorInterface {
   #params: MlKemEncapParams;
   #api: Crypto;
-  #pk: Uint8Array;
-  // The public key, decoded when this implementation first needs it: never,
-  // as long as the Web Cryptography API encapsulates.
-  #key: EncapKey | undefined;
-  // The key in the Web Cryptography API, if delegated to.
-  #native: NativeKey | undefined;
+  // The public key, decoded.
+  #key: EncapKey;
 
-  private constructor(params: MlKemEncapParams, api: Crypto, pk: Uint8Array) {
+  private constructor(params: MlKemEncapParams, api: Crypto, key: EncapKey) {
     this.#params = params;
     this.#api = api;
-    this.#pk = pk;
+    this.#key = key;
   }
 
   /** Encapsulates: returns [ciphertext, sharedSecret]. */
+  // deno-lint-ignore require-await
   async encap(opts?: MlKemEncapOptions): Promise<[Uint8Array, Uint8Array]> {
     let m: Uint8Array | undefined;
     try {
       const seed = ownOption(opts, "seed");
       if (seed === undefined) {
-        const native = this.#native;
-        if (native !== undefined) {
-          const res = await this.#nativeEncap(native);
-          if (res !== undefined) return res;
-        }
         m = new Uint8Array(MSG_SIZE);
         this.#api.getRandomValues(m);
       } else {
-        // The Web Cryptography API cannot be given m.
-        assertBytes(seed, "seed");
-        if (byteLengthOf(seed) !== MSG_SIZE) {
-          throw new Error("seed must be 32 bytes in length");
-        }
-        m = copyBytes(seed);
-        // Another thread may have grown its buffer, if it is shared.
-        if (m.byteLength !== MSG_SIZE) {
-          throw new Error("seed must be 32 bytes in length");
-        }
+        m = copyEncapSeed(seed);
       }
       const b = baseOf(this.#params);
       try {
-        return encapsInternal(this.#params, b, this.#decoded(b), m);
+        return encapsInternal(this.#params, b, this.#key, m);
       } finally {
         b._zero();
       }
@@ -182,81 +149,36 @@ export class MlKemEncapsulator implements MlKemEncapsulatorInterface {
     }
   }
 
-  #decoded(b: MlKemBase): EncapKey {
-    let key = this.#key;
-    if (key === undefined) {
-      key = newEncapKey(this.#params.k);
-      decodeEncapKey(b, key, this.#pk);
-      this.#key = key;
-    }
-    return key;
-  }
-
-  /** Returns undefined on failure. */
-  async #nativeEncap(
-    native: NativeKey,
-  ): Promise<[Uint8Array, Uint8Array] | undefined> {
-    let ss: Uint8Array | undefined;
-    try {
-      const res = await native.subtle.encapsulateBits(
-        { name: this.#params.name },
-        native.key,
-      );
-      ss = new Uint8Array(res.sharedKey);
-      const ct = new Uint8Array(res.ciphertext);
-      if (ct.byteLength === ctSizeOf(this.#params) && ss.byteLength === 32) {
-        return [ct, ss];
-      }
-    } catch {
-      // falls back
-    }
-    // A shared secret which is not returned is erased.
-    ss?.fill(0);
-    this.#native = undefined;
-    return undefined;
-  }
-
   /**
    * Creates an encapsulator which holds a public key.
    * @internal
    */
+  // deno-lint-ignore require-await
   static async _create(
     params: MlKemEncapParams,
     pk: Uint8Array,
-    opts?: MlKemCreateOptions,
   ): Promise<MlKemEncapsulator> {
     try {
       assertBytes(pk, "pk");
       if (byteLengthOf(pk) !== pkSizeOf(params)) {
         throw new Error("invalid encapsulation key");
       }
-      const subtle = nativeSubtle(
-        ownOption(opts, "useWebCrypto"),
-        params.name,
-      );
       // The key is read only once, here: see copyBytes().
-      const key = copyBytes(pk);
-      // Also for the runtimes which import any key of the length (Deno 2.9).
-      if (key.byteLength !== pkSizeOf(params) || !checkModulus(key, params.k)) {
+      const copy = copyBytes(pk);
+      // Another thread may have grown its buffer, if it is shared.
+      if (
+        copy.byteLength !== pkSizeOf(params) || !checkModulus(copy, params.k)
+      ) {
         throw new Error("invalid encapsulation key");
       }
-      const encapsulator = new MlKemEncapsulator(params, getCrypto(), key);
-      encapsulator.#native = await importNativeKey(
-        subtle,
-        "raw-public",
-        key,
-        params.name,
-        "encapsulateBits",
-      );
-      if (encapsulator.#native === undefined) {
-        const b = baseOf(params);
-        try {
-          encapsulator.#decoded(b);
-        } finally {
-          b._zero();
-        }
+      const key = newEncapKey(params.k);
+      const b = baseOf(params);
+      try {
+        decodeEncapKey(b, key, copy);
+      } finally {
+        b._zero();
       }
-      return encapsulator;
+      return new MlKemEncapsulator(params, getCrypto(), key);
     } catch (e: unknown) {
       throw new MlKemError(e);
     }

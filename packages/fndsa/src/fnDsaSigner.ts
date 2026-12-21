@@ -3,8 +3,7 @@ import { compEncode, MAX_FG_BITS, MAX_fg_BITS, trimI8Decode } from "./codec.ts";
 import { hashToPoint, newShake256 } from "./common.ts";
 import { NONCE_LEN, SEED_SIZE, SK_HEADER } from "./consts.ts";
 import { FnDsaError } from "./errors.ts";
-import type { FnDsaCreateOptions, FnDsaSignerInterface } from "./interfaces.ts";
-import { assertWebCryptoOption } from "./native.ts";
+import type { FnDsaSignerInterface } from "./interfaces.ts";
 import type { FnDsaParams } from "./params.ts";
 import {
   expandedKeySize,
@@ -12,13 +11,7 @@ import {
   isNtruBasis,
   signTree,
 } from "./sign.ts";
-import {
-  assertBytes,
-  byteLengthOf,
-  copyBytes,
-  getCrypto,
-  ownOption,
-} from "./utils.ts";
+import { assertBytes, byteLengthOf, copyBytes, getCrypto } from "./utils.ts";
 import { completePrivate } from "./vrfy.ts";
 
 /** The header of a signature with the compressed encoding: 0x30 + logn. */
@@ -116,7 +109,6 @@ export class FnDsaSigner implements FnDsaSignerInterface {
   static async _create(
     params: FnDsaParams,
     sk: Uint8Array,
-    opts?: FnDsaCreateOptions,
   ): Promise<FnDsaSigner> {
     const logn = params.logn;
     const n = 1 << logn;
@@ -128,7 +120,6 @@ export class FnDsaSigner implements FnDsaSignerInterface {
     const rt = new Float64Array(n + n + (n >> 1));
     let signer: FnDsaSigner | undefined;
     try {
-      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       assertBytes(sk, "sk");
       if (byteLengthOf(sk) !== params.skSize) {
         throw new Error("invalid private key");
@@ -235,7 +226,6 @@ class FnDsaSignerHandle implements FnDsaSignerInterface {
 export async function createSignerHandle(
   params: FnDsaParams,
   sk: Uint8Array,
-  opts?: FnDsaCreateOptions,
 ): Promise<FnDsaSignerInterface> {
-  return new FnDsaSignerHandle(await FnDsaSigner._create(params, sk, opts));
+  return new FnDsaSignerHandle(await FnDsaSigner._create(params, sk));
 }

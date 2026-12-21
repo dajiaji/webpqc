@@ -57,11 +57,15 @@ import type {
  *
  * ```ts
  * import { ML_DSA_65, importPublicJwk, verifyJws } from "@webpqc/jose";
- * import { createMlDsa65Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Verifier,
+ *   mlDsa65Verify,
+ * } from "@webpqc/mldsa";
  *
  * async function verify(jwk: unknown, jws: string) {
  *   const verifier = await createMlDsa65Verifier(
  *     importPublicJwk(ML_DSA_65, jwk),
+ *     { fallback: mlDsa65Verify },
  *   );
  *   const { header, payload } = await verifyJws(verifier, jws);
  *   return { kid: header.kid, text: new TextDecoder().decode(payload) };

@@ -9,6 +9,10 @@ sources, and compared with
 ([liboqs](https://github.com/open-quantum-safe/liboqs) compiled to WebAssembly)
 for the algorithms which they implement.
 
+The `@webpqc` applications include the matching TypeScript fallback for each
+ML-KEM, ML-DSA, SLH-DSA, FN-DSA and HQC operation that supports one. This
+includes the ML-DSA operations in the JOSE applications.
+
 The bundles are verified by running them against each other: key generation
 bundles must derive the same key pair from a seed, and every encap (sign) bundle
 must interoperate with every decap (verify) bundle across the libraries.

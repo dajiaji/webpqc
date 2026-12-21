@@ -5,21 +5,7 @@
 import { assertEquals, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
-import {
-  createMlDsa44Signer,
-  createMlDsa44Verifier,
-  createMlDsa65Signer,
-  createMlDsa65Verifier,
-  createMlDsa87Signer,
-  createMlDsa87Verifier,
-  deriveMlDsa44KeyPair,
-  deriveMlDsa65KeyPair,
-  deriveMlDsa87KeyPair,
-  generateMlDsa44KeyPair,
-  generateMlDsa65KeyPair,
-  generateMlDsa87KeyPair,
-  MlDsaError,
-} from "@webpqc/mldsa";
+import * as ml from "@webpqc/mldsa";
 import {
   createMlKem1024Decapsulator,
   createMlKem1024Encapsulator,
@@ -32,27 +18,7 @@ import {
   generateMlKem512KeyPair,
   generateMlKem768KeyPair,
 } from "@webpqc/mlkem";
-import {
-  createSlhDsaShake128fSigner,
-  createSlhDsaShake128fVerifier,
-  createSlhDsaShake128sSigner,
-  createSlhDsaShake128sVerifier,
-  createSlhDsaShake192fSigner,
-  createSlhDsaShake192fVerifier,
-  createSlhDsaShake192sSigner,
-  createSlhDsaShake192sVerifier,
-  createSlhDsaShake256fSigner,
-  createSlhDsaShake256fVerifier,
-  createSlhDsaShake256sSigner,
-  createSlhDsaShake256sVerifier,
-  deriveSlhDsaShake128fKeyPair,
-  generateSlhDsaShake128fKeyPair,
-  generateSlhDsaShake128sKeyPair,
-  generateSlhDsaShake192fKeyPair,
-  generateSlhDsaShake192sKeyPair,
-  generateSlhDsaShake256fKeyPair,
-  generateSlhDsaShake256sKeyPair,
-} from "@webpqc/slhdsa";
+import * as slh from "@webpqc/slhdsa";
 
 import {
   type AkpAlgorithm,
@@ -89,6 +55,110 @@ import {
   SIGNATURE_ALGORITHMS,
 } from "../utils.ts";
 import { RFC9964_EXAMPLES, RFC9964_PAYLOAD } from "../vectors/rfc9964.ts";
+
+// Exercise the same application code with and without native support.
+const createMlDsa44Signer = (sk: Uint8Array) =>
+  ml.createMlDsa44Signer(sk, { fallback: ml.mlDsa44Sign });
+const createMlDsa44Verifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) => ml.createMlDsa44Verifier(pk, { fallback: ml.mlDsa44Verify, ...opts });
+const createMlDsa65Signer = (sk: Uint8Array) =>
+  ml.createMlDsa65Signer(sk, { fallback: ml.mlDsa65Sign });
+const createMlDsa65Verifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) => ml.createMlDsa65Verifier(pk, { fallback: ml.mlDsa65Verify, ...opts });
+const createMlDsa87Signer = (sk: Uint8Array) =>
+  ml.createMlDsa87Signer(sk, { fallback: ml.mlDsa87Sign });
+const createMlDsa87Verifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) => ml.createMlDsa87Verifier(pk, { fallback: ml.mlDsa87Verify, ...opts });
+const deriveMlDsa44KeyPair = (seed: Uint8Array) =>
+  ml.deriveMlDsa44KeyPair(seed, { fallback: ml.mlDsa44KeyGen });
+const deriveMlDsa65KeyPair = (seed: Uint8Array) =>
+  ml.deriveMlDsa65KeyPair(seed, { fallback: ml.mlDsa65KeyGen });
+const deriveMlDsa87KeyPair = (seed: Uint8Array) =>
+  ml.deriveMlDsa87KeyPair(seed, { fallback: ml.mlDsa87KeyGen });
+const generateMlDsa44KeyPair = () =>
+  ml.generateMlDsa44KeyPair({ fallback: ml.mlDsa44KeyGen });
+const generateMlDsa65KeyPair = () =>
+  ml.generateMlDsa65KeyPair({ fallback: ml.mlDsa65KeyGen });
+const generateMlDsa87KeyPair = () =>
+  ml.generateMlDsa87KeyPair({ fallback: ml.mlDsa87KeyGen });
+const createSlhDsaShake128fSigner = (sk: Uint8Array) =>
+  slh.createSlhDsaShake128fSigner(sk, { fallback: slh.slhDsaShake128fSign });
+const createSlhDsaShake128fVerifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) =>
+  slh.createSlhDsaShake128fVerifier(pk, {
+    fallback: slh.slhDsaShake128fVerify,
+    ...opts,
+  });
+const createSlhDsaShake128sSigner = (sk: Uint8Array) =>
+  slh.createSlhDsaShake128sSigner(sk, { fallback: slh.slhDsaShake128sSign });
+const createSlhDsaShake128sVerifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) =>
+  slh.createSlhDsaShake128sVerifier(pk, {
+    fallback: slh.slhDsaShake128sVerify,
+    ...opts,
+  });
+const createSlhDsaShake192fSigner = (sk: Uint8Array) =>
+  slh.createSlhDsaShake192fSigner(sk, { fallback: slh.slhDsaShake192fSign });
+const createSlhDsaShake192fVerifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) =>
+  slh.createSlhDsaShake192fVerifier(pk, {
+    fallback: slh.slhDsaShake192fVerify,
+    ...opts,
+  });
+const createSlhDsaShake192sSigner = (sk: Uint8Array) =>
+  slh.createSlhDsaShake192sSigner(sk, { fallback: slh.slhDsaShake192sSign });
+const createSlhDsaShake192sVerifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) =>
+  slh.createSlhDsaShake192sVerifier(pk, {
+    fallback: slh.slhDsaShake192sVerify,
+    ...opts,
+  });
+const createSlhDsaShake256fSigner = (sk: Uint8Array) =>
+  slh.createSlhDsaShake256fSigner(sk, { fallback: slh.slhDsaShake256fSign });
+const createSlhDsaShake256fVerifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) =>
+  slh.createSlhDsaShake256fVerifier(pk, {
+    fallback: slh.slhDsaShake256fVerify,
+    ...opts,
+  });
+const createSlhDsaShake256sSigner = (sk: Uint8Array) =>
+  slh.createSlhDsaShake256sSigner(sk, { fallback: slh.slhDsaShake256sSign });
+const createSlhDsaShake256sVerifier = (
+  pk: Uint8Array,
+  opts?: { forceFallback?: boolean },
+) =>
+  slh.createSlhDsaShake256sVerifier(pk, {
+    fallback: slh.slhDsaShake256sVerify,
+    ...opts,
+  });
+const generateSlhDsaShake128fKeyPair = () =>
+  slh.generateSlhDsaShake128fKeyPair({ fallback: slh.slhDsaShake128fKeyGen });
+const generateSlhDsaShake128sKeyPair = () =>
+  slh.generateSlhDsaShake128sKeyPair({ fallback: slh.slhDsaShake128sKeyGen });
+const generateSlhDsaShake192fKeyPair = () =>
+  slh.generateSlhDsaShake192fKeyPair({ fallback: slh.slhDsaShake192fKeyGen });
+const generateSlhDsaShake192sKeyPair = () =>
+  slh.generateSlhDsaShake192sKeyPair({ fallback: slh.slhDsaShake192sKeyGen });
+const generateSlhDsaShake256fKeyPair = () =>
+  slh.generateSlhDsaShake256fKeyPair({ fallback: slh.slhDsaShake256fKeyGen });
+const generateSlhDsaShake256sKeyPair = () =>
+  slh.generateSlhDsaShake256sKeyPair({ fallback: slh.slhDsaShake256sKeyGen });
 
 type KeyPair = [Uint8Array, Uint8Array];
 
@@ -283,7 +353,7 @@ describe("The keys of the packages of webpqc", () => {
       [
         SLH_DSA_SHAKE_128F,
         generateSlhDsaShake128fKeyPair,
-        (sk) => deriveSlhDsaShake128fKeyPair(sk.subarray(0, 48)),
+        (sk) => slh.deriveSlhDsaShake128fKeyPair(sk.subarray(0, 48)),
       ],
     ];
 
@@ -320,7 +390,7 @@ describe("The keys of the packages of webpqc", () => {
           importKeyPairJwk(
             SLH_DSA_SHAKE_128F,
             jwk,
-            (sk) => deriveSlhDsaShake128fKeyPair(sk.subarray(0, 48)),
+            (sk) => slh.deriveSlhDsaShake128fKeyPair(sk.subarray(0, 48)),
           ),
         JoseError,
         '"pub" must be the public key of "priv"',
@@ -566,7 +636,7 @@ describe("The keys of the packages of webpqc", () => {
         // By the verifier as it is by default, which may leave it to the Web
         // Cryptography API of the runtime, and by the one which verifies by
         // itself.
-        for (const opts of [undefined, { useWebCrypto: false }]) {
+        for (const opts of [undefined, { forceFallback: true }]) {
           await assertSignatureAloneVerified(
             await createVerifier(pk, opts),
             input,
@@ -720,7 +790,7 @@ describe("The keys of the packages of webpqc", () => {
       const [, sk] = await generateMlDsa65KeyPair();
       const signer = await createMlDsa65Signer(sk);
       signer.destroy();
-      await assertRejects(() => signJws(signer, msg), MlDsaError);
+      await assertRejects(() => signJws(signer, msg), ml.MlDsaError);
     });
 
     // The parameter sets of SLH-DSA for small signatures (s) take seconds to
@@ -790,7 +860,7 @@ describe("The keys of the packages of webpqc", () => {
       assertEquals(sig.length, sigSizeOf(alg.alg));
       // As for ML-DSA: by the Web Cryptography API of the runtime if the
       // verifier leaves it to it by default, and by the verifier itself.
-      for (const opts of [undefined, { useWebCrypto: false }]) {
+      for (const opts of [undefined, { forceFallback: true }]) {
         await assertSignatureAloneVerified(
           await createSlhDsaShake128fVerifier(pk, opts),
           input,

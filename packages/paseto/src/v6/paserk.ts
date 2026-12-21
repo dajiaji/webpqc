@@ -50,9 +50,12 @@ export function encodeV6LocalKey(key: Uint8Array): string {
  *
  * ```ts
  * import { encodeV6PublicKey, encodeV6SecretKey } from "@webpqc/paseto";
- * import { generateMlDsa44KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   generateMlDsa44KeyPair,
+ *   mlDsa44KeyGen,
+ * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa44KeyPair();
+ * const [pk, sk] = await generateMlDsa44KeyPair({ fallback: mlDsa44KeyGen });
  * const secretKey = encodeV6SecretKey(sk); // "k6.secret...."
  * const publicKey = encodeV6PublicKey(pk); // "k6.public...."
  * ```
@@ -75,7 +78,10 @@ export function encodeV6SecretKey(seed: Uint8Array): string {
  *
  * ```ts
  * import { createV6Verifier, encodeV6PublicKey } from "@webpqc/paseto";
- * import { createMlDsa44Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa44Verifier,
+ *   mlDsa44Verify,
+ * } from "@webpqc/mldsa";
  *
  * async function verifierOf(pk: Uint8Array) {
  *   // "k6.public...."

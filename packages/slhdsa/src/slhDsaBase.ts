@@ -19,17 +19,17 @@ import {
   WOTS_PK,
 } from "./address.ts";
 import type { SlhDsaHash, SlhDsaHashClass } from "./hash.ts";
-import type { SlhDsaParams } from "./params.ts";
-import { assertBytes, byteLengthOf } from "./utils.ts";
-
-const MAX_CONTEXT_SIZE = 255;
+import {
+  pkSize,
+  sigSize,
+  skSize,
+  type SlhDsaParams,
+  WOTS_LEN2,
+} from "./params.ts";
+import { byteLengthOf } from "./utils.ts";
 
 /** w - 1, where w = 2^lg_w = 16 is the Winternitz parameter. */
 export const W_MAX = 15;
-/** len_2 (FIPS 205, Equation 5.3), which is 3 for all the parameter sets. */
-const WOTS_LEN2 = 3;
-
-const EMPTY = /* @__PURE__ */ new Uint8Array(0);
 
 /**
  * The part of SLH-DSA which signing and verification have in common: the
@@ -104,11 +104,11 @@ export class SlhDsaBase<H extends SlhDsaHash = SlhDsaHash> {
     this._treeIdxSize = (treeBits + 7) >> 3;
     this._leafIdxSize = (params.hPrime + 7) >> 3;
     this._treeHiMask = 0xFFFFFFFF >>> (64 - treeBits);
-    this._pkSize = 2 * n;
-    this._skSize = 4 * n;
+    this._pkSize = pkSize(params);
+    this._skSize = skSize(params);
     this._forsSigSize = params.k * (1 + params.a) * n;
     this._xmssSigSize = (this._len + params.hPrime) * n;
-    this._sigSize = n + this._forsSigSize + params.d * this._xmssSigSize;
+    this._sigSize = sigSize(params);
     this._digest = new Uint8Array(params.m);
     this._indices = new Uint16Array(params.k);
     this._digits = new Uint8Array(this._len);
@@ -121,24 +121,6 @@ export class SlhDsaBase<H extends SlhDsaHash = SlhDsaHash> {
   /** The name of the algorithm: the one of the parameter set. */
   get alg(): string {
     return this._name;
-  }
-
-  protected _checkContext(ctx?: Uint8Array): Uint8Array {
-    if (ctx === undefined) {
-      return EMPTY;
-    }
-    assertBytes(ctx, "context");
-    if (byteLengthOf(ctx) > MAX_CONTEXT_SIZE) {
-      throw new Error("context must be at most 255 bytes in length");
-    }
-    // A copy as a plain Uint8Array, so that the length which is encoded
-    // before the context is the number of the octets which are hashed,
-    // whatever `length` or `byteLength` a subclass of Uint8Array reports.
-    const copy = new Uint8Array(ctx);
-    if (copy.byteLength > MAX_CONTEXT_SIZE) {
-      throw new Error("context must be at most 255 bytes in length");
-    }
-    return copy;
   }
 
   /**

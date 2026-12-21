@@ -67,10 +67,13 @@ import {
   createMlDsa65Signer,
   createMlDsa65Verifier,
   generateMlDsa65KeyPair,
+  mlDsa65KeyGen,
+  mlDsa65Sign,
+  mlDsa65Verify,
 } from "@webpqc/mldsa";
 
-const [pk, sk] = await generateMlDsa65KeyPair();
-const signer = await createMlDsa65Signer(sk);
+const [pk, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
+const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
 const jwt = await signJwt(
   signer,
   {
@@ -83,7 +86,7 @@ const jwt = await signJwt(
 );
 signer.destroy();
 
-const verifier = await createMlDsa65Verifier(pk);
+const verifier = await createMlDsa65Verifier(pk, { fallback: mlDsa65Verify });
 const { claims } = await verifyJwt(verifier, jwt, {
   typ: "JWT",
   issuer: "https://issuer.example",

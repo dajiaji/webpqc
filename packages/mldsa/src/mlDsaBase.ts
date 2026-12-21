@@ -5,22 +5,23 @@
  */
 import { Keccak } from "./deps.ts";
 
-import { D, N, Q } from "./consts.ts";
-import type { MlDsaParams } from "./params.ts";
+import { N, Q } from "./consts.ts";
+import { type MlDsaParams, pkSize, sigSize, skSize } from "./params.ts";
 import { newPolyVec, type Poly } from "./poly.ts";
-import { assertBytes, byteLengthOf } from "./utils.ts";
+import { byteLengthOf } from "./utils.ts";
 
 const SHAKE128_RATE = 168;
 export const SHAKE256_RATE = 136;
 
-export const SEED_SIZE = 32; // xi, rho, K and rnd
-export const TR_SIZE = 64;
+export {
+  SEED_SIZE,
+  T0_POLY_SIZE,
+  T1_BITS,
+  T1_POLY_SIZE,
+  TR_SIZE,
+} from "./params.ts";
 export const MU_SIZE = 64;
 export const RHO_PRIME_SIZE = 64; // rho' and rho''
-export const T1_BITS = 10;
-export const T1_POLY_SIZE: number = N * T1_BITS / 8;
-export const T0_POLY_SIZE: number = N * D / 8;
-const MAX_CONTEXT_SIZE = 255;
 
 /**
  * The part of ML-DSA which signing and verification have in common: the
@@ -77,11 +78,9 @@ export class MlDsaBase {
     this._etaPolySize = N * this._etaBits / 8;
     this._zPolySize = N * this._zBits / 8;
     this._w1PolySize = N * this._w1Bits / 8;
-    this._pkSize = SEED_SIZE + this._k * T1_POLY_SIZE;
-    this._skSize = 2 * SEED_SIZE + TR_SIZE +
-      (this._l + this._k) * this._etaPolySize + this._k * T0_POLY_SIZE;
-    this._sigSize = this._cTildeSize + this._l * this._zPolySize +
-      this._omega + this._k;
+    this._pkSize = pkSize(params);
+    this._skSize = skSize(params);
+    this._sigSize = sigSize(params);
   }
 
   /** The name of the algorithm: the one of the parameter set. */
@@ -100,24 +99,6 @@ export class MlDsaBase {
     ctx: Uint8Array,
   ): void {
     this._h(out, tr, Uint8Array.of(0, byteLengthOf(ctx)), ctx, msg);
-  }
-
-  protected _checkContext(ctx?: Uint8Array): Uint8Array {
-    if (ctx === undefined) {
-      return new Uint8Array(0);
-    }
-    assertBytes(ctx, "context");
-    if (byteLengthOf(ctx) > MAX_CONTEXT_SIZE) {
-      throw new Error("context must be at most 255 bytes in length");
-    }
-    // A copy as a plain Uint8Array, so that the length which is encoded
-    // before the context is the number of the octets which are hashed,
-    // whatever `length` or `byteLength` a subclass of Uint8Array reports.
-    const copy = new Uint8Array(ctx);
-    if (copy.byteLength > MAX_CONTEXT_SIZE) {
-      throw new Error("context must be at most 255 bytes in length");
-    }
-    return copy;
   }
 
   // H: SHAKE256 over the concatenation of `inputs`, filling `out`.

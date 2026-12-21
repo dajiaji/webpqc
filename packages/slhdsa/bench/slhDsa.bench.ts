@@ -49,6 +49,30 @@ import {
   deriveSlhDsaShake192sKeyPair,
   deriveSlhDsaShake256fKeyPair,
   deriveSlhDsaShake256sKeyPair,
+  slhDsaSha2128fSign,
+  slhDsaSha2128fVerify,
+  slhDsaSha2128sSign,
+  slhDsaSha2128sVerify,
+  slhDsaSha2192fSign,
+  slhDsaSha2192fVerify,
+  slhDsaSha2192sSign,
+  slhDsaSha2192sVerify,
+  slhDsaSha2256fSign,
+  slhDsaSha2256fVerify,
+  slhDsaSha2256sSign,
+  slhDsaSha2256sVerify,
+  slhDsaShake128fSign,
+  slhDsaShake128fVerify,
+  slhDsaShake128sSign,
+  slhDsaShake128sVerify,
+  slhDsaShake192fSign,
+  slhDsaShake192fVerify,
+  slhDsaShake192sSign,
+  slhDsaShake192sVerify,
+  slhDsaShake256fSign,
+  slhDsaShake256fVerify,
+  slhDsaShake256sSign,
+  slhDsaShake256sVerify,
 } from "../mod.ts";
 
 // Signing with a parameter set for small signatures (s) takes seconds, and
@@ -111,7 +135,7 @@ for (const op of Object.keys(completed) as Op[]) {
 
 interface Variant {
   readonly name: string;
-  readonly opts: { useWebCrypto: boolean };
+  readonly software: boolean;
   /**
    * To be called before what is measured. The function which it returns
    * throws unless the Web Cryptography API has done `op` once since, so that
@@ -122,13 +146,13 @@ interface Variant {
 
 const JS: Variant = {
   name: "slhdsa",
-  opts: { useWebCrypto: false },
+  software: true,
   watch: () => () => {},
 };
 
 const WEBCRYPTO: Variant = {
   name: "slhdsa-webcrypto",
-  opts: { useWebCrypto: true },
+  software: false,
   watch(op: Op) {
     const before = completed[op];
     return () => {
@@ -164,96 +188,240 @@ const targets = [
     name: "SLH-DSA-SHAKE-128s",
     n: 16,
     deriveKeyPair: deriveSlhDsaShake128sKeyPair,
-    createSigner: createSlhDsaShake128sSigner,
-    createVerifier: createSlhDsaShake128sVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaShake128sSigner(
+        sk,
+        software
+          ? { fallback: slhDsaShake128sSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaShake128sVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaShake128sVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_shake_128s,
   },
   {
     name: "SLH-DSA-SHAKE-128f",
     n: 16,
     deriveKeyPair: deriveSlhDsaShake128fKeyPair,
-    createSigner: createSlhDsaShake128fSigner,
-    createVerifier: createSlhDsaShake128fVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaShake128fSigner(
+        sk,
+        software
+          ? { fallback: slhDsaShake128fSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaShake128fVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaShake128fVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_shake_128f,
   },
   {
     name: "SLH-DSA-SHAKE-192s",
     n: 24,
     deriveKeyPair: deriveSlhDsaShake192sKeyPair,
-    createSigner: createSlhDsaShake192sSigner,
-    createVerifier: createSlhDsaShake192sVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaShake192sSigner(
+        sk,
+        software
+          ? { fallback: slhDsaShake192sSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaShake192sVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaShake192sVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_shake_192s,
   },
   {
     name: "SLH-DSA-SHAKE-192f",
     n: 24,
     deriveKeyPair: deriveSlhDsaShake192fKeyPair,
-    createSigner: createSlhDsaShake192fSigner,
-    createVerifier: createSlhDsaShake192fVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaShake192fSigner(
+        sk,
+        software
+          ? { fallback: slhDsaShake192fSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaShake192fVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaShake192fVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_shake_192f,
   },
   {
     name: "SLH-DSA-SHAKE-256s",
     n: 32,
     deriveKeyPair: deriveSlhDsaShake256sKeyPair,
-    createSigner: createSlhDsaShake256sSigner,
-    createVerifier: createSlhDsaShake256sVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaShake256sSigner(
+        sk,
+        software
+          ? { fallback: slhDsaShake256sSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaShake256sVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaShake256sVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_shake_256s,
   },
   {
     name: "SLH-DSA-SHAKE-256f",
     n: 32,
     deriveKeyPair: deriveSlhDsaShake256fKeyPair,
-    createSigner: createSlhDsaShake256fSigner,
-    createVerifier: createSlhDsaShake256fVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaShake256fSigner(
+        sk,
+        software
+          ? { fallback: slhDsaShake256fSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaShake256fVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaShake256fVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_shake_256f,
   },
   {
     name: "SLH-DSA-SHA2-128s",
     n: 16,
     deriveKeyPair: deriveSlhDsaSha2128sKeyPair,
-    createSigner: createSlhDsaSha2128sSigner,
-    createVerifier: createSlhDsaSha2128sVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2128sSigner(
+        sk,
+        software
+          ? { fallback: slhDsaSha2128sSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2128sVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaSha2128sVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_sha2_128s,
   },
   {
     name: "SLH-DSA-SHA2-128f",
     n: 16,
     deriveKeyPair: deriveSlhDsaSha2128fKeyPair,
-    createSigner: createSlhDsaSha2128fSigner,
-    createVerifier: createSlhDsaSha2128fVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2128fSigner(
+        sk,
+        software
+          ? { fallback: slhDsaSha2128fSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2128fVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaSha2128fVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_sha2_128f,
   },
   {
     name: "SLH-DSA-SHA2-192s",
     n: 24,
     deriveKeyPair: deriveSlhDsaSha2192sKeyPair,
-    createSigner: createSlhDsaSha2192sSigner,
-    createVerifier: createSlhDsaSha2192sVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2192sSigner(
+        sk,
+        software
+          ? { fallback: slhDsaSha2192sSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2192sVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaSha2192sVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_sha2_192s,
   },
   {
     name: "SLH-DSA-SHA2-192f",
     n: 24,
     deriveKeyPair: deriveSlhDsaSha2192fKeyPair,
-    createSigner: createSlhDsaSha2192fSigner,
-    createVerifier: createSlhDsaSha2192fVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2192fSigner(
+        sk,
+        software
+          ? { fallback: slhDsaSha2192fSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2192fVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaSha2192fVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_sha2_192f,
   },
   {
     name: "SLH-DSA-SHA2-256s",
     n: 32,
     deriveKeyPair: deriveSlhDsaSha2256sKeyPair,
-    createSigner: createSlhDsaSha2256sSigner,
-    createVerifier: createSlhDsaSha2256sVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2256sSigner(
+        sk,
+        software
+          ? { fallback: slhDsaSha2256sSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2256sVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaSha2256sVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_sha2_256s,
   },
   {
     name: "SLH-DSA-SHA2-256f",
     n: 32,
     deriveKeyPair: deriveSlhDsaSha2256fKeyPair,
-    createSigner: createSlhDsaSha2256fSigner,
-    createVerifier: createSlhDsaSha2256fVerifier,
+    createSigner: (sk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2256fSigner(
+        sk,
+        software
+          ? { fallback: slhDsaSha2256fSign, forceFallback: true }
+          : undefined,
+      ),
+    createVerifier: (pk: Uint8Array, software: boolean) =>
+      createSlhDsaSha2256fVerifier(
+        pk,
+        software
+          ? { fallback: slhDsaSha2256fVerify, forceFallback: true }
+          : undefined,
+      ),
     noble: slh_dsa_sha2_256f,
   },
 ];
@@ -276,7 +444,7 @@ for (
   const getSigner = (v: Variant) => {
     let signer = signers.get(v);
     if (signer === undefined) {
-      signer = getKeys().then(([_pk, sk]) => createSigner(sk, v.opts));
+      signer = getKeys().then(([_pk, sk]) => createSigner(sk, v.software));
       signers.set(v, signer);
     }
     return signer;
@@ -284,7 +452,7 @@ for (
   const getVerifier = (v: Variant) => {
     let verifier = verifiers.get(v);
     if (verifier === undefined) {
-      verifier = getKeys().then(([pk, _sk]) => createVerifier(pk, v.opts));
+      verifier = getKeys().then(([pk, _sk]) => createVerifier(pk, v.software));
       verifiers.set(v, verifier);
     }
     return verifier;
@@ -325,7 +493,7 @@ for (
         const [_pk, sk] = await getKeys();
         const check = v.watch("importKey");
         b.start();
-        const signer = await createSigner(sk, v.opts);
+        const signer = await createSigner(sk, v.software);
         b.end();
         check();
         signer.destroy();

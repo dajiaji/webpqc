@@ -6,19 +6,7 @@
 import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
-import {
-  createMlDsa44Signer,
-  createMlDsa44Verifier,
-  createMlDsa65Signer,
-  createMlDsa65Verifier,
-  createMlDsa87Signer,
-  createMlDsa87Verifier,
-  deriveMlDsa44KeyPair,
-  deriveMlDsa65KeyPair,
-  deriveMlDsa87KeyPair,
-  generateMlDsa44KeyPair,
-  generateMlDsa87KeyPair,
-} from "@webpqc/mldsa";
+import * as ml from "@webpqc/mldsa";
 
 import {
   type CreateMlDsaSigner,
@@ -50,23 +38,31 @@ import {
 /** The functions of @webpqc/mldsa for the parameter set of a version. */
 interface MlDsa {
   deriveKeyPair: DeriveMlDsaKeyPair;
-  createSigner: typeof createMlDsa87Signer;
+  createSigner: typeof ml.createMlDsa87Signer;
   createVerifier: CreateMlDsaVerifier;
   generateKeyPair: () => Promise<[Uint8Array, Uint8Array]>;
 }
 
 const ML_DSA: Record<string, MlDsa> = {
   v5: {
-    deriveKeyPair: deriveMlDsa87KeyPair,
-    createSigner: createMlDsa87Signer,
-    createVerifier: createMlDsa87Verifier,
-    generateKeyPair: generateMlDsa87KeyPair,
+    deriveKeyPair: (seed: Uint8Array) =>
+      ml.deriveMlDsa87KeyPair(seed, { fallback: ml.mlDsa87KeyGen }),
+    createSigner: (sk: Uint8Array) =>
+      ml.createMlDsa87Signer(sk, { fallback: ml.mlDsa87Sign }),
+    createVerifier: (pk: Uint8Array) =>
+      ml.createMlDsa87Verifier(pk, { fallback: ml.mlDsa87Verify }),
+    generateKeyPair: () =>
+      ml.generateMlDsa87KeyPair({ fallback: ml.mlDsa87KeyGen }),
   },
   v6: {
-    deriveKeyPair: deriveMlDsa44KeyPair,
-    createSigner: createMlDsa44Signer,
-    createVerifier: createMlDsa44Verifier,
-    generateKeyPair: generateMlDsa44KeyPair,
+    deriveKeyPair: (seed: Uint8Array) =>
+      ml.deriveMlDsa44KeyPair(seed, { fallback: ml.mlDsa44KeyGen }),
+    createSigner: (sk: Uint8Array) =>
+      ml.createMlDsa44Signer(sk, { fallback: ml.mlDsa44Sign }),
+    createVerifier: (pk: Uint8Array) =>
+      ml.createMlDsa44Verifier(pk, { fallback: ml.mlDsa44Verify }),
+    generateKeyPair: () =>
+      ml.generateMlDsa44KeyPair({ fallback: ml.mlDsa44KeyGen }),
   },
 };
 
@@ -338,13 +334,21 @@ VERSIONS.forEach((v) =>
           CreateMlDsaSigner,
           CreateMlDsaVerifier,
         ][] = [
-          [deriveMlDsa65KeyPair, createMlDsa65Signer, createMlDsa65Verifier],
+          [
+            ml.deriveMlDsa65KeyPair,
+            ml.createMlDsa65Signer,
+            ml.createMlDsa65Verifier,
+          ],
           v.version === "v5"
-            ? [deriveMlDsa44KeyPair, createMlDsa44Signer, createMlDsa44Verifier]
+            ? [
+              ml.deriveMlDsa44KeyPair,
+              ml.createMlDsa44Signer,
+              ml.createMlDsa44Verifier,
+            ]
             : [
-              deriveMlDsa87KeyPair,
-              createMlDsa87Signer,
-              createMlDsa87Verifier,
+              ml.deriveMlDsa87KeyPair,
+              ml.createMlDsa87Signer,
+              ml.createMlDsa87Verifier,
             ],
         ];
         for (const [deriveKeyPair, createSigner, createVerifier] of others) {

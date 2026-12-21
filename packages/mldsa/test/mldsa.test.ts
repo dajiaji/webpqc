@@ -95,7 +95,7 @@ PARAMS.forEach((p) =>
     describe("generateKeyPair", () => {
       // by the Web Cryptography API where it is delegated to, and by this
       // implementation
-      for (const opts of [undefined, { useWebCrypto: false }]) {
+      for (const opts of [undefined, { forceFallback: true }]) {
         const by = opts === undefined ? "" : " by itself";
 
         it(`should generate a different key pair each time${by}`, async () => {
@@ -174,8 +174,8 @@ PARAMS.forEach((p) =>
       it("should create a signer which has the name of the algorithm", async () => {
         const [_pk, sk] = await p.generateKeyPair();
         for (const key of [sk, await p.expandPrivateKey(sk)]) {
-          for (const useWebCrypto of [true, false]) {
-            const signer = await p.createSigner(key, { useWebCrypto });
+          for (const forceFallback of [true, false]) {
+            const signer = await p.createSigner(key, { forceFallback });
             assertEquals(signer.alg, p.name);
             // it cannot be changed
             assertThrows(
@@ -343,8 +343,8 @@ PARAMS.forEach((p) =>
 
       it("should not sign a message which is detached while the options are read", async () => {
         const [_pk, sk] = await p.generateKeyPair();
-        for (const useWebCrypto of [true, false]) {
-          const signer = await p.createSigner(sk, { useWebCrypto });
+        for (const forceFallback of [true, false]) {
+          const signer = await p.createSigner(sk, { forceFallback });
           for (const seed of [undefined, new Uint8Array(32)]) {
             const buf = msg.slice();
             // a getter of an option is code of the caller
@@ -408,7 +408,7 @@ PARAMS.forEach((p) =>
         // the key as key generation derives it: the signatures are the same.
         for (let i = 0; i < 4; i++) {
           const [pk, sk] = await p.deriveKeyPair(new Uint8Array(32).fill(i));
-          const opts = { useWebCrypto: false };
+          const opts = { forceFallback: true };
           const ofSeed = await p.createSigner(sk, opts);
           const ofExpanded = await p.createSigner(
             await p.expandPrivateKey(sk),
@@ -505,7 +505,7 @@ PARAMS.forEach((p) =>
 
       it("should make sign reject if called while sign reads its options", async () => {
         const [_pk, sk] = await p.generateKeyPair();
-        for (const useWebCrypto of [true, false]) {
+        for (const forceFallback of [true, false]) {
           for (
             const [name, value] of [
               ["context", undefined],
@@ -514,7 +514,7 @@ PARAMS.forEach((p) =>
               ["seed", new Uint8Array(32)],
             ] as const
           ) {
-            const signer = await p.createSigner(sk, { useWebCrypto });
+            const signer = await p.createSigner(sk, { forceFallback });
             // a getter of an option is code of the caller
             const opts = {
               get [name]() {
@@ -536,8 +536,8 @@ PARAMS.forEach((p) =>
     describe("createVerifier", () => {
       it("should create a verifier which has the name of the algorithm", async () => {
         const [pk, _sk] = await p.generateKeyPair();
-        for (const useWebCrypto of [true, false]) {
-          const verifier = await p.createVerifier(pk, { useWebCrypto });
+        for (const forceFallback of [true, false]) {
+          const verifier = await p.createVerifier(pk, { forceFallback });
           assertEquals(verifier.alg, p.name);
           // it cannot be changed
           assertThrows(
@@ -715,8 +715,8 @@ PARAMS.forEach((p) =>
         const signer = await p.createSigner(sk);
         // a signature of the empty message, which a detached one looks like
         const sig = await signer.sign(new Uint8Array(0));
-        for (const useWebCrypto of [true, false]) {
-          const verifier = await p.createVerifier(pk, { useWebCrypto });
+        for (const forceFallback of [true, false]) {
+          const verifier = await p.createVerifier(pk, { forceFallback });
           assertEquals(await verifier.verify(sig, new Uint8Array(0)), true);
           const buf = msg.slice();
           // a getter of an option is code of the caller
@@ -1129,9 +1129,9 @@ describe("arguments which have no octets to read any more", () => {
     const [pk, sk] = await mlDsa44.generateKeyPair();
     const expanded = await mlDsa44.expandPrivateKey(sk);
     assertEquals(detached(msg).length, 0);
-    for (const useWebCrypto of [true, false]) {
-      const signer = await mlDsa44.createSigner(sk, { useWebCrypto });
-      const verifier = await mlDsa44.createVerifier(pk, { useWebCrypto });
+    for (const forceFallback of [true, false]) {
+      const signer = await mlDsa44.createSigner(sk, { forceFallback });
+      const verifier = await mlDsa44.createVerifier(pk, { forceFallback });
       // a signature of the empty message, which a detached one looks like
       const empty = new Uint8Array(0);
       const sig = await signer.sign(empty);
@@ -1221,9 +1221,9 @@ describe("arguments which have no octets to read any more", () => {
     const buf2 = resizable(64);
     if (buf === undefined || buf2 === undefined) return;
     const [pk, sk] = await mlDsa44.generateKeyPair();
-    for (const useWebCrypto of [true, false]) {
-      const signer = await mlDsa44.createSigner(sk, { useWebCrypto });
-      const verifier = await mlDsa44.createVerifier(pk, { useWebCrypto });
+    for (const forceFallback of [true, false]) {
+      const signer = await mlDsa44.createSigner(sk, { forceFallback });
+      const verifier = await mlDsa44.createVerifier(pk, { forceFallback });
       const empty = new Uint8Array(0);
       const sig = await signer.sign(empty);
       // a view of a fixed length, which the buffer does not have any more

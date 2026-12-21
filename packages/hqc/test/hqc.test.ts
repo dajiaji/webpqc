@@ -371,7 +371,7 @@ HQC_PARAMS.forEach((params) =>
 
       it("rejects a key which is resized while it is given", async () => {
         const [pk, sk] = await params.generateKeyPair();
-        // The option is read after the size of the key is checked.
+        // The factory must check the key after reading the options.
         const resizing = (key: Uint8Array, size: number) => {
           const buf = new ResizableArrayBuffer(key.length, {
             maxByteLength: key.length + 1,
@@ -379,7 +379,7 @@ HQC_PARAMS.forEach((params) =>
           const resizable = new Uint8Array(buf);
           resizable.set(key);
           const opts = {
-            get useWebCrypto(): boolean {
+            get forceFallback(): boolean {
               buf.resize(size);
               return false;
             },

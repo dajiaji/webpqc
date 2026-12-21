@@ -6,13 +6,19 @@ import {
   deriveMlKem768KeyPair,
   generateMlKem768Decapsulator,
   generateMlKem768KeyPair,
+  mlKem768Decap,
+  mlKem768Encap,
+  mlKem768KeyGen,
 } from "../mod.ts";
 import { variantsOf } from "./webcrypto.ts";
 
 // "mlkem" is the TypeScript implementation. "mlkem-webcrypto" is only for
 // the operations which the Web Cryptography API does in this runtime.
-const JS = { useWebCrypto: false };
+const KEYGEN = { fallback: mlKem768KeyGen, forceFallback: true };
+const ENCAP = { fallback: mlKem768Encap, forceFallback: true };
 const VARIANTS = await variantsOf({
+  encap: mlKem768Encap,
+  decap: mlKem768Decap,
   generateDecapsulator: generateMlKem768Decapsulator,
   createEncapsulator: createMlKem768Encapsulator,
 });
@@ -21,12 +27,12 @@ Deno.bench("deriveKeyPair:mlkem", async (b) => {
   const seed = new Uint8Array(64);
   globalThis.crypto.getRandomValues(seed);
   b.start();
-  const [_pk, _sk] = await deriveMlKem768KeyPair(seed);
+  const [_pk, _sk] = await deriveMlKem768KeyPair(seed, KEYGEN);
   b.end();
 });
 
 Deno.bench("keygen:mlkem", async () => {
-  const [_pk, _sk] = await generateMlKem768KeyPair();
+  const [_pk, _sk] = await generateMlKem768KeyPair(KEYGEN);
 });
 
 Deno.bench("keygen:crystals-kyber", () => {
@@ -46,8 +52,11 @@ Deno.bench("keygen:mlkem-wasm", async () => {
 
 for (const v of VARIANTS.encap) {
   Deno.bench(`encap:${v.name}`, async (b) => {
-    const [pk, _sk] = await generateMlKem768KeyPair();
-    const sender = await createMlKem768Encapsulator(pk, v.opts);
+    const [pk, _sk] = await generateMlKem768KeyPair(KEYGEN);
+    const sender = await createMlKem768Encapsulator(
+      pk,
+      v.opts(mlKem768Encap),
+    );
     const check = v.watch("encapsulateBits");
     b.start();
     const [_ct, _ss] = await sender.encap();
@@ -82,8 +91,10 @@ Deno.bench("encap:mlkem-wasm", async (b) => {
 
 for (const v of VARIANTS.decap) {
   Deno.bench(`decap:${v.name}`, async (b) => {
-    const [pk, recipient] = await generateMlKem768Decapsulator(v.opts);
-    const [ct, _ss1] = await (await createMlKem768Encapsulator(pk, JS))
+    const [pk, recipient] = await generateMlKem768Decapsulator(
+      v.opts(mlKem768Decap),
+    );
+    const [ct, _ss1] = await (await createMlKem768Encapsulator(pk, ENCAP))
       .encap();
     const check = v.watch("decapsulateBits");
     b.start();
@@ -128,8 +139,13 @@ Deno.bench("decap:mlkem-wasm", async (b) => {
 for (const v of VARIANTS.all) {
   Deno.bench(`all (keygen/encap/decap):${v.name}`, async () => {
     const check = v.watch("encapsulateBits", "decapsulateBits");
-    const [pk, recipient] = await generateMlKem768Decapsulator(v.opts);
-    const sender = await createMlKem768Encapsulator(pk, v.opts);
+    const [pk, recipient] = await generateMlKem768Decapsulator(
+      v.opts(mlKem768Decap),
+    );
+    const sender = await createMlKem768Encapsulator(
+      pk,
+      v.opts(mlKem768Encap),
+    );
     const [ct, _ss1] = await sender.encap();
     const _ss2 = await recipient.decap(ct);
     check();

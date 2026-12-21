@@ -37,9 +37,12 @@ export interface JwkThumbprintOptions {
  *
  * ```ts
  * import { calculateJwkThumbprint, ML_DSA_65, exportPublicJwk } from "@webpqc/jose";
- * import { generateMlDsa65KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   generateMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ * } from "@webpqc/mldsa";
  *
- * const [pk, _sk] = await generateMlDsa65KeyPair();
+ * const [pk, _sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
  * const jwk = {
  *   ...exportPublicJwk(ML_DSA_65, pk),
  *   kid: await calculateJwkThumbprint(ML_DSA_65, pk),

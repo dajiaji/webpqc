@@ -38,7 +38,10 @@ import type {
  *
  * ```ts
  * import { createV6Verifier, verifyClaims } from "@webpqc/paseto";
- * import { createMlDsa44Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa44Verifier,
+ *   mlDsa44Verify,
+ * } from "@webpqc/mldsa";
  *
  * // The key: "k6.public...."
  * async function verify(key: string, token: string) {

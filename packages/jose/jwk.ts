@@ -12,9 +12,12 @@
  *   importPublicJwk,
  *   exportPublicJwk,
  * } from "@webpqc/jose/jwk";
- * import { generateMlDsa65KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   generateMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa65KeyPair();
+ * const [pk, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
  *
  * const publicJwk = exportPublicJwk(ML_DSA_65, pk);
  * const privateJwk = exportPrivateJwk(ML_DSA_65, pk, sk);

@@ -1,7 +1,10 @@
 import type {
-  MlKemCreateOptions,
+  MlKemDecapFallback,
   MlKemDecapsulatorInterface,
+  MlKemDecapsulatorOptions,
+  MlKemEncapFallback,
   MlKemEncapsulatorInterface,
+  MlKemEncapsulatorOptions,
 } from "../mod.ts";
 
 type Op = "encapsulateBits" | "decapsulateBits";
@@ -13,7 +16,7 @@ const CT_SIZE: Record<string, number> = {
   "ML-KEM-1024": 1568,
 };
 
-// Whether the package takes the result, as it falls back for another size.
+// Whether the package takes the result, as it does not for another size.
 function accepted(op: Op, alg: unknown, res: unknown): boolean {
   if (op === "decapsulateBits") {
     return (res as ArrayBuffer | undefined)?.byteLength === 32;
@@ -49,44 +52,50 @@ for (const op of Object.keys(completed) as Op[]) {
 /** What the benches of this package are run with. */
 export interface Variant {
   readonly name: string;
-  readonly opts: MlKemCreateOptions;
+  /**
+   * The options of a call: the implementation in TypeScript, which is
+   * `fallback`, always, or the Web Cryptography API alone.
+   */
+  opts<F>(fallback: F): { fallback: F; forceFallback: true } | undefined;
   /**
    * To be called before what is measured. The function which it returns
    * throws unless the Web Cryptography API has done each of `ops` once
-   * since, so that a fallback is never reported as "mlkem-webcrypto".
+   * since, so that nothing else is ever reported as "mlkem-webcrypto".
    */
   watch(...ops: Op[]): () => void;
 }
 
 const JS: Variant = {
   name: "mlkem",
-  opts: { useWebCrypto: false },
+  opts: (fallback) => ({ fallback, forceFallback: true }),
   watch: () => () => {},
 };
 
 const WEBCRYPTO: Variant = {
   name: "mlkem-webcrypto",
-  opts: { useWebCrypto: true },
+  opts: () => undefined,
   watch(...ops: Op[]) {
     const before = ops.map((op) => completed[op]);
     return () => {
       ops.forEach((op, i) => {
         if (completed[op] !== before[i] + 1) {
-          throw new Error(`${op} fell back to the TypeScript implementation`);
+          throw new Error(`${op} was not done by the Web Cryptography API`);
         }
       });
     };
   },
 };
 
-/** The functions of a parameter set. */
+/** The functions of a parameter set, and their fallbacks. */
 export interface Kem {
+  readonly encap: MlKemEncapFallback;
+  readonly decap: MlKemDecapFallback;
   generateDecapsulator(
-    opts?: MlKemCreateOptions,
+    opts?: MlKemDecapsulatorOptions,
   ): Promise<[Uint8Array, MlKemDecapsulatorInterface]>;
   createEncapsulator(
     pk: Uint8Array,
-    opts?: MlKemCreateOptions,
+    opts?: MlKemEncapsulatorOptions,
   ): Promise<MlKemEncapsulatorInterface>;
 }
 
@@ -103,8 +112,11 @@ async function isNative(fn: () => Promise<unknown>, op: Op): Promise<boolean> {
 export async function variantsOf(
   kem: Kem,
 ): Promise<{ encap: Variant[]; decap: Variant[]; all: Variant[] }> {
-  const [pk, recipient] = await kem.generateDecapsulator(WEBCRYPTO.opts);
-  const sender = await kem.createEncapsulator(pk, WEBCRYPTO.opts);
+  // With the fallbacks, for the runtimes which lack the parameter set.
+  const [pk, recipient] = await kem.generateDecapsulator({
+    fallback: kem.decap,
+  });
+  const sender = await kem.createEncapsulator(pk, { fallback: kem.encap });
   let ct: Uint8Array = new Uint8Array(0);
   const encap = await isNative(async () => {
     [ct] = await sender.encap();

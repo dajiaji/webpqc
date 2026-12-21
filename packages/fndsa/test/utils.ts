@@ -5,7 +5,12 @@ import {
   createFnDsa512Verifier,
   deriveFnDsa1024KeyPair,
   deriveFnDsa512KeyPair,
-  type FnDsaCreateOptions,
+  fnDsa1024KeyGen,
+  fnDsa1024Sign,
+  fnDsa1024Verify,
+  fnDsa512KeyGen,
+  fnDsa512Sign,
+  fnDsa512Verify,
   type FnDsaSignerInterface,
   type FnDsaVerifierInterface,
   generateFnDsa1024KeyPair,
@@ -69,11 +74,11 @@ export interface FnDsaSuite {
   deriveKeyPair(seed: Uint8Array): Promise<[Uint8Array, Uint8Array]>;
   createSigner(
     sk: Uint8Array,
-    opts?: FnDsaCreateOptions,
+    opts?: { forceFallback?: boolean },
   ): Promise<FnDsaSignerInterface>;
   createVerifier(
     pk: Uint8Array,
-    opts?: FnDsaCreateOptions,
+    opts?: { forceFallback?: boolean },
   ): Promise<FnDsaVerifierInterface>;
 }
 
@@ -85,10 +90,13 @@ export const FN_DSA_512: FnDsaSuite = {
   pk: 897,
   sk: 1281,
   sig: 666,
-  generateKeyPair: generateFnDsa512KeyPair,
-  deriveKeyPair: deriveFnDsa512KeyPair,
-  createSigner: createFnDsa512Signer,
-  createVerifier: createFnDsa512Verifier,
+  generateKeyPair: () => generateFnDsa512KeyPair({ fallback: fnDsa512KeyGen }),
+  deriveKeyPair: (seed) =>
+    deriveFnDsa512KeyPair(seed, { fallback: fnDsa512KeyGen }),
+  createSigner: (sk, opts) =>
+    createFnDsa512Signer(sk, withFallback(fnDsa512Sign, opts)),
+  createVerifier: (pk, opts) =>
+    createFnDsa512Verifier(pk, withFallback(fnDsa512Verify, opts)),
 };
 
 export const FN_DSA_1024: FnDsaSuite = {
@@ -99,10 +107,22 @@ export const FN_DSA_1024: FnDsaSuite = {
   pk: 1793,
   sk: 2305,
   sig: 1280,
-  generateKeyPair: generateFnDsa1024KeyPair,
-  deriveKeyPair: deriveFnDsa1024KeyPair,
-  createSigner: createFnDsa1024Signer,
-  createVerifier: createFnDsa1024Verifier,
+  generateKeyPair: () =>
+    generateFnDsa1024KeyPair({ fallback: fnDsa1024KeyGen }),
+  deriveKeyPair: (seed) =>
+    deriveFnDsa1024KeyPair(seed, { fallback: fnDsa1024KeyGen }),
+  createSigner: (sk, opts) =>
+    createFnDsa1024Signer(sk, withFallback(fnDsa1024Sign, opts)),
+  createVerifier: (pk, opts) =>
+    createFnDsa1024Verifier(pk, withFallback(fnDsa1024Verify, opts)),
 };
 
 export const SUITES: readonly FnDsaSuite[] = [FN_DSA_512, FN_DSA_1024];
+
+// Preserve inherited options and getters when supplying the default test fallback.
+function withFallback<F>(fallback: F, opts: { forceFallback?: boolean } = {}) {
+  return Object.create(Object.getPrototypeOf(opts), {
+    ...Object.getOwnPropertyDescriptors(opts),
+    fallback: { value: fallback },
+  }) as { fallback: F; forceFallback?: boolean };
+}

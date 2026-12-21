@@ -1,17 +1,9 @@
 import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
-import { afterEach, describe, it } from "@std/testing/bdd";
+import { afterEach, beforeEach, describe, it } from "@std/testing/bdd";
 
-import * as slhdsa from "../mod.ts";
 import { SlhDsaError } from "../mod.ts";
-import type { WebCryptoOption } from "../mod.ts";
 import { nativeByDefault } from "../src/native.ts";
-import {
-  createInternalSigner,
-  createRecorded,
-  type SlhDsaFunctions,
-} from "./utils.ts";
-
-const mod = slhdsa as unknown as Record<string, unknown>;
+import { createRecorded, functionsOf } from "./utils.ts";
 
 // The parameter sets with SHAKE, and then the ones with SHA2, which have the
 // same sizes.
@@ -26,12 +18,7 @@ const PARAMS = ["Shake", "Sha2"].flatMap((hash) =>
   ].map((p) => ({ ...p, hash }))
 ).map((p) => {
   const fn = `SlhDsa${p.hash}${p.set}`;
-  const fns = {
-    generateKeyPair: mod[`generate${fn}KeyPair`],
-    deriveKeyPair: mod[`derive${fn}KeyPair`],
-    createSigner: mod[`create${fn}Signer`],
-    createVerifier: mod[`create${fn}Verifier`],
-  } as SlhDsaFunctions;
+  const fns = functionsOf(fn);
   // "SHAKE-128s", "SHA2-128s", ...: the name of the algorithm after "SLH-DSA-"
   const id = `${p.hash.toUpperCase()}-${p.set}`;
   return { ...p, ...fns, id, name: `SLH-DSA-${id}` };
@@ -44,13 +31,10 @@ const PARAMS = ["Shake", "Sha2"].flatMap((hash) =>
 const FAST_PARAMS = PARAMS.filter((p) => p.set.endsWith("f"));
 const DETAILED_PARAMS = PARAMS.filter((p) => p.id === "SHAKE-128f");
 
-const OPTIONS: WebCryptoOption[] = [false, true, "auto"];
+const OPTIONS = [true, false, undefined];
 
 const msg = new TextEncoder().encode("hello native");
 const context = new TextEncoder().encode("ctx");
-
-// deno-lint-ignore no-explicit-any
-const internals = (v: unknown): any => v;
 
 /** Whether the runtime implements SLH-DSA in the Web Cryptography API. */
 async function hasNative(name: string, pk: Uint8Array): Promise<boolean> {
@@ -140,7 +124,7 @@ function fakeGeneration(
   return { generateKey, exportKey };
 }
 
-describe("useWebCrypto", () => {
+describe("forceFallback", () => {
   afterEach(() => {
     for (const method of Object.keys(originals) as Method[]) {
       proto[method] = originals[method];
@@ -188,26 +172,30 @@ describe("useWebCrypto", () => {
       const pk = crypto.getRandomValues(new Uint8Array(2 * p.n));
       const native = await hasNative(p.name, pk);
       const importKey = stub("importKey");
-      const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+      if (native) await p.verify(pk);
+      else {await assertRejects(
+          () => p.verify(pk),
+          SlhDsaError,
+          "not available",
+        );}
       assertEquals(importKey.names, [p.name]);
-      assertEquals(internals(verifier)._native !== undefined, native);
     })
   );
 
   FAST_PARAMS.forEach((p) =>
-    it(`${p.name} should delegate unless useWebCrypto is false`, async () => {
+    it(`${p.name} should delegate unless forceFallback is true`, async () => {
       const [pk, sk] = await p.generateKeyPair();
       const native = await hasNative(p.name, pk);
       for (const option of OPTIONS) {
         const sign = stub("sign");
         const verify = stub("verify");
-        const signer = await p.createSigner(sk, { useWebCrypto: option });
-        const verifier = await p.createVerifier(pk, { useWebCrypto: option });
+        const signer = await p.createSigner(sk, { forceFallback: option });
+        const verifier = await p.createVerifier(pk, { forceFallback: option });
         const sig = await signer.sign(msg);
         assertEquals(sig.byteLength, p.sig);
         assertEquals(await verifier.verify(sig, msg), true);
         const expected = native &&
-          (option === true || (option === "auto" && nativeByDefault()));
+          (!option && nativeByDefault());
         assertEquals(sign.calls, expected ? 1 : 0, `${option}`);
         assertEquals(verify.calls, expected ? 1 : 0, `${option}`);
         signer.destroy();
@@ -216,18 +204,33 @@ describe("useWebCrypto", () => {
   );
 
   DETAILED_PARAMS.forEach((p) =>
-    describe(`${p.name} with useWebCrypto`, () => {
+    describe(`${p.name} with forceFallback`, () => {
+      // Simulate a browser for the delegation tests on Node.js, where
+      // the default policy skips SLH-DSA when a fallback is available.
+      let simulated = false;
+      beforeEach(() => {
+        if (!nativeByDefault()) {
+          Object.defineProperty(globalThis, "Bun", {
+            value: {},
+            configurable: true,
+          });
+          simulated = true;
+        }
+      });
+      afterEach(() => {
+        if (simulated) Reflect.deleteProperty(globalThis, "Bun");
+      });
       it("should reject an invalid option", async () => {
         const [pk, sk] = await p.generateKeyPair();
-        const invalid = { useWebCrypto: "yes" as unknown as boolean };
+        const invalid = { forceFallback: "yes" as unknown as boolean };
         await assertRejects(() => p.createSigner(sk, invalid), SlhDsaError);
         await assertRejects(() => p.createVerifier(pk, invalid), SlhDsaError);
       });
 
       for (const option of OPTIONS) {
         describe(`${option}`, () => {
-          const opts = { useWebCrypto: option };
-          const JS = { useWebCrypto: false };
+          const opts = { forceFallback: option };
+          const JS = { forceFallback: true };
 
           it("should interoperate with this implementation", async () => {
             const [pk, sk] = await p.generateKeyPair();
@@ -308,8 +311,8 @@ describe("useWebCrypto", () => {
       it("should not delegate signing with a seed or without randomness", async () => {
         const [_pk, sk] = await p.generateKeyPair();
         const sign = stub("sign");
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
-        const js = await p.createSigner(sk, { useWebCrypto: false });
+        const signer = await p.createSigner(sk, { forceFallback: false });
+        const js = await p.createSigner(sk, { forceFallback: true });
         const seed = crypto.getRandomValues(new Uint8Array(p.n));
         for (const o of [{ seed, context }, { deterministic: true }]) {
           assertEquals(await signer.sign(msg, o), await js.sign(msg, o));
@@ -319,31 +322,30 @@ describe("useWebCrypto", () => {
         js.destroy();
       });
 
-      it("should not touch the native one if useWebCrypto is false", async () => {
+      it("should not touch the native one if forceFallback is true", async () => {
         const [pk, sk] = await p.generateKeyPair();
         const importKey = stub("importKey");
         const generateKey = stub("generateKey");
-        const signer = await p.createSigner(sk, { useWebCrypto: false });
-        await p.createVerifier(pk, { useWebCrypto: false });
-        await p.generateKeyPair({ useWebCrypto: false });
+        const signer = await p.createSigner(sk, { forceFallback: true });
+        await p.createVerifier(pk, { forceFallback: true });
+        await p.generateKeyPair({ forceFallback: true });
         assertEquals(importKey.calls, 0);
         assertEquals(generateKey.calls, 0);
         signer.destroy();
       });
 
       it("should reject an invalid option of key generation", async () => {
-        const invalid = { useWebCrypto: "yes" as unknown as boolean };
+        const invalid = { forceFallback: "yes" as unknown as boolean };
         await assertRejects(() => p.generateKeyPair(invalid), SlhDsaError);
       });
 
-      it("should generate a key pair natively unless useWebCrypto is false", async () => {
-        const [pk0] = await p.generateKeyPair({ useWebCrypto: false });
+      it("should generate a key pair natively unless forceFallback is true", async () => {
+        const [pk0] = await p.generateKeyPair({ forceFallback: true });
         const native = await hasNative(p.name, pk0);
         for (const option of OPTIONS) {
           const generateKey = stub("generateKey");
-          const [pk, sk] = await p.generateKeyPair({ useWebCrypto: option });
-          const delegated = option === true ||
-            (option === "auto" && nativeByDefault());
+          const [pk, sk] = await p.generateKeyPair({ forceFallback: option });
+          const delegated = !option && nativeByDefault();
           assertEquals(generateKey.calls, delegated ? 1 : 0, `${option}`);
           assertEquals(generateKey.names, delegated ? [p.name] : []);
           assertEquals(pk.byteLength, 2 * p.n);
@@ -353,8 +355,8 @@ describe("useWebCrypto", () => {
             pk,
             sk,
           ]);
-          const signer = await p.createSigner(sk, { useWebCrypto: false });
-          const verifier = await p.createVerifier(pk, { useWebCrypto: false });
+          const signer = await p.createSigner(sk, { forceFallback: true });
+          const verifier = await p.createVerifier(pk, { forceFallback: true });
           assertEquals(
             await verifier.verify(await signer.sign(msg), msg),
             true,
@@ -366,18 +368,18 @@ describe("useWebCrypto", () => {
         if (!native) {
           const generateKey = stub("generateKey");
           const exportKey = stub("exportKey");
-          await p.generateKeyPair({ useWebCrypto: true });
+          await p.generateKeyPair({ forceFallback: false });
           assertEquals(generateKey.calls, 1);
           assertEquals(exportKey.calls, 0);
         }
       });
 
       it("should return the key pair which the native one generates", async () => {
-        const [pk0, sk0] = await p.generateKeyPair({ useWebCrypto: false });
+        const [pk0, sk0] = await p.generateKeyPair({ forceFallback: true });
         const { generateKey, exportKey } = fakeGeneration(
           () => [pk0.slice(), sk0.slice()],
         );
-        const [pk, sk] = await p.generateKeyPair({ useWebCrypto: true });
+        const [pk, sk] = await p.generateKeyPair({ forceFallback: false });
         assertEquals(generateKey.calls, 1);
         assertEquals(exportKey.calls, 2);
         assertEquals(pk, pk0);
@@ -385,8 +387,8 @@ describe("useWebCrypto", () => {
       });
 
       it("should generate a key pair by itself if the native one cannot", async () => {
-        const opts = { useWebCrypto: true };
-        const [pk0, sk0] = await p.generateKeyPair({ useWebCrypto: false });
+        const opts = { forceFallback: false };
+        const [pk0, sk0] = await p.generateKeyPair({ forceFallback: true });
         const valid = async () => {
           const [pk, sk] = await p.generateKeyPair(opts);
           assertEquals(pk.byteLength, 2 * p.n);
@@ -441,8 +443,8 @@ describe("useWebCrypto", () => {
         );
         const sign = stub("sign");
         const verify = stub("verify");
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
-        const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+        const signer = await p.createSigner(sk, { forceFallback: false });
+        const verifier = await p.createVerifier(pk, { forceFallback: false });
         assertEquals(await verifier.verify(await signer.sign(msg), msg), true);
         assertEquals(importKey.calls, 2);
         assertEquals(sign.calls, 0);
@@ -461,17 +463,23 @@ describe("useWebCrypto", () => {
         // signature, or throws as well
         const rejections = [() => Promise.resolve(false), unsupported];
         for (const rejection of rejections) {
-          const sign = stub("sign", (args) =>
-            withContext(args)
-              ? unsupported()
-              : originals.sign.apply(crypto.subtle, args));
-          const verify = stub("verify", (args) =>
-            withContext(args)
-              ? rejection()
-              : originals.verify.apply(crypto.subtle, args));
-          const signer = await p.createSigner(sk, { useWebCrypto: true });
-          const verifier = await p.createVerifier(pk, { useWebCrypto: true });
-          const js = await p.createVerifier(pk, { useWebCrypto: false });
+          const sign = stub(
+            "sign",
+            (args) =>
+              withContext(args)
+                ? unsupported()
+                : originals.sign.apply(crypto.subtle, args),
+          );
+          const verify = stub(
+            "verify",
+            (args) =>
+              withContext(args)
+                ? rejection()
+                : originals.verify.apply(crypto.subtle, args),
+          );
+          const signer = await p.createSigner(sk, { forceFallback: false });
+          const verifier = await p.createVerifier(pk, { forceFallback: false });
+          const js = await p.createVerifier(pk, { forceFallback: true });
           for (let i = 0; i < 2; i++) {
             const sig = await signer.sign(msg, { context });
             assertEquals(await js.verify(sig, msg, { context }), true);
@@ -495,16 +503,15 @@ describe("useWebCrypto", () => {
         fakeKeys();
         // not true: taken for a rejection as well
         for (const answer of [false, 1]) {
-          const verify = stub("verify", () =>
-            Promise.resolve(answer));
-          const signer = await p.createSigner(sk, { useWebCrypto: false });
-          const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+          const verify = stub("verify", () => Promise.resolve(answer));
+          const signer = await p.createSigner(sk, { forceFallback: true });
+          const verifier = await p.createVerifier(pk, { forceFallback: false });
           const sig = await signer.sign(msg);
           const buf = msg.slice();
           const verifying = verifier.verify(sig, buf);
           buf.fill(0);
           assertEquals(await verifying, true);
-          assertEquals(internals(verifier)._native, undefined);
+
           // not delegated any more
           assertEquals(await verifier.verify(sig, msg), true);
           assertEquals(verify.calls, 1);
@@ -517,15 +524,13 @@ describe("useWebCrypto", () => {
       it("should fall back if the native one fails", async () => {
         const [pk, sk] = await p.generateKeyPair();
         fakeKeys();
-        const sign = stub("sign", () =>
-          Promise.reject(new Error("failure")));
+        const sign = stub("sign", () => Promise.reject(new Error("failure")));
         const verify = stub(
           "verify",
-          () =>
-            Promise.reject(new Error("failure")),
+          () => Promise.reject(new Error("failure")),
         );
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
-        const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+        const signer = await p.createSigner(sk, { forceFallback: false });
+        const verifier = await p.createVerifier(pk, { forceFallback: false });
         const buf = msg.slice();
         const signing = signer.sign(buf);
         buf.fill(0);
@@ -537,8 +542,7 @@ describe("useWebCrypto", () => {
           assertEquals(await verifying, true);
         }
         // not delegated any more
-        await assertRejects(() =>
-          signer.sign(msg, { seed: msg }), SlhDsaError);
+        await assertRejects(() => signer.sign(msg, { seed: msg }), SlhDsaError);
         assertEquals(sign.calls, 1);
         assertEquals(verify.calls, 1);
         signer.destroy();
@@ -547,17 +551,16 @@ describe("useWebCrypto", () => {
       it("should fall back if the native one gives no signature of the key", async () => {
         const [pk, sk] = await p.generateKeyPair();
         fakeKeys();
-        const js = await p.createVerifier(pk, { useWebCrypto: false });
+        const js = await p.createVerifier(pk, { forceFallback: true });
         // of another size, of the size of a signature, and no buffer
         const results = [
-          () =>
-            random(p.sig - 1),
+          () => random(p.sig - 1),
           () => random(p.sig),
           () => "signature",
         ];
         for (const result of results) {
           const sign = stub("sign", () => Promise.resolve(result()));
-          const signer = await p.createSigner(sk, { useWebCrypto: true });
+          const signer = await p.createSigner(sk, { forceFallback: false });
           const buf = msg.slice();
           const signing = signer.sign(buf, { context });
           buf.fill(0);
@@ -570,9 +573,9 @@ describe("useWebCrypto", () => {
       it("should not delegate again after a signature of another key", async () => {
         const [pk, sk] = await p.generateKeyPair();
         fakeKeys();
-        const js = await p.createVerifier(pk, { useWebCrypto: false });
+        const js = await p.createVerifier(pk, { forceFallback: true });
         const sign = stub("sign", () => Promise.resolve(random(p.sig)));
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
+        const signer = await p.createSigner(sk, { forceFallback: false });
         for (let i = 0; i < 2; i++) {
           assertEquals(await js.verify(await signer.sign(msg), msg), true);
         }
@@ -589,7 +592,7 @@ describe("useWebCrypto", () => {
         for (const pos of [0, 2 * p.n, 3 * p.n]) {
           const broken = sk.slice();
           broken[pos] ^= 0x01;
-          const signer = await p.createSigner(broken, { useWebCrypto: true });
+          const signer = await p.createSigner(broken, { forceFallback: false });
           await assertRejects(
             () => signer.sign(msg),
             SlhDsaError,
@@ -602,7 +605,7 @@ describe("useWebCrypto", () => {
       it("should verify only the first signature of the native one", async () => {
         const [pk, sk] = await p.generateKeyPair();
         if (!(await hasNative(p.name, pk))) return;
-        const js = await p.createVerifier(pk, { useWebCrypto: false });
+        const js = await p.createVerifier(pk, { forceFallback: true });
         // the first one without a context, and with one
         const orders = [
           [{}, {}, { context }, {}, { context }],
@@ -610,15 +613,16 @@ describe("useWebCrypto", () => {
         ];
         for (const order of orders) {
           const sign = stub("sign");
-          const signer = await createInternalSigner(p.id, sk, {
-            useWebCrypto: true,
-          });
           let verified = 0;
-          const verifyWith = internals(signer)._verifyWith;
-          internals(signer)._verifyWith = function (...args: unknown[]) {
-            verified++;
-            return verifyWith.apply(this, args);
-          };
+          const signer = await p.sign(sk, {
+            fallback: {
+              ...p.signing,
+              _check(pk) {
+                verified++;
+                return p.signing._check(pk);
+              },
+            },
+          });
           for (const o of order) {
             assertEquals(
               await js.verify(await signer.sign(msg, o), msg, o),
@@ -638,16 +642,27 @@ describe("useWebCrypto", () => {
 
       it("should not keep a view of the private key while it awaits", async () => {
         const [_pk, sk] = await p.generateKeyPair();
-        const js = await p.createSigner(sk, { useWebCrypto: false });
+        const js = await p.createSigner(sk, { forceFallback: true });
         fakeKeys();
         // a native one which signs as this implementation does
         stub(
           "sign",
           async (args) => (await js.sign(args[2] as Uint8Array)).buffer,
         );
+        let checked = false;
         const [signer, held] = await createRecorded(
           sk,
-          () => createInternalSigner(p.id, sk, { useWebCrypto: true }),
+          () =>
+            p.sign(sk, {
+              fallback: {
+                ...p.signing,
+                _check(pk) {
+                  assertEquals(held.some((x) => x.buffer === pk.buffer), false);
+                  checked = true;
+                  return p.signing._check(pk);
+                },
+              },
+            }),
         );
         const buffers = new Set(held.map((x) => x.buffer));
         // the properties which give access to the buffer of the private key
@@ -655,20 +670,9 @@ describe("useWebCrypto", () => {
           Object.entries(signer).filter(([_name, value]) =>
             ArrayBuffer.isView(value) && buffers.has(value.buffer)
           ).map(([name]) => name);
-        // What runs between the verification of the native signature and
-        // the end of sign().
-        let seen: string[] | undefined;
-        const verifyWith = internals(signer)._verifyWith;
-        internals(signer)._verifyWith = function (...args: unknown[]) {
-          const res = verifyWith.apply(this, args);
-          queueMicrotask(() => {
-            const pkSeed: Uint8Array = internals(signer)._h._pkSeed;
-            seen = [...exposed(), `_pkSeed: ${pkSeed.length}`];
-          });
-          return res;
-        };
         await signer.sign(msg);
-        assertEquals(seen, ["_pkSeed: 0"]);
+        assertEquals(checked, true);
+        assertEquals(exposed(), []);
         signer.destroy();
         js.destroy();
       });
@@ -676,8 +680,8 @@ describe("useWebCrypto", () => {
       it("should delegate with a context as without one", async () => {
         const [pk, sk] = await p.generateKeyPair();
         const js = {
-          signer: await p.createSigner(sk, { useWebCrypto: false }),
-          verifier: await p.createVerifier(pk, { useWebCrypto: false }),
+          signer: await p.createSigner(sk, { forceFallback: true }),
+          verifier: await p.createVerifier(pk, { forceFallback: true }),
         };
         const plain = await js.signer.sign(msg);
         const bound = await js.signer.sign(msg, { context });
@@ -700,14 +704,23 @@ describe("useWebCrypto", () => {
             given(args),
           );
         });
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
-        const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+        const signer = await p.createSigner(sk, { forceFallback: false });
         let verified = 0;
-        const verifyWith = internals(verifier)._verifyWith;
-        internals(verifier)._verifyWith = function (...args: unknown[]) {
-          verified++;
-          return verifyWith.apply(this, args);
-        };
+        const verifier = await p.verify(pk, {
+          fallback: {
+            ...p.verification,
+            _verifier(pk) {
+              const inner = p.verification._verifier(pk);
+              return {
+                alg: inner.alg,
+                verify(...args) {
+                  verified++;
+                  return inner.verify(...args);
+                },
+              };
+            },
+          },
+        });
         // what the native one accepts is not verified again
         assertEquals(await verifier.verify(bound, msg, { context }), true);
         assertEquals(await verifier.verify(plain, msg), true);
@@ -742,8 +755,8 @@ describe("useWebCrypto", () => {
       it("should take what the native one gives for a context", async () => {
         const [pk, sk] = await p.generateKeyPair();
         const js = {
-          signer: await p.createSigner(sk, { useWebCrypto: false }),
-          verifier: await p.createVerifier(pk, { useWebCrypto: false }),
+          signer: await p.createSigner(sk, { forceFallback: true }),
+          verifier: await p.createVerifier(pk, { forceFallback: true }),
         };
         const plain = await js.signer.sign(msg);
         fakeKeys();
@@ -759,8 +772,8 @@ describe("useWebCrypto", () => {
           (args) =>
             js.verifier.verify(args[2] as Uint8Array, args[3] as Uint8Array),
         );
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
-        const verifier = await p.createVerifier(pk, { useWebCrypto: true });
+        const signer = await p.createSigner(sk, { forceFallback: false });
+        const verifier = await p.createVerifier(pk, { forceFallback: false });
         assertEquals(
           await js.verifier.verify(await signer.sign(msg), msg),
           true,
@@ -780,7 +793,7 @@ describe("useWebCrypto", () => {
         fakeKeys();
         let fail: (e: Error) => void = () => {};
         stub("sign", () => new Promise((_resolve, reject) => fail = reject));
-        const signer = await p.createSigner(sk, { useWebCrypto: true });
+        const signer = await p.createSigner(sk, { forceFallback: false });
         const signing = signer.sign(msg);
         signer.destroy();
         fail(new Error("failure"));

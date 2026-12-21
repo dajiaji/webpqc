@@ -7,18 +7,16 @@ import {
 import { describe, it } from "@std/testing/bdd";
 import * as vm from "node:vm";
 
-import * as slhdsa from "../mod.ts";
+import type * as slhdsa from "../mod.ts";
 import { SlhDsaError } from "../mod.ts";
 import {
   createInternalSigner,
   createRecorded,
   createSuite,
   createTestableSlhDsa,
+  functionsOf,
   recordArrays,
-  type SlhDsaFunctions,
 } from "./utils.ts";
-
-const mod = slhdsa as unknown as Record<string, unknown>;
 
 // The parameter sets with SHAKE, and then the ones with SHA2, which have the
 // same sizes.
@@ -36,13 +34,15 @@ const PARAMS = ["Shake", "Sha2"].flatMap((hash) =>
   // "SHAKE-128s", "SHA2-128s", ...: the name of the algorithm after "SLH-DSA-"
   const id = `${p.hash.toUpperCase()}-${p.set}`;
   // the functions which the package exports for the parameter set
-  const fns: SlhDsaFunctions = {
-    generateKeyPair: mod[`generate${name}KeyPair`],
-    deriveKeyPair: mod[`derive${name}KeyPair`],
-    createSigner: mod[`create${name}Signer`],
-    createVerifier: mod[`create${name}Verifier`],
-  } as SlhDsaFunctions;
-  for (const [key, fn] of Object.entries(fns)) {
+  const fns = functionsOf(name);
+  for (
+    const [key, fn] of Object.entries({
+      generateKeyPair: fns.generateKeyPair,
+      deriveKeyPair: fns.deriveKeyPair,
+      sign: fns.sign,
+      verify: fns.verify,
+    })
+  ) {
     if (typeof fn !== "function") {
       throw new Error(`${name}: ${key} is not exported`);
     }
@@ -164,9 +164,9 @@ PARAMS.forEach((p) =>
     describe("createSigner", () => {
       it("should create a signer which has the name of the algorithm", async () => {
         const alg = p.alg;
-        for (const useWebCrypto of [true, false]) {
+        for (const forceFallback of [true, false]) {
           const signer = await p.createSigner(new Uint8Array(4 * p.n), {
-            useWebCrypto,
+            forceFallback,
           });
           assertEquals(signer.alg, alg);
           // it cannot be changed
@@ -210,9 +210,9 @@ PARAMS.forEach((p) =>
     describe("createVerifier", () => {
       it("should create a verifier which has the name of the algorithm", async () => {
         const alg = p.alg;
-        for (const useWebCrypto of [true, false]) {
+        for (const forceFallback of [true, false]) {
           const verifier = await p.createVerifier(new Uint8Array(2 * p.n), {
-            useWebCrypto,
+            forceFallback,
           });
           assertEquals(verifier.alg, alg);
           // it cannot be changed
@@ -400,7 +400,7 @@ DETAILED_PARAMS.forEach((p) =>
         assertEquals(await ctx.verify(pk, sig, msg.subarray(0, 1)), false);
         // by this implementation as well, which hashes the message as it is
         // given, where the runtime has SLH-DSA
-        const js = await ctx.createVerifier(pk, { useWebCrypto: false });
+        const js = await ctx.createVerifier(pk, { forceFallback: true });
         assertEquals(await js.verify(sig, fake), true);
         assertEquals(await js.verify(sig, msg.subarray(0, 1)), false);
       });
@@ -1046,7 +1046,7 @@ describe("arguments which have lost their elements", () => {
 describe("arguments which do not stay as they were validated", () => {
   // by this implementation, and by default: the Web Cryptography API where
   // the runtime has SLH-DSA
-  const OPTIONS = [{ useWebCrypto: false }, {}];
+  const OPTIONS = [{ forceFallback: true }, {}];
   const detach = (v: Uint8Array<ArrayBuffer>): void => {
     structuredClone(v.buffer, { transfer: [v.buffer] });
   };
@@ -1168,9 +1168,9 @@ describe("arguments which do not stay as they were validated", () => {
       const ctx = createSlhDsaShake128f();
       const [pk, sk] = await ctx.deriveKeyPair(new Uint8Array(48).fill(7));
       const signer = asAny(
-        await createInternalSigner("SHAKE-128f", sk, { useWebCrypto: false }),
+        await createInternalSigner("SHAKE-128f", sk),
       );
-      const verifier = await ctx.createVerifier(pk, { useWebCrypto: false });
+      const verifier = await ctx.createVerifier(pk, { forceFallback: true });
       try {
         const shared = new Uint8Array(new SharedArrayBuffer(64));
         const given = new Uint8Array(shared);
@@ -1295,15 +1295,12 @@ describe("zeroization of the working buffers", () => {
     })
   );
 
-  // by this implementation, and by default: the Web Cryptography API where
-  // the runtime has SLH-DSA, with the checks which are done here
-  DETAILED_PARAMS.flatMap((p) =>
-    [{ useWebCrypto: false }, {}].map((o) => ({ p, o }))
-  ).forEach(({ p, o }) =>
-    it(`${p.name} should leave nothing behind (${JSON.stringify(o)})`, async () => {
+  // Inspect the software implementation's working buffers directly.
+  DETAILED_PARAMS.forEach((p) =>
+    it(`${p.name} should leave nothing behind`, async () => {
       const [pk, sk] = await p.generateKeyPair();
-      const signer = await createInternalSigner(p.id, sk, o);
-      const verifier = await p.createVerifier(pk, o);
+      const signer = await createInternalSigner(p.id, sk);
+      const verifier = await p.createVerifier(pk, { forceFallback: true });
       const pair = { signer, verifier };
       assertCleared(pair, p.id);
       const sig = await signer.sign(msg);
@@ -1330,7 +1327,7 @@ describe("zeroization of the working buffers", () => {
       // rejected by the private key validation
       const badSk = sk.slice();
       badSk[0] ^= 0x01;
-      const badSigner = await createInternalSigner(p.id, badSk, o);
+      const badSigner = await createInternalSigner(p.id, badSk);
       await assertRejects(() => badSigner.sign(msg), SlhDsaError);
       assertCleared({ signer: badSigner, verifier }, p.id);
       // after the private key is erased

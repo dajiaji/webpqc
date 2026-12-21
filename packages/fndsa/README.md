@@ -63,22 +63,34 @@ deno add jsr:@webpqc/fndsa
 
 ## Usage
 
+This package currently implements all operations in TypeScript. Supply the
+matching `fallback` for each factory call. Calls without one require native
+support and reject with `FnDsaError`. Set `forceFallback: true` alongside
+`fallback` to keep using TypeScript if native support becomes available.
+
+Use `fnDsa512KeyGen` for both key generation and derivation, `fnDsa512Sign` for
+signing and `fnDsa512Verify` for verification. Substitute `1024` for the other
+parameter set.
+
 ```ts
 import {
   createFnDsa512Signer,
   createFnDsa512Verifier,
+  fnDsa512KeyGen,
+  fnDsa512Sign,
+  fnDsa512Verify,
   generateFnDsa512KeyPair,
 } from "@webpqc/fndsa";
 
 // sk holds the encoded Falcon private key. Key generation discards the seed.
-const [pk, sk] = await generateFnDsa512KeyPair();
+const [pk, sk] = await generateFnDsa512KeyPair({ fallback: fnDsa512KeyGen });
 
-const signer = await createFnDsa512Signer(sk);
+const signer = await createFnDsa512Signer(sk, { fallback: fnDsa512Sign });
 const msg = new TextEncoder().encode("hello world");
 const sig = await signer.sign(msg);
 signer.destroy();
 
-const verifier = await createFnDsa512Verifier(pk);
+const verifier = await createFnDsa512Verifier(pk, { fallback: fnDsa512Verify });
 const ok = await verifier.verify(sig, msg); // true
 ```
 

@@ -1,18 +1,53 @@
-import type { WebCryptoOption } from "./native.ts";
+/** TypeScript fallback for key generation and derivation with one parameter set. */
+export interface FnDsaKeyGenFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _generateKeyPair: () => Promise<[Uint8Array, Uint8Array]>;
+  /** @internal */
+  readonly _deriveKeyPair: (
+    seed: Uint8Array,
+  ) => Promise<[Uint8Array, Uint8Array]>;
+}
 
-/**
- * Options for the factory functions of a signer and a verifier, such as
- * {@link createFnDsa512Signer} and {@link createFnDsa512Verifier}.
- */
-export interface FnDsaCreateOptions {
-  /**
-   * Whether to delegate signing and verification to the runtime's Web
-   * Cryptography API. It has no effect so far, as FN-DSA is not specified
-   * for the Web Cryptography API: this implementation always runs.
-   *
-   * - `"auto"` (default), `true` or `false`.
-   */
-  useWebCrypto?: WebCryptoOption;
+/** Selects the implementation for key generation and derivation. */
+export interface FnDsaKeyGenOptions {
+  /** Supply the matching fallback. Without it the operation rejects. */
+  fallback?: FnDsaKeyGenFallback;
+  /** Always use the supplied fallback, even if native support becomes available. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for signing with one parameter set. */
+export interface FnDsaSignFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _signer: (sk: Uint8Array) => Promise<FnDsaSignerInterface>;
+}
+
+/** Selects the implementation for signing. */
+export interface FnDsaSignerOptions {
+  /** Supply the matching fallback. Without it the operation rejects. */
+  fallback?: FnDsaSignFallback;
+  /** Always use the supplied fallback, even if native support becomes available. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for verification with one parameter set. */
+export interface FnDsaVerifyFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _verifier: (pk: Uint8Array) => Promise<FnDsaVerifierInterface>;
+}
+
+/** Selects the implementation for verification. */
+export interface FnDsaVerifierOptions {
+  /** Supply the matching fallback. Without it the operation rejects. */
+  fallback?: FnDsaVerifyFallback;
+  /** Always use the supplied fallback, even if native support becomes available. */
+  forceFallback?: boolean;
 }
 
 /**

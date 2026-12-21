@@ -9,11 +9,7 @@ import {
 } from "./hqcBase.ts";
 import { pkeEncrypt } from "./hqcEncapsulator.ts";
 import { deriveKey } from "./hqcKeyGen.ts";
-import type {
-  HqcCreateOptions,
-  HqcDecapsulatorInterface,
-} from "./interfaces.ts";
-import { assertWebCryptoOption } from "./native.ts";
+import type { HqcDecapsulatorInterface } from "./interfaces.ts";
 import { ctSizeOf, type HqcParams, multiplicityOf } from "./params.ts";
 import { RmDecoder } from "./reedMuller.ts";
 import { RsDecoder } from "./reedSolomon.ts";
@@ -24,7 +20,6 @@ import {
   constantTimeCompare,
   copyBytes,
   getCrypto,
-  ownOption,
 } from "./utils.ts";
 
 /**
@@ -212,7 +207,6 @@ export class HqcDecapsulator implements HqcDecapsulatorInterface {
   static async _create(
     params: HqcParams,
     sk: Uint8Array,
-    opts?: HqcCreateOptions,
   ): Promise<HqcDecapsulator> {
     const decapsulator = new HqcDecapsulator(params);
     let seed: Uint8Array | undefined;
@@ -221,10 +215,8 @@ export class HqcDecapsulator implements HqcDecapsulatorInterface {
       if (byteLengthOf(sk) !== SEED_BYTES) {
         throw new Error("Invalid decapsulation key");
       }
-      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       // The key is read only once, here: see copyBytes().
       seed = copyBytes(sk);
-      // Reading the option may have resized it.
       if (seed.byteLength !== SEED_BYTES) {
         throw new Error("Invalid decapsulation key");
       }
@@ -247,12 +239,10 @@ export class HqcDecapsulator implements HqcDecapsulatorInterface {
   // deno-lint-ignore require-await
   static async _generate(
     params: HqcParams,
-    opts?: HqcCreateOptions,
   ): Promise<[Uint8Array, HqcDecapsulator]> {
     const decapsulator = new HqcDecapsulator(params);
     const seed = new Uint8Array(SEED_BYTES);
     try {
-      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       getCrypto().getRandomValues(seed);
       // Key generation gives the decoded private key, which is kept instead
       // of the seed.

@@ -1,4 +1,4 @@
-import type { HybridKemParams, KemCreateOptions } from "./interfaces.ts";
+import type { HybridKemParams } from "./interfaces.ts";
 
 // The getters of %TypedArray%.prototype, which a value or a subclass of
 // Uint8Array cannot override, and which also work across realms.
@@ -66,28 +66,12 @@ export function ownOption<T extends object, K extends keyof T & string>(
 }
 
 /**
- * The options which a function of the post-quantum component is given: the
- * `useWebCrypto` of the caller, which is read as {@link ownOption} reads it,
- * and nothing else.
- *
- * The component is of another package, which may read its options with what
- * they inherit, as `@webpqc/mlkem` 3.1.0 does. So it is not given the options
- * of the caller, which inherit what something else has put in
- * `Object.prototype`: it is given none if the caller gave no `useWebCrypto`,
- * and otherwise an object without a prototype, which has nothing else.
- *
- * @param useWebCrypto The option which the options of the caller have
- *   themselves, if any.
- * @returns The options for the function of the post-quantum component.
+ * The Web Cryptography API of the runtime, if it has one.
  */
-export function pqOptionsOf(
-  useWebCrypto: KemCreateOptions["useWebCrypto"],
-): KemCreateOptions | undefined {
-  if (useWebCrypto === undefined) {
-    return undefined;
-  }
-  const opts: Record<string, unknown> = { __proto__: null, useWebCrypto };
-  return opts as KemCreateOptions;
+export function webCrypto(): SubtleCrypto | undefined {
+  // Not `globalThis` by itself, which dnt replaces with a proxy of its own
+  // in the package for npm.
+  return globalThis.crypto?.subtle;
 }
 
 /** Random octets from the runtime. */
@@ -126,4 +110,39 @@ export function paramsOf(
     );
   }
   return p;
+}
+
+/** The components of a hybrid KEM, as a fallback is made of them. */
+export interface Components<P, T> {
+  /** The hybrid KEM which the traditional component belongs to. */
+  readonly p: HybridKemParams;
+  /** The options of the function of the post-quantum component, if any. */
+  readonly pqOpts: P | undefined;
+  /** The options of the function of the traditional component, if any. */
+  readonly tOpts: T | undefined;
+}
+
+/**
+ * Checks the functions of the two components which a fallback is made of,
+ * and reads the options for them: those which `opts` has itself.
+ */
+export function componentsOf<P, T>(
+  pq: unknown,
+  t: { readonly hybrid: HybridKemParams },
+  opts: { pq?: P; t?: T } | undefined,
+): Components<P, T> {
+  const p = paramsOf(t);
+  if (typeof pq !== "function") {
+    throw new TypeError(
+      "the function of the post-quantum component must be a function",
+    );
+  }
+  if (typeof t !== "function") {
+    throw new TypeError(
+      "the function of the traditional component must be a function",
+    );
+  }
+  // Each is given to the function of its component as it is: an object of
+  // the caller's, which the function reads as it reads its options.
+  return { p, pqOpts: ownOption(opts, "pq"), tOpts: ownOption(opts, "t") };
 }

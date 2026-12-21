@@ -6,9 +6,6 @@
 
 import type { HybridKemParams } from "./interfaces.ts";
 
-/** See `KemCreateOptions.useWebCrypto`. */
-export type WebCryptoOption = boolean | "auto";
-
 /** The KEM operations, which TypeScript does not define yet. */
 export interface KemSubtle extends SubtleCrypto {
   encapsulateBits(
@@ -20,6 +17,8 @@ export interface KemSubtle extends SubtleCrypto {
     key: CryptoKey,
     ciphertext: Uint8Array<ArrayBuffer>,
   ): Promise<ArrayBuffer>;
+  /** Not in every runtime which has the operations above. */
+  getPublicKey?(key: CryptoKey, usages: KeyUsage[]): Promise<CryptoKey>;
 }
 
 /** A key in the Web Cryptography API. */
@@ -43,7 +42,9 @@ function globals(): Globals {
 }
 
 /**
- * Whether `"auto"` delegates: not on Node.js versions which warn.
+ * Whether the hybrid KEM of the Web Cryptography API is used by a function
+ * which has a fallback: not on the versions of Node.js which print a
+ * warning for it. A function without a fallback uses it there too.
  * @internal
  */
 export function nativeByDefault(
@@ -73,39 +74,19 @@ export function nativeByDefault(
 }
 
 /**
- * The option `useWebCrypto`: whether it lets the Web Cryptography API be
- * used at all.
+ * The Web Cryptography API, if it has the operations of a KEM: it may still
+ * lack the hybrid KEM. With `quiet`, which is for a caller that has a
+ * fallback, it is undefined as well where Node.js would print a warning.
  * @internal
  */
-export function webCryptoAllowed(option: WebCryptoOption | undefined): boolean {
-  if (option === false) return false;
-  if (option !== true && (option ?? "auto") !== "auto") {
-    throw new Error('useWebCrypto must be a boolean or "auto"');
-  }
-  return true;
-}
-
-/**
- * The Web Cryptography API of the runtime, if it has one and the option
- * `useWebCrypto` lets it be used.
- * @internal
- */
-export function subtleOf(
-  option: WebCryptoOption | undefined,
-): SubtleCrypto | undefined {
+export function nativeSubtle(
+  params: Pick<HybridKemParams, "node">,
+  quiet: boolean,
+): KemSubtle | undefined {
+  if (quiet && !nativeByDefault(params)) return undefined;
   // Not `globalThis` by itself, which dnt replaces with a proxy of its own
   // in the package for npm.
-  return webCryptoAllowed(option) ? globalThis.crypto?.subtle : undefined;
-}
-
-/** @internal */
-export function nativeSubtle(
-  option: WebCryptoOption | undefined,
-  params: Pick<HybridKemParams, "node">,
-): KemSubtle | undefined {
-  // The option is checked first, whatever the runtime is.
-  const subtle = subtleOf(option) as Partial<KemSubtle> | undefined;
-  if (option !== true && !nativeByDefault(params)) return undefined;
+  const subtle = globalThis.crypto?.subtle as Partial<KemSubtle> | undefined;
   return typeof subtle?.encapsulateBits === "function" &&
       typeof subtle.decapsulateBits === "function"
     ? subtle as KemSubtle
@@ -182,5 +163,44 @@ export async function generateNativeKeyPair(
   }
   // A seed which is not returned is erased.
   seed?.fill(0);
+  return undefined;
+}
+
+/**
+ * The public key of a seed, which the Web Cryptography API derives. Returns
+ * undefined if the runtime cannot.
+ * @internal
+ */
+export async function deriveNativePublicKey(
+  subtle: KemSubtle | undefined,
+  params: Pick<
+    HybridKemParams,
+    "name" | "pqPublicKeySize" | "tPublicKeySize"
+  >,
+  seed: Uint8Array,
+): Promise<Uint8Array | undefined> {
+  if (typeof subtle?.getPublicKey !== "function") return undefined;
+  const native = await importNativeKey(
+    subtle,
+    "raw-seed",
+    seed,
+    params.name,
+    "decapsulateBits",
+  );
+  if (native === undefined) return undefined;
+  try {
+    const pk = new Uint8Array(
+      await subtle.exportKey(
+        // not in the type definitions of TypeScript yet
+        "raw-public" as "raw",
+        await subtle.getPublicKey(native.key, []),
+      ),
+    );
+    if (pk.byteLength === params.pqPublicKeySize + params.tPublicKeySize) {
+      return pk;
+    }
+  } catch {
+    // falls back
+  }
   return undefined;
 }

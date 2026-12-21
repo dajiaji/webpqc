@@ -58,15 +58,20 @@ function isKey(value: unknown, key: Uint8Array): boolean {
  *
  * ```ts
  * import { ML_DSA_65, importKeyPairJwk } from "@webpqc/jose";
- * import { createMlDsa65Signer, deriveMlDsa65KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Signer,
+ *   deriveMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ *   mlDsa65Sign,
+ * } from "@webpqc/mldsa";
  *
  * async function sign(jwk: unknown, msg: Uint8Array) {
  *   const [_pk, sk] = await importKeyPairJwk(
  *     ML_DSA_65,
  *     jwk,
- *     deriveMlDsa65KeyPair,
+ *     (seed) => deriveMlDsa65KeyPair(seed, { fallback: mlDsa65KeyGen }),
  *   );
- *   const signer = await createMlDsa65Signer(sk);
+ *   const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
  *   sk.fill(0);
  *   const sig = await signer.sign(msg);
  *   signer.destroy();

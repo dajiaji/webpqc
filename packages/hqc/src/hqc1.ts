@@ -2,11 +2,46 @@ import { HqcDecapsulator } from "./hqcDecapsulator.ts";
 import { HqcEncapsulator } from "./hqcEncapsulator.ts";
 import { deriveKeyPair, generateKeyPair } from "./hqcKeyGen.ts";
 import type {
-  HqcCreateOptions,
+  HqcDecapFallback,
   HqcDecapsulatorInterface,
+  HqcDecapsulatorOptions,
+  HqcEncapFallback,
   HqcEncapsulatorInterface,
+  HqcEncapsulatorOptions,
+  HqcKeyGenFallback,
+  HqcKeyGenOptions,
 } from "./interfaces.ts";
+import { requireFallback } from "./fallback.ts";
 import { HQC_1 } from "./params.ts";
+
+// Keep the fallback initializers free of property reads for tree shaking.
+const ALG = "HQC-1";
+
+/** TypeScript fallback for {@link generateHqc1KeyPair} and {@link deriveHqc1KeyPair}. */
+export const hqc1KeyGen: HqcKeyGenFallback = /* @__PURE__ */ Object.freeze<
+  HqcKeyGenFallback
+>({
+  alg: ALG,
+  _generateKeyPair: () => generateKeyPair(HQC_1),
+  _deriveKeyPair: (seed) => deriveKeyPair(HQC_1, seed),
+});
+
+/** TypeScript fallback for {@link createHqc1Encapsulator}. */
+export const hqc1Encap: HqcEncapFallback = /* @__PURE__ */ Object.freeze<
+  HqcEncapFallback
+>({
+  alg: ALG,
+  _encapsulator: (pk) => HqcEncapsulator._create(HQC_1, pk),
+});
+
+/** TypeScript fallback for {@link createHqc1Decapsulator} and {@link generateHqc1Decapsulator}. */
+export const hqc1Decap: HqcDecapFallback = /* @__PURE__ */ Object.freeze<
+  HqcDecapFallback
+>({
+  alg: ALG,
+  _decapsulator: (sk) => HqcDecapsulator._create(HQC_1, sk),
+  _generateDecapsulator: () => HqcDecapsulator._generate(HQC_1),
+});
 
 /**
  * Generates a key pair of HQC-1 (NIST security category 1).
@@ -15,6 +50,7 @@ import { HQC_1 } from "./params.ts";
  * (`seed_kem`: the compressed format of the HQC specifications), and the
  * public key is 2241 octets in length.
  *
+ * @param opts Pass {@link hqc1KeyGen} as `fallback`. Without it the call rejects.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  *
  * @example
@@ -24,21 +60,27 @@ import { HQC_1 } from "./params.ts";
  *   createHqc1Decapsulator,
  *   createHqc1Encapsulator,
  *   generateHqc1KeyPair,
+ *   hqc1KeyGen,
+ *   hqc1Encap,
+ *   hqc1Decap,
  * } from "@webpqc/hqc";
  *
- * const [pk, sk] = await generateHqc1KeyPair();
+ * const [pk, sk] = await generateHqc1KeyPair({ fallback: hqc1KeyGen });
  *
- * const encapsulator = await createHqc1Encapsulator(pk);
+ * const encapsulator = await createHqc1Encapsulator(pk, { fallback: hqc1Encap });
  * const [ct, ssS] = await encapsulator.encap();
  *
- * const decapsulator = await createHqc1Decapsulator(sk);
+ * const decapsulator = await createHqc1Decapsulator(sk, { fallback: hqc1Decap });
  * const ssR = await decapsulator.decap(ct);
  * decapsulator.destroy();
  * // ssS and ssR contain the same bytes
  * ```
  */
-export function generateHqc1KeyPair(): Promise<[Uint8Array, Uint8Array]> {
-  return generateKeyPair(HQC_1);
+export async function generateHqc1KeyPair(
+  opts?: HqcKeyGenOptions,
+): Promise<[Uint8Array, Uint8Array]> {
+  return await requireFallback(ALG, opts, "_generateKeyPair")
+    ._generateKeyPair();
 }
 
 /**
@@ -47,12 +89,15 @@ export function generateHqc1KeyPair(): Promise<[Uint8Array, Uint8Array]> {
  * The private key is a copy of the seed, as the seed is the private key.
  *
  * @param seed A 32-octet seed (`seed_kem` in the HQC specifications).
+ * @param opts Pass {@link hqc1KeyGen} as `fallback`. Without it the call rejects.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  */
-export function deriveHqc1KeyPair(
+export async function deriveHqc1KeyPair(
   seed: Uint8Array,
+  opts?: HqcKeyGenOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  return deriveKeyPair(HQC_1, seed);
+  return await requireFallback(ALG, opts, "_deriveKeyPair")
+    ._deriveKeyPair(seed);
 }
 
 /**
@@ -62,26 +107,31 @@ export function deriveHqc1KeyPair(
  * The ciphertext is 4433 octets in length, and the shared secret 32 octets.
  *
  * @param pk A public key (2241 octets).
- * @param opts Options: see {@link HqcCreateOptions}.
+ * @param opts Pass {@link hqc1Encap} as `fallback`. Without it the call rejects.
  * @returns A promise that resolves to an {@link HqcEncapsulatorInterface} instance.
  *
  * @example
  *
  * ```ts
- * import { createHqc1Encapsulator } from "@webpqc/hqc";
+ * import {
+ *   createHqc1Encapsulator,
+ *   hqc1Encap,
+ * } from "@webpqc/hqc";
  *
  * async function encap(pk: Uint8Array) {
- *   const encapsulator = await createHqc1Encapsulator(pk);
+ *   const encapsulator = await createHqc1Encapsulator(pk, { fallback: hqc1Encap });
  *   const [ct, ss] = await encapsulator.encap();
  *   return { ct, ss };
  * }
  * ```
  */
-export function createHqc1Encapsulator(
+export async function createHqc1Encapsulator(
   pk: Uint8Array,
-  opts?: HqcCreateOptions,
+  opts?: HqcEncapsulatorOptions,
 ): Promise<HqcEncapsulatorInterface> {
-  return HqcEncapsulator._create(HQC_1, pk, opts);
+  return await requireFallback(ALG, opts, "_encapsulator")._encapsulator(
+    pk,
+  );
 }
 
 /**
@@ -92,7 +142,7 @@ export function createHqc1Encapsulator(
  * holds, when it is no longer needed.
  *
  * @param sk A private key: a 32-octet seed.
- * @param opts Options: see {@link HqcCreateOptions}.
+ * @param opts Pass {@link hqc1Decap} as `fallback`. Without it the call rejects.
  * @returns A promise that resolves to an {@link HqcDecapsulatorInterface} instance.
  *
  * @example
@@ -102,20 +152,25 @@ export function createHqc1Encapsulator(
  *   createHqc1Decapsulator,
  *   createHqc1Encapsulator,
  *   generateHqc1KeyPair,
+ *   hqc1KeyGen,
+ *   hqc1Encap,
+ *   hqc1Decap,
  * } from "@webpqc/hqc";
  *
- * const [pk, sk] = await generateHqc1KeyPair();
- * const [ct, _ss] = await (await createHqc1Encapsulator(pk)).encap();
- * const decapsulator = await createHqc1Decapsulator(sk);
+ * const [pk, sk] = await generateHqc1KeyPair({ fallback: hqc1KeyGen });
+ * const [ct, _ss] = await (await createHqc1Encapsulator(pk, { fallback: hqc1Encap })).encap();
+ * const decapsulator = await createHqc1Decapsulator(sk, { fallback: hqc1Decap });
  * const ss = await decapsulator.decap(ct);
  * decapsulator.destroy();
  * ```
  */
-export function createHqc1Decapsulator(
+export async function createHqc1Decapsulator(
   sk: Uint8Array,
-  opts?: HqcCreateOptions,
+  opts?: HqcDecapsulatorOptions,
 ): Promise<HqcDecapsulatorInterface> {
-  return HqcDecapsulator._create(HQC_1, sk, opts);
+  return await requireFallback(ALG, opts, "_decapsulator")._decapsulator(
+    sk,
+  );
 }
 
 /**
@@ -128,7 +183,7 @@ export function createHqc1Decapsulator(
  * {@link generateHqc1KeyPair}, and the private key never leaves the
  * decapsulator. Use those to store or to transfer a private key.
  *
- * @param opts Options: see {@link HqcCreateOptions}.
+ * @param opts Pass {@link hqc1Decap} as `fallback`. Without it the call rejects.
  * @returns A promise that resolves to [publicKey, decapsulator]. The public
  *   key is 2241 octets in length.
  *
@@ -138,20 +193,23 @@ export function createHqc1Decapsulator(
  * import {
  *   createHqc1Encapsulator,
  *   generateHqc1Decapsulator,
+ *   hqc1Decap,
+ *   hqc1Encap,
  * } from "@webpqc/hqc";
  *
- * const [pk, decapsulator] = await generateHqc1Decapsulator();
+ * const [pk, decapsulator] = await generateHqc1Decapsulator({ fallback: hqc1Decap });
  *
  * // The peer, which is given pk, sends ct back.
- * const [ct, ssS] = await (await createHqc1Encapsulator(pk)).encap();
+ * const [ct, ssS] = await (await createHqc1Encapsulator(pk, { fallback: hqc1Encap })).encap();
  *
  * const ssR = await decapsulator.decap(ct);
  * decapsulator.destroy();
  * // ssS and ssR contain the same bytes
  * ```
  */
-export function generateHqc1Decapsulator(
-  opts?: HqcCreateOptions,
+export async function generateHqc1Decapsulator(
+  opts?: HqcDecapsulatorOptions,
 ): Promise<[Uint8Array, HqcDecapsulatorInterface]> {
-  return HqcDecapsulator._generate(HQC_1, opts);
+  return await requireFallback(ALG, opts, "_generateDecapsulator")
+    ._generateDecapsulator();
 }

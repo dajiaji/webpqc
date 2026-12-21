@@ -33,12 +33,15 @@ import type { JwkUsage } from "./types.ts";
  *
  * ```ts
  * import { checkJwkUsage, importPublicJwk, ML_DSA_65 } from "@webpqc/jose";
- * import { createMlDsa65Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Verifier,
+ *   mlDsa65Verify,
+ * } from "@webpqc/mldsa";
  *
  * async function verifierOf(jwk: unknown) {
  *   // Not a key which is for encryption, or which does not verify.
  *   checkJwkUsage(jwk, { use: "sig", keyOps: ["verify"] });
- *   return await createMlDsa65Verifier(importPublicJwk(ML_DSA_65, jwk));
+ *   return await createMlDsa65Verifier(importPublicJwk(ML_DSA_65, jwk), { fallback: mlDsa65Verify });
  * }
  * ```
  */

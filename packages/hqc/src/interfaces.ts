@@ -1,24 +1,57 @@
-import type { WebCryptoOption } from "./native.ts";
+/** TypeScript fallback for key generation and derivation with one parameter set. */
+export interface HqcKeyGenFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _generateKeyPair: () => Promise<[Uint8Array, Uint8Array]>;
+  /** @internal */
+  readonly _deriveKeyPair: (
+    seed: Uint8Array,
+  ) => Promise<[Uint8Array, Uint8Array]>;
+}
 
-/**
- * Options for the factory functions of an encapsulator and a decapsulator,
- * such as {@link createHqc3Encapsulator}, {@link createHqc3Decapsulator} and
- * {@link generateHqc3Decapsulator}.
- */
-export interface HqcCreateOptions {
-  /**
-   * Whether to delegate encapsulation and decapsulation to the runtime's Web
-   * Cryptography API, falling back to this implementation where it cannot:
-   *
-   * - `"auto"` (default) and `true`: if available.
-   * - `false`: never.
-   *
-   * It has no effect so far: nothing specifies HQC in the Web Cryptography
-   * API, and no runtime has it, so this implementation always runs. The
-   * option is the one of `@webpqc/mlkem`, and is there so that an
-   * application need not change when a runtime has HQC.
-   */
-  useWebCrypto?: WebCryptoOption;
+/** Selects the implementation for key generation and derivation. */
+export interface HqcKeyGenOptions {
+  /** Supply the matching fallback. Without it the operation rejects. */
+  fallback?: HqcKeyGenFallback;
+  /** Always use the supplied fallback, even if native support becomes available. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for encapsulation with one parameter set. */
+export interface HqcEncapFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _encapsulator: (pk: Uint8Array) => Promise<HqcEncapsulatorInterface>;
+}
+
+/** Selects the implementation for encapsulation. */
+export interface HqcEncapsulatorOptions {
+  /** Supply the matching fallback. Without it the operation rejects. */
+  fallback?: HqcEncapFallback;
+  /** Always use the supplied fallback, even if native support becomes available. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for decapsulation with one parameter set. */
+export interface HqcDecapFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _decapsulator: (sk: Uint8Array) => Promise<HqcDecapsulatorInterface>;
+  /** @internal */
+  readonly _generateDecapsulator: () => Promise<
+    [Uint8Array, HqcDecapsulatorInterface]
+  >;
+}
+
+/** Selects the implementation for decapsulation. */
+export interface HqcDecapsulatorOptions {
+  /** Supply the matching fallback. Without it the operation rejects. */
+  fallback?: HqcDecapFallback;
+  /** Always use the supplied fallback, even if native support becomes available. */
+  forceFallback?: boolean;
 }
 
 /**

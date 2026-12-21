@@ -39,10 +39,15 @@ import type { JwtClaims, JwtSignOptions } from "./types.ts";
  *
  * ```ts
  * import { signJwt } from "@webpqc/jose";
- * import { createMlDsa65Signer, generateMlDsa65KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Signer,
+ *   generateMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ *   mlDsa65Sign,
+ * } from "@webpqc/mldsa";
  *
- * const [, sk] = await generateMlDsa65KeyPair();
- * const signer = await createMlDsa65Signer(sk);
+ * const [, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
+ * const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
  * const now = Math.floor(Date.now() / 1000);
  * const jwt = await signJwt(
  *   signer,

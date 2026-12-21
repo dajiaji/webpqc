@@ -134,6 +134,10 @@ async function verify(
   for (let k = 0; k < libs.length; k++) {
     const keys = await adapters[k].generateKeyPair();
     const origin = `${suite.id}: keys by ${libs[k].id}`;
+    // Other libraries may provide only an expanded private key. Still
+    // test their public keys with every native implementation.
+    const canImport = (i: number) =>
+      !all[i].requiresSeed || keys.seed !== undefined;
     if (suite.kind === "kem") {
       const kems = adapters as readonly KemAdapter[];
       for (let s = 0; s < libs.length; s++) {
@@ -141,7 +145,7 @@ async function verify(
         const { ct, ss } = await (await kems[s].importPublicKey(keys.pk))
           .encap();
         for (let r = 0; r < libs.length; r++) {
-          if (!can(r, "decap")) continue;
+          if (!can(r, "decap") || !canImport(r)) continue;
           const decapsulator = await kems[r].importPrivateKey(keys);
           if (!equal(await decapsulator.decap(ct), ss)) {
             throw new Error(
@@ -155,7 +159,8 @@ async function verify(
       continue;
     }
     const dsas = adapters as readonly DsaAdapter[];
-    const s = (k + 1) % libs.length;
+    let s = (k + 1) % libs.length;
+    if (!canImport(s)) s = 0; // The TypeScript adapter accepts both forms.
     if (!can(s, "sign")) continue;
     const sig = await (await dsas[s].importPrivateKey(keys)).sign(msg);
     for (let v = 0; v < libs.length; v++) {

@@ -7,7 +7,7 @@ import {
   deriveX25519KeyPair,
   HybridKemError,
   x25519,
-  type X25519CreateOptions,
+  type X25519Options,
 } from "../mod.ts";
 import { notSupported, original, restore, stub } from "./subtle.ts";
 import {
@@ -22,10 +22,19 @@ import {
 import { loadVectors } from "./vectors.ts";
 
 const SUITE = SUITES[0];
-const OPTIONS = Object.entries(SUITE.options);
+// Every way of the options in which X25519 works on every runtime.
+const OPTIONS: [string, X25519Options | undefined][] = [
+  ["no options", undefined],
+  ["fallback", { fallback: x25519 }],
+  ["fallback, forceFallback: false", {
+    fallback: x25519,
+    forceFallback: false,
+  }],
+  ["fallback, forceFallback: true", JS],
+];
 const isX25519 = (name: string) => name === "X25519";
 const NO_X25519 =
-  "X25519 of the Web Cryptography API is not available: pass the option x25519";
+  "X25519 of the Web Cryptography API is not available: pass the option fallback";
 
 const P = 2n ** 255n - 19n;
 
@@ -332,9 +341,9 @@ describe("X25519 as a component", () => {
     });
   }
 
-  describe("useWebCrypto and x25519", () => {
+  describe("fallback and forceFallback", () => {
     /** Derives, encapsulates with and without a seed, and decapsulates. */
-    async function run(opts?: X25519CreateOptions): Promise<void> {
+    async function run(opts?: X25519Options): Promise<void> {
       const seed = random();
       const [pk, sk] = await deriveX25519KeyPair(seed, opts);
       assertEquals(pk, x25519(seed, BASE));
@@ -364,11 +373,10 @@ describe("X25519 as a component", () => {
     const total = (counters: { calls: number }[]) =>
       counters.reduce((sum, c) => sum + c.calls, 0);
 
-    it("should reject an invalid option", async () => {
-      // null is no option, as in @webpqc/mlkem
-      for (const useWebCrypto of ["yes", "false", 1, 0, {}]) {
-        const invalid = { useWebCrypto, x25519 } as X25519CreateOptions;
-        const message = 'useWebCrypto must be a boolean or "auto"';
+    it("should reject an invalid forceFallback", async () => {
+      for (const forceFallback of ["yes", "false", 1, 0, {}, null]) {
+        const invalid = { fallback: x25519, forceFallback } as X25519Options;
+        const message = "forceFallback must be a boolean";
         await assertRejects(
           () => deriveX25519KeyPair(random(), invalid),
           HybridKemError,
@@ -387,18 +395,47 @@ describe("X25519 as a component", () => {
       }
     });
 
-    it("should use the Web Cryptography API, and not x25519, where it has X25519", async () => {
+    it("should use the Web Cryptography API, and not the fallback, where it has X25519", async () => {
       // Every runtime which the tests run on has it.
-      for (const useWebCrypto of [undefined, "auto", true] as const) {
+      for (const forceFallback of [undefined, false]) {
         const counters = count();
         const s = spy();
-        await run({ useWebCrypto, x25519: s.x25519 });
-        assertEquals(s.calls, 0, `${useWebCrypto}`);
-        assertNotEquals(total(counters), 0, `${useWebCrypto}`);
+        await run({ fallback: s.x25519, forceFallback });
+        assertEquals(s.calls, 0, `${forceFallback}`);
+        assertNotEquals(total(counters), 0, `${forceFallback}`);
         restore();
 
-        // and without x25519
-        await run(useWebCrypto === undefined ? undefined : { useWebCrypto });
+        // and without the fallback
+        await run(forceFallback === undefined ? undefined : { forceFallback });
+      }
+    });
+
+    it("should read each option once", async () => {
+      for (const forceFallback of [undefined, false, true]) {
+        const reads = { fallback: 0, forceFallback: 0 };
+        const opts = {
+          get fallback() {
+            reads.fallback++;
+            return x25519;
+          },
+          get forceFallback() {
+            reads.forceFallback++;
+            return forceFallback;
+          },
+        };
+        const seed = random();
+        const [pk, sk] = await deriveX25519KeyPair(seed, opts);
+        assertEquals(reads, { fallback: 1, forceFallback: 1 });
+        // when it is created, and not again when it is used
+        const sender = await createX25519Encapsulator(pk, opts);
+        assertEquals(reads, { fallback: 2, forceFallback: 2 });
+        await sender.encap();
+        await sender.encap({ seed: random() });
+        const recipient = await createX25519Decapsulator(sk, opts);
+        assertEquals(reads, { fallback: 3, forceFallback: 3 });
+        await recipient.decap(pk);
+        recipient.destroy();
+        assertEquals(reads, { fallback: 3, forceFallback: 3 });
       }
     });
 
@@ -415,48 +452,190 @@ describe("X25519 as a component", () => {
       assertEquals(importKey.calls, 0);
     });
 
-    it("should use x25519 only if useWebCrypto is false", async () => {
+    it("should use the fallback only if forceFallback is true", async () => {
       const counters = count();
       const s = spy();
-      await run({ useWebCrypto: false, x25519: s.x25519 });
+      await run({ fallback: s.x25519, forceFallback: true });
       assertNotEquals(s.calls, 0);
       assertEquals(total(counters), 0);
     });
 
-    it("should reject if useWebCrypto is false without x25519", async () => {
+    it("should reject forceFallback without a fallback", async () => {
       const counters = count();
-      const opts = { useWebCrypto: false };
+      const opts = { forceFallback: true };
+      const message = "forceFallback needs the option fallback";
       await assertRejects(
         () => deriveX25519KeyPair(random(), opts),
         HybridKemError,
-        NO_X25519,
+        message,
       );
       // when it is created, not when it is first used
       await assertRejects(
         () => createX25519Encapsulator(BASE, opts),
         HybridKemError,
-        NO_X25519,
+        message,
       );
       await assertRejects(
         () => createX25519Decapsulator(random(), opts),
         HybridKemError,
-        NO_X25519,
+        message,
       );
       assertEquals(total(counters), 0);
     });
 
-    it("should fall back to x25519 where the runtime has no X25519", async () => {
-      for (const useWebCrypto of [undefined, "auto", true] as const) {
+    it("should fall back where the runtime has no X25519", async () => {
+      for (const forceFallback of [undefined, false]) {
         const importKey = stub("importKey", isX25519, notSupported);
         const generateKey = stub("generateKey", isX25519, notSupported);
         const deriveBits = stub("deriveBits", isX25519, notSupported);
         const s = spy();
-        await run({ useWebCrypto, x25519: s.x25519 });
-        assertNotEquals(s.calls, 0, `${useWebCrypto}`);
-        assertNotEquals(importKey.calls, 0, `${useWebCrypto}`);
+        await run({ fallback: s.x25519, forceFallback });
+        assertNotEquals(s.calls, 0, `${forceFallback}`);
+        assertNotEquals(importKey.calls, 0, `${forceFallback}`);
         // What is not imported is not used.
-        assertEquals(generateKey.calls, 0, `${useWebCrypto}`);
-        assertEquals(deriveBits.calls, 0, `${useWebCrypto}`);
+        assertEquals(generateKey.calls, 0, `${forceFallback}`);
+        assertEquals(deriveBits.calls, 0, `${forceFallback}`);
+        restore();
+      }
+    });
+
+    // A runtime which has a part of X25519 only.
+    const partial: [string, () => void][] = [
+      ["no public key", () =>
+        stub(
+          "importKey",
+          isX25519,
+          (args) =>
+            args[0] === "raw"
+              ? notSupported()
+              : original("importKey")!.apply(crypto.subtle, args),
+        )],
+      ["no deriveBits", () => stub("deriveBits", isX25519, notSupported)],
+    ];
+
+    it("should fall back for what the runtime does not do of X25519", async () => {
+      for (const [what, fail] of partial) {
+        for (const forceFallback of [undefined, false]) {
+          fail();
+          const s = spy();
+          await run({ fallback: s.x25519, forceFallback });
+          assertNotEquals(s.calls, 0, what);
+          restore();
+        }
+      }
+    });
+
+    it("should reject what the runtime does not do of X25519, without a fallback", async () => {
+      const seed = random();
+      const pk = x25519(seed, BASE);
+      for (const [what, fail] of partial) {
+        fail();
+        await assertRejects(
+          () => deriveX25519KeyPair(seed),
+          HybridKemError,
+          undefined,
+          what,
+        );
+        await assertRejects(
+          () => createX25519Decapsulator(seed),
+          HybridKemError,
+          undefined,
+          what,
+        );
+        await assertRejects(
+          async () => {
+            // when it is created, or when it is used
+            const sender = await createX25519Encapsulator(pk);
+            await sender.encap({ seed: random() });
+          },
+          HybridKemError,
+          undefined,
+          what,
+        );
+        restore();
+      }
+    });
+
+    it("should not import a scalar where the public key is not imported", async () => {
+      const seed = random();
+      const pk = x25519(seed, BASE);
+      partial[0][1]();
+      const s = spy();
+      const sender = await createX25519Encapsulator(pk, { fallback: s.x25519 });
+      restore();
+      // The runtime would take the scalar now, and has nothing to multiply.
+      const importKey = stub("importKey", isX25519);
+      const generateKey = stub("generateKey", isX25519);
+      const [ct, ss] = await sender.encap();
+      assertEquals(ss, x25519(seed, ct));
+      const k = random();
+      assertEquals(await sender.encap({ seed: k }), [
+        x25519(k, BASE),
+        x25519(k, pk),
+      ]);
+      assertEquals(importKey.calls, 0);
+      assertEquals(generateKey.calls, 0);
+      assertEquals(s.calls, 4);
+    });
+
+    it("should fall back for the u-coordinate which the runtime fails", async () => {
+      const seed = random();
+      const u = x25519(random(), BASE);
+      const s = spy();
+      const recipient = await createX25519Decapsulator(seed, {
+        fallback: s.x25519,
+      });
+      assertEquals(s.calls, 0);
+      let failing = true;
+      const deriveBits = stub(
+        "deriveBits",
+        isX25519,
+        (args) =>
+          failing
+            ? Promise.reject(new DOMException("no", "OperationError"))
+            : original("deriveBits")!.apply(crypto.subtle, args),
+      );
+      assertEquals(await recipient.decap(u), x25519(seed, u));
+      assertEquals(deriveBits.calls, 1);
+      assertEquals(s.calls, 1);
+      // The next one is the runtime's again.
+      failing = false;
+      assertEquals(await recipient.decap(u), x25519(seed, u));
+      assertEquals(deriveBits.calls, 2);
+      assertEquals(s.calls, 1);
+      recipient.destroy();
+    });
+
+    it("should not fall back with a scalar which is erased", async () => {
+      const seed = random();
+      const u = x25519(random(), BASE);
+      for (const fallback of [undefined, spy()]) {
+        const recipient = await createX25519Decapsulator(seed, {
+          fallback: fallback?.x25519,
+        });
+        // The runtime fails after destroy() is called.
+        stub(
+          "deriveBits",
+          isX25519,
+          () =>
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("failure")), 0)
+            ),
+        );
+        const decapsulating = recipient.decap(u);
+        recipient.destroy();
+        // with or without a fallback, and not with what the runtime says
+        await assertRejects(
+          () => decapsulating,
+          HybridKemError,
+          "the decapsulator has been destroyed",
+        );
+        assertEquals(fallback?.calls ?? 0, 0);
+        await assertRejects(
+          () => recipient.decap(u),
+          HybridKemError,
+          "the decapsulator has been destroyed",
+        );
         restore();
       }
     });
@@ -475,7 +654,7 @@ describe("X25519 as a component", () => {
         return original("importKey")!.apply(crypto.subtle, args);
       });
       const seed = random();
-      // without x25519: the runtime has X25519
+      // without a fallback: the runtime has X25519
       const recipient = await createX25519Decapsulator(seed);
       for (const u of LOW_ORDER) {
         const hex = bytesToHex(u);
@@ -498,7 +677,7 @@ describe("X25519 as a component", () => {
       const seed = random();
       const [pk] = await deriveX25519KeyPair(seed);
       const s = spy();
-      for (const opts of [undefined, { x25519: s.x25519 }]) {
+      for (const opts of [undefined, { fallback: s.x25519 }]) {
         const sender = await createX25519Encapsulator(pk, opts);
         const generateKey = stub("generateKey", isX25519, notSupported);
         const importKey = stub("importKey", isX25519);
@@ -513,11 +692,10 @@ describe("X25519 as a component", () => {
       }
     });
 
-    it("should reject where the runtime has no X25519, without x25519", async () => {
-      for (const useWebCrypto of [undefined, "auto", true] as const) {
+    it("should reject where the runtime has no X25519, without a fallback", async () => {
+      for (const opts of [undefined, {}, { forceFallback: false }]) {
         stub("importKey", isX25519, notSupported);
         stub("generateKey", isX25519, notSupported);
-        const opts = { useWebCrypto };
         await assertRejects(
           () => deriveX25519KeyPair(random(), opts),
           HybridKemError,
@@ -537,18 +715,34 @@ describe("X25519 as a component", () => {
       }
     });
 
-    it("should reject what is not a function as x25519", async () => {
-      for (const bad of ["x25519", 1, {}, null]) {
-        const opts = {
-          useWebCrypto: false,
-          x25519: bad,
-        } as unknown as X25519CreateOptions;
-        await assertRejects(
-          () => createX25519Encapsulator(BASE, opts),
-          HybridKemError,
-          NO_X25519,
-        );
+    it("should reject what is not a function as the fallback", async () => {
+      const counters = count();
+      const message = "fallback must be X25519 in TypeScript: a function";
+      for (const bad of ["x25519", 1, {}, null, true]) {
+        // whether it would be used or not
+        for (const forceFallback of [undefined, false, true]) {
+          const opts = {
+            fallback: bad,
+            forceFallback,
+          } as unknown as X25519Options;
+          await assertRejects(
+            () => deriveX25519KeyPair(random(), opts),
+            HybridKemError,
+            message,
+          );
+          await assertRejects(
+            () => createX25519Encapsulator(BASE, opts),
+            HybridKemError,
+            message,
+          );
+          await assertRejects(
+            () => createX25519Decapsulator(random(), opts),
+            HybridKemError,
+            message,
+          );
+        }
       }
+      assertEquals(total(counters), 0);
     });
 
     it("should reject an output of x25519 which is not 32 octets", async () => {
@@ -560,7 +754,7 @@ describe("X25519 as a component", () => {
           [undefined, "must be a Uint8Array"],
         ] as [Uint8Array, string][]
       ) {
-        const opts = { useWebCrypto: false, x25519: () => bad };
+        const opts = { fallback: () => bad, forceFallback: true };
         await assertRejects(
           () => deriveX25519KeyPair(random(), opts),
           HybridKemError,
@@ -582,10 +776,10 @@ describe("X25519 as a component", () => {
 
     it("should wrap what x25519 throws", async () => {
       const opts = {
-        useWebCrypto: false,
-        x25519: () => {
+        fallback: () => {
           throw new TypeError("broken");
         },
+        forceFallback: true,
       };
       await assertRejects(
         () => deriveX25519KeyPair(random(), opts),
@@ -597,7 +791,7 @@ describe("X25519 as a component", () => {
     it("should not ask x25519 for a u-coordinate of low order", async () => {
       // such as the one of hpke-js, which throws for it
       const s = spy();
-      const opts = { useWebCrypto: false, x25519: s.x25519 };
+      const opts = { fallback: s.x25519, forceFallback: true };
       const recipient = await createX25519Decapsulator(random(), opts);
       const calls = s.calls;
       for (const u of LOW_ORDER) {

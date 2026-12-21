@@ -1,20 +1,110 @@
 import type {
-  MlKemCreateOptions,
+  MlKemDecapFallback,
   MlKemDecapsulatorInterface,
+  MlKemDecapsulatorOptions,
+  MlKemEncapFallback,
   MlKemEncapsulatorInterface,
+  MlKemEncapsulatorOptions,
+  MlKemKeyGenFallback,
+  MlKemKeyGenOptions,
 } from "./interfaces.ts";
+import {
+  createDecapsulator,
+  createEncapsulator,
+  deriveKeyPair,
+  generateDecapsulator,
+  generateKeyPair,
+} from "./kem.ts";
 import { MlKemDecapsulator } from "./mlKemDecapsulator.ts";
 import { MlKemEncapsulator } from "./mlKemEncapsulator.ts";
 import {
-  deriveKeyPair,
+  deriveKeyPair as deriveKeyPairTs,
   expandPrivateKey,
-  generateKeyPair,
+  generateKeyPair as generateKeyPairTs,
 } from "./mlKemKeyGen.ts";
 import {
+  ML_KEM_1024,
   ML_KEM_1024_DECAP,
   ML_KEM_1024_ENCAP,
   ML_KEM_1024_KEYGEN,
 } from "./params.ts";
+
+// The functions use the runtime's Web Cryptography API, and refer to nothing
+// of the implementation in TypeScript, which is what the three values below
+// are: an application bundles of it what it passes as the option `fallback`.
+// They are plain literals, so that a bundler drops the ones which are not
+// used.
+
+/**
+ * The key generation of ML-KEM-1024 in TypeScript: the option `fallback` of
+ * {@link generateMlKem1024KeyPair} and {@link deriveMlKem1024KeyPair}, for the
+ * runtimes whose Web Cryptography API does not have ML-KEM-1024.
+ *
+ * @example
+ *
+ * ```ts
+ * import { generateMlKem1024KeyPair, mlKem1024KeyGen } from "@webpqc/mlkem";
+ *
+ * const [pk, sk] = await generateMlKem1024KeyPair({ fallback: mlKem1024KeyGen });
+ * ```
+ */
+export const mlKem1024KeyGen: MlKemKeyGenFallback = {
+  alg: "ML-KEM-1024",
+  _generateKeyPair: () => generateKeyPairTs(ML_KEM_1024_KEYGEN),
+  _deriveKeyPair: (seed) => deriveKeyPairTs(ML_KEM_1024_KEYGEN, seed),
+};
+
+/**
+ * The encapsulation of ML-KEM-1024 in TypeScript: the option `fallback` of
+ * {@link createMlKem1024Encapsulator}, for the runtimes whose Web Cryptography
+ * API does not have ML-KEM-1024, and for encapsulation with a `seed`.
+ *
+ * @example
+ *
+ * ```ts
+ * import { createMlKem1024Encapsulator, mlKem1024Encap } from "@webpqc/mlkem";
+ *
+ * async function encap(pk: Uint8Array) {
+ *   const encapsulator = await createMlKem1024Encapsulator(pk, {
+ *     fallback: mlKem1024Encap,
+ *   });
+ *   return await encapsulator.encap();
+ * }
+ * ```
+ */
+export const mlKem1024Encap: MlKemEncapFallback = {
+  alg: "ML-KEM-1024",
+  _encapsulator: (pk) => MlKemEncapsulator._create(ML_KEM_1024_ENCAP, pk),
+};
+
+/**
+ * The decapsulation of ML-KEM-1024 in TypeScript: the option `fallback` of
+ * {@link createMlKem1024Decapsulator} and {@link generateMlKem1024Decapsulator},
+ * for the runtimes whose Web Cryptography API does not have ML-KEM-1024, and
+ * for a private key in the expanded form.
+ *
+ * @example
+ *
+ * ```ts
+ * import { createMlKem1024Decapsulator, mlKem1024Decap } from "@webpqc/mlkem";
+ *
+ * async function decap(sk: Uint8Array, ct: Uint8Array) {
+ *   const decapsulator = await createMlKem1024Decapsulator(sk, {
+ *     fallback: mlKem1024Decap,
+ *   });
+ *   try {
+ *     return await decapsulator.decap(ct);
+ *   } finally {
+ *     decapsulator.destroy();
+ *   }
+ * }
+ * ```
+ */
+export const mlKem1024Decap: MlKemDecapFallback = {
+  alg: "ML-KEM-1024",
+  _decapsulator: (sk) => MlKemDecapsulator._create(ML_KEM_1024_DECAP, sk),
+  _generateDecapsulator: () => MlKemDecapsulator._generate(ML_KEM_1024_DECAP),
+};
 
 /**
  * Generates a key pair of ML-KEM-1024 (NIST security category 5).
@@ -22,10 +112,11 @@ import {
  * The private key is the 64-octet seed of FIPS 203 (`d || z`), and the public
  * key is 1568 octets in length.
  *
- * The runtime's Web Cryptography API generates the key pair if it is
- * delegated to and has the parameter set, and this implementation otherwise.
+ * The runtime's Web Cryptography API generates the key pair. Where it does
+ * not have ML-KEM-1024, the option `fallback` does, which is
+ * {@link mlKem1024KeyGen}, and the call rejects without.
  *
- * @param opts Options: see {@link MlKemCreateOptions}.
+ * @param opts Options: see {@link MlKemKeyGenOptions}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  *
  * @example
@@ -35,23 +126,30 @@ import {
  *   createMlKem1024Decapsulator,
  *   createMlKem1024Encapsulator,
  *   generateMlKem1024KeyPair,
+ *   mlKem1024Decap,
+ *   mlKem1024Encap,
+ *   mlKem1024KeyGen,
  * } from "@webpqc/mlkem";
  *
- * const [pk, sk] = await generateMlKem1024KeyPair();
+ * const [pk, sk] = await generateMlKem1024KeyPair({ fallback: mlKem1024KeyGen });
  *
- * const encapsulator = await createMlKem1024Encapsulator(pk);
+ * const encapsulator = await createMlKem1024Encapsulator(pk, {
+ *   fallback: mlKem1024Encap,
+ * });
  * const [ct, ssS] = await encapsulator.encap();
  *
- * const decapsulator = await createMlKem1024Decapsulator(sk);
+ * const decapsulator = await createMlKem1024Decapsulator(sk, {
+ *   fallback: mlKem1024Decap,
+ * });
  * const ssR = await decapsulator.decap(ct);
  * decapsulator.destroy();
  * // ssS and ssR contain the same bytes
  * ```
  */
 export function generateMlKem1024KeyPair(
-  opts?: MlKemCreateOptions,
+  opts?: MlKemKeyGenOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  return generateKeyPair(ML_KEM_1024_KEYGEN, opts);
+  return generateKeyPair(ML_KEM_1024, opts);
 }
 
 /**
@@ -59,13 +157,19 @@ export function generateMlKem1024KeyPair(
  *
  * The private key is a copy of the seed, as the seed is the private key.
  *
+ * The runtime's Web Cryptography API derives the public key. Where it does
+ * not have ML-KEM-1024, the option `fallback` does, which is
+ * {@link mlKem1024KeyGen}, and the call rejects without.
+ *
  * @param seed A 64-octet seed (`d || z` in FIPS 203).
+ * @param opts Options: see {@link MlKemKeyGenOptions}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  */
 export function deriveMlKem1024KeyPair(
   seed: Uint8Array,
+  opts?: MlKemKeyGenOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  return deriveKeyPair(ML_KEM_1024_KEYGEN, seed);
+  return deriveKeyPair(ML_KEM_1024, seed, opts);
 }
 
 /**
@@ -73,7 +177,11 @@ export function deriveMlKem1024KeyPair(
  * decapsulation key of FIPS 203, which is 3168 octets in length.
  *
  * It is for interoperability with an implementation which needs the
- * expanded form. {@link createMlKem1024Decapsulator} accepts both of them.
+ * expanded form. {@link createMlKem1024Decapsulator} accepts both of them,
+ * the expanded form with the option `fallback` only.
+ *
+ * The implementation in TypeScript expands it on every runtime, as the Web
+ * Cryptography API does not give the expanded form.
  *
  * @param seed A 64-octet seed (`d || z` in FIPS 203).
  * @returns A promise that resolves to the private key in the expanded form.
@@ -90,17 +198,23 @@ export function expandMlKem1024PrivateKey(
  *
  * The ciphertext is 1568 octets in length, and the shared secret 32 octets.
  *
+ * The runtime's Web Cryptography API encapsulates. Where it does not have
+ * ML-KEM-1024, the option `fallback` does, which is {@link mlKem1024Encap},
+ * and the call rejects without.
+ *
  * @param pk A public key (1568 octets).
- * @param opts Options: see {@link MlKemCreateOptions}.
+ * @param opts Options: see {@link MlKemEncapsulatorOptions}.
  * @returns A promise that resolves to an {@link MlKemEncapsulatorInterface} instance.
  *
  * @example
  *
  * ```ts
- * import { createMlKem1024Encapsulator } from "@webpqc/mlkem";
+ * import { createMlKem1024Encapsulator, mlKem1024Encap } from "@webpqc/mlkem";
  *
  * async function encap(pk: Uint8Array) {
- *   const encapsulator = await createMlKem1024Encapsulator(pk);
+ *   const encapsulator = await createMlKem1024Encapsulator(pk, {
+ *     fallback: mlKem1024Encap,
+ *   });
  *   const [ct, ss] = await encapsulator.encap();
  *   return { ct, ss };
  * }
@@ -108,9 +222,9 @@ export function expandMlKem1024PrivateKey(
  */
 export function createMlKem1024Encapsulator(
   pk: Uint8Array,
-  opts?: MlKemCreateOptions,
+  opts?: MlKemEncapsulatorOptions,
 ): Promise<MlKemEncapsulatorInterface> {
-  return MlKemEncapsulator._create(ML_KEM_1024_ENCAP, pk, opts);
+  return createEncapsulator(ML_KEM_1024, pk, opts);
 }
 
 /**
@@ -120,9 +234,15 @@ export function createMlKem1024Encapsulator(
  * Call `destroy()` of the decapsulator to erase the private key which it
  * holds, when it is no longer needed.
  *
+ * The runtime's Web Cryptography API decapsulates. Where it does not have
+ * ML-KEM-1024, and for a private key in the expanded form, the option
+ * `fallback` does, which is {@link mlKem1024Decap}, and the call rejects
+ * without. Without it, the decapsulator keeps the private key in the Web
+ * Cryptography API only.
+ *
  * @param sk A private key: a 64-octet seed, or a decapsulation key of
  *   FIPS 203 (3168 octets).
- * @param opts Options: see {@link MlKemCreateOptions}.
+ * @param opts Options: see {@link MlKemDecapsulatorOptions}.
  * @returns A promise that resolves to an {@link MlKemDecapsulatorInterface} instance.
  *
  * @example
@@ -132,20 +252,28 @@ export function createMlKem1024Encapsulator(
  *   createMlKem1024Decapsulator,
  *   createMlKem1024Encapsulator,
  *   generateMlKem1024KeyPair,
+ *   mlKem1024Decap,
+ *   mlKem1024Encap,
+ *   mlKem1024KeyGen,
  * } from "@webpqc/mlkem";
  *
- * const [pk, sk] = await generateMlKem1024KeyPair();
- * const [ct, _ss] = await (await createMlKem1024Encapsulator(pk)).encap();
- * const decapsulator = await createMlKem1024Decapsulator(sk);
+ * const [pk, sk] = await generateMlKem1024KeyPair({ fallback: mlKem1024KeyGen });
+ * const encapsulator = await createMlKem1024Encapsulator(pk, {
+ *   fallback: mlKem1024Encap,
+ * });
+ * const [ct, _ss] = await encapsulator.encap();
+ * const decapsulator = await createMlKem1024Decapsulator(sk, {
+ *   fallback: mlKem1024Decap,
+ * });
  * const ss = await decapsulator.decap(ct);
  * decapsulator.destroy();
  * ```
  */
 export function createMlKem1024Decapsulator(
   sk: Uint8Array,
-  opts?: MlKemCreateOptions,
+  opts?: MlKemDecapsulatorOptions,
 ): Promise<MlKemDecapsulatorInterface> {
-  return MlKemDecapsulator._create(ML_KEM_1024_DECAP, sk, opts);
+  return createDecapsulator(ML_KEM_1024, sk, opts);
 }
 
 /**
@@ -153,18 +281,18 @@ export function createMlKem1024Decapsulator(
  * creates a decapsulator which holds its private key: for a key pair which
  * is used and thrown away.
  *
- * It keeps the private key as key generation leaves it, where
- * {@link createMlKem1024Decapsulator} derives it from the seed again after
- * {@link generateMlKem1024KeyPair}, and the private key never leaves the
- * decapsulator. Use those to store or to transfer a private key.
+ * The private key never leaves the decapsulator. Use
+ * {@link generateMlKem1024KeyPair} and {@link createMlKem1024Decapsulator} to
+ * store or to transfer a private key.
  *
- * If the runtime's Web Cryptography API generates the key pair, which it
- * does if it is delegated to and has the parameter set, the private key
+ * The runtime's Web Cryptography API generates the key pair. The private key
  * stays there and cannot be exported: this implementation never has it.
- * `decap` then rejects if the Web Cryptography API fails, as there is no
- * key to fall back with.
+ * `decap` then rejects if the Web Cryptography API fails, as there is no key
+ * to fall back with. Where the runtime does not have ML-KEM-1024, the option
+ * `fallback` generates the key pair, which is {@link mlKem1024Decap}, and the
+ * call rejects without.
  *
- * @param opts Options: see {@link MlKemCreateOptions}.
+ * @param opts Options: see {@link MlKemDecapsulatorOptions}.
  * @returns A promise that resolves to [publicKey, decapsulator]. The public
  *   key is 1568 octets in length.
  *
@@ -174,12 +302,19 @@ export function createMlKem1024Decapsulator(
  * import {
  *   createMlKem1024Encapsulator,
  *   generateMlKem1024Decapsulator,
+ *   mlKem1024Decap,
+ *   mlKem1024Encap,
  * } from "@webpqc/mlkem";
  *
- * const [pk, decapsulator] = await generateMlKem1024Decapsulator();
+ * const [pk, decapsulator] = await generateMlKem1024Decapsulator({
+ *   fallback: mlKem1024Decap,
+ * });
  *
  * // The peer, which is given pk, sends ct back.
- * const [ct, ssS] = await (await createMlKem1024Encapsulator(pk)).encap();
+ * const encapsulator = await createMlKem1024Encapsulator(pk, {
+ *   fallback: mlKem1024Encap,
+ * });
+ * const [ct, ssS] = await encapsulator.encap();
  *
  * const ssR = await decapsulator.decap(ct);
  * decapsulator.destroy();
@@ -187,7 +322,7 @@ export function createMlKem1024Decapsulator(
  * ```
  */
 export function generateMlKem1024Decapsulator(
-  opts?: MlKemCreateOptions,
+  opts?: MlKemDecapsulatorOptions,
 ): Promise<[Uint8Array, MlKemDecapsulatorInterface]> {
-  return MlKemDecapsulator._generate(ML_KEM_1024_DECAP, opts);
+  return generateDecapsulator(ML_KEM_1024, opts);
 }

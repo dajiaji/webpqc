@@ -3,14 +3,12 @@ import type {
   CreateTraditionalDecapsulator,
   CreateTraditionalEncapsulator,
   DeriveTraditionalKeyPair,
-  KemCreateOptions,
   KemEncapOptions,
   KemEncapsulator,
   TraditionalDecapsulator,
 } from "./interfaces.ts";
-import { subtleOf } from "./native.ts";
 import { MLKEM768_X25519 } from "./params.ts";
-import { copyOf, ownOption, randomBytes } from "./utils.ts";
+import { copyOf, ownOption, randomBytes, webCrypto } from "./utils.ts";
 
 /**
  * X25519 of RFC 7748: the u-coordinate (32 octets) of the point `u`
@@ -19,20 +17,26 @@ import { copyOf, ownOption, randomBytes } from "./utils.ts";
 export type X25519Function = (k: Uint8Array, u: Uint8Array) => Uint8Array;
 
 /**
- * Options for the functions of the hybrid KEM whose traditional component is
- * X25519, and for {@link createX25519Encapsulator},
- * {@link createX25519Decapsulator} and {@link deriveX25519KeyPair}, which are
- * given them.
+ * Options for {@link createX25519Encapsulator},
+ * {@link createX25519Decapsulator} and {@link deriveX25519KeyPair}:
+ * {@link hybridKemEncap}, {@link hybridKemDecap} and {@link hybridKemKeyGen}
+ * give them as the options `t`.
  */
-export interface X25519CreateOptions extends KemCreateOptions {
+export interface X25519Options {
   /**
    * X25519 in TypeScript, which is {@link x25519} of this package: used where
-   * the Web Cryptography API of the runtime has no X25519, and where
-   * `useWebCrypto` is false. Without it, X25519 is the one of the Web
-   * Cryptography API only, and the functions reject where that is not there
-   * to use.
+   * the Web Cryptography API of the runtime has no X25519, and for whatever
+   * the one which it has fails to do. A decapsulator keeps the scalar for it
+   * until `destroy()`. Without it, X25519 is the one of the Web Cryptography
+   * API only, where the scalar then stays, and the functions reject where
+   * that is not there to use.
    */
-  x25519?: X25519Function;
+  fallback?: X25519Function;
+  /**
+   * If true, the `fallback` is used always, and X25519 of the Web
+   * Cryptography API never. It needs the `fallback`. Defaults to false.
+   */
+  forceFallback?: boolean;
 }
 
 const SIZE = 32;
@@ -109,33 +113,68 @@ async function deriveBits(
   );
 }
 
-/** X25519 in TypeScript, of the options. */
-function fallbackOf(opts: X25519CreateOptions | undefined): X25519Function {
-  const x25519 = ownOption(opts, "x25519");
-  if (typeof x25519 !== "function") {
+/** Where X25519 runs. */
+interface Route {
+  /** The Web Cryptography API, unless it is not to be used. */
+  readonly subtle: SubtleCrypto | undefined;
+  /** The option `fallback`. */
+  readonly fallback: X25519Function | undefined;
+}
+
+/** Reads the options, each once. */
+function routeOf(opts: X25519Options | undefined): Route {
+  if (opts != null && Object.getOwnPropertyDescriptor(opts, "useWebCrypto")) {
     throw new Error(
-      "X25519 of the Web Cryptography API is not available: pass the option x25519",
+      "useWebCrypto was removed: use fallback and forceFallback instead",
     );
   }
-  return x25519;
+  const fallback = ownOption(opts, "fallback");
+  if (fallback !== undefined && typeof fallback !== "function") {
+    throw new Error("fallback must be X25519 in TypeScript: a function");
+  }
+  const force = ownOption(opts, "forceFallback");
+  if (force !== undefined && typeof force !== "boolean") {
+    throw new Error("forceFallback must be a boolean");
+  }
+  if (force === true && fallback === undefined) {
+    throw new Error("forceFallback needs the option fallback");
+  }
+  return { subtle: force === true ? undefined : webCrypto(), fallback };
+}
+
+/** X25519 in TypeScript, which there is no doing without. */
+function fallbackOf(route: Route): X25519Function {
+  if (route.fallback === undefined) {
+    throw new Error(
+      "X25519 of the Web Cryptography API is not available: pass the option fallback",
+    );
+  }
+  return route.fallback;
+}
+
+/** The Web Cryptography API is not to be used: the fallback only. */
+function withoutSubtle(route: Route): Route {
+  return { subtle: undefined, fallback: route.fallback };
 }
 
 /**
  * The scalar `k` (32 octets), which the caller erases: in the Web
- * Cryptography API if it has X25519, and for X25519 of the options otherwise.
+ * Cryptography API if it has X25519, and for the fallback.
+ *
+ * With a fallback, whatever the Web Cryptography API fails to do is done by
+ * it: for a runtime which has a part of X25519 only, and for a u-coordinate
+ * which the runtime does not take. The scalar is kept for that until
+ * `destroy()`. Without one, it is in the Web Cryptography API only.
  */
-async function scalarOf(
-  k: Uint8Array,
-  opts: X25519CreateOptions | undefined,
-): Promise<Scalar> {
-  const subtle = subtleOf(ownOption(opts, "useWebCrypto"));
+async function scalarOf(k: Uint8Array, route: Route): Promise<Scalar> {
+  const subtle = route.subtle;
+  let key: CryptoKey | undefined;
   if (subtle !== undefined) {
     const pkcs8 = new Uint8Array(16 + SIZE);
     for (let i = 0; i < 16; i++) {
       pkcs8[i] = parseInt(PKCS8_PREFIX.slice(2 * i, 2 * i + 2), 16);
     }
     pkcs8.set(k, 16);
-    let key: CryptoKey | undefined;
     try {
       key = await subtle.importKey("pkcs8", pkcs8, { name: NAME }, false, [
         "deriveBits",
@@ -145,64 +184,71 @@ async function scalarOf(
     } finally {
       pkcs8.fill(0);
     }
-    if (key !== undefined) {
-      const privateKey = key;
-      return {
-        mul: async (u, imported) =>
-          isLowOrder(u) ? new Uint8Array(SIZE) : await deriveBits(
-            subtle,
-            privateKey,
-            imported ?? await importPoint(subtle, u),
-          ),
-        destroy: () => {},
-      };
-    }
   }
-  const x25519 = fallbackOf(opts);
-  const scalar = k.slice();
+  // It is told here if there is neither.
+  const x25519 = key === undefined ? fallbackOf(route) : route.fallback;
+  const scalar = x25519 === undefined ? undefined : k.slice();
+  let destroyed = false;
   return {
-    mul: (u) =>
-      Promise.resolve(
-        isLowOrder(u)
-          ? new Uint8Array(SIZE)
-          : copyOf(x25519(scalar, u), SIZE, "the output of x25519"),
-      ),
+    mul: async (u, imported) => {
+      if (isLowOrder(u)) return new Uint8Array(SIZE);
+      if (subtle !== undefined && key !== undefined) {
+        try {
+          return await deriveBits(
+            subtle,
+            key,
+            imported ?? await importPoint(subtle, u),
+          );
+        } catch (e: unknown) {
+          if (x25519 === undefined) throw e;
+          // falls back, for this u-coordinate
+        }
+      }
+      if (destroyed || x25519 === undefined || scalar === undefined) {
+        // Nothing is made of what replaces the scalar. A decapsulator says
+        // it in its own words.
+        throw new Error("the scalar has been erased");
+      }
+      return copyOf(x25519(scalar, u), SIZE, "the output of x25519");
+    },
     destroy: () => {
-      scalar.fill(0);
+      destroyed = true;
+      key = undefined;
+      scalar?.fill(0);
     },
   };
 }
 
 /**
  * Derives a key pair of X25519 as the traditional component of
- * MLKEM768-X25519: pass it to {@link deriveHybridKemKeyPair} or
- * {@link generateHybridKemKeyPair}, with `deriveMlKem768KeyPair` of
- * `@webpqc/mlkem`.
+ * MLKEM768-X25519: pass it to {@link hybridKemKeyGen}, with
+ * `deriveMlKem768KeyPair` of `@webpqc/mlkem`.
  *
- * It uses X25519 of the Web Cryptography API, and the option `x25519` where
- * that is not there to use: see {@link X25519CreateOptions}.
+ * It uses X25519 of the Web Cryptography API, and the option `fallback`
+ * where that is not there to use: see {@link X25519Options}.
  *
  * It is a component of the hybrid KEM, and not a KEM to use by itself: what
  * it encapsulates is the output of X25519 as it is.
  *
  * @param seed A 32-octet seed, which is the scalar.
- * @param opts Options: see {@link X25519CreateOptions}.
+ * @param opts Options: see {@link X25519Options}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey],
  *   each 32 octets in length. The private key is a copy of the seed.
- * @throws {HybridKemError} If the seed is not valid, or X25519 is not
- *   available.
+ * @throws {HybridKemError} If the seed or the options are not valid, or
+ *   X25519 is not available.
  */
 export const deriveX25519KeyPair: DeriveTraditionalKeyPair<
-  X25519CreateOptions
+  X25519Options
 > = /* @__PURE__ */ Object.assign(
   async (
     seed: Uint8Array,
-    opts?: X25519CreateOptions,
+    opts?: X25519Options,
   ): Promise<[Uint8Array, Uint8Array]> => {
     let sk: Uint8Array | undefined;
     try {
+      const route = routeOf(opts);
       sk = copyOf(seed, SIZE, "seed");
-      const scalar = await scalarOf(sk, opts);
+      const scalar = await scalarOf(sk, route);
       try {
         return [await scalar.mul(base()), sk];
       } finally {
@@ -218,34 +264,35 @@ export const deriveX25519KeyPair: DeriveTraditionalKeyPair<
 
 /**
  * Creates an encapsulator of X25519 as the traditional component of
- * MLKEM768-X25519: pass it to {@link createHybridKemEncapsulator}, with
+ * MLKEM768-X25519: pass it to {@link hybridKemEncap}, with
  * `createMlKem768Encapsulator` of `@webpqc/mlkem`.
  *
- * It uses X25519 of the Web Cryptography API, and the option `x25519` where
- * that is not there to use: see {@link X25519CreateOptions}.
+ * It uses X25519 of the Web Cryptography API, and the option `fallback`
+ * where that is not there to use: see {@link X25519Options}.
  *
  * It is a component of the hybrid KEM, and not a KEM to use by itself: what
  * it encapsulates is the output of X25519 as it is.
  *
  * @param pk A public key (32 octets).
- * @param opts Options: see {@link X25519CreateOptions}.
+ * @param opts Options: see {@link X25519Options}.
  * @returns A promise that resolves to an encapsulator, whose ciphertext and
  *   shared secret are 32 octets in length each.
- * @throws {HybridKemError} If the public key is not valid, or X25519 is not
- *   available.
+ * @throws {HybridKemError} If the public key or the options are not valid,
+ *   or X25519 is not available.
  */
 export const createX25519Encapsulator: CreateTraditionalEncapsulator<
-  X25519CreateOptions
+  X25519Options
 > = /* @__PURE__ */ Object.assign(
   async (
     pk: Uint8Array,
-    opts?: X25519CreateOptions,
+    opts?: X25519Options,
   ): Promise<KemEncapsulator> => {
     try {
-      // The key is read only once, here.
+      // The options are read only once, here, and so is the key.
+      const route = routeOf(opts);
+      const subtle = route.subtle;
       const u = copyOf(pk, SIZE, "pk");
       const lowOrder = isLowOrder(u);
-      const subtle = subtleOf(ownOption(opts, "useWebCrypto"));
       let key: CryptoKey | undefined;
       if (subtle !== undefined) {
         try {
@@ -258,7 +305,7 @@ export const createX25519Encapsulator: CreateTraditionalEncapsulator<
       }
       if (key === undefined) {
         // It is told here, not on the first encapsulation.
-        fallbackOf(opts);
+        fallbackOf(route);
       }
       const publicKey = key;
       return {
@@ -289,7 +336,13 @@ export const createX25519Encapsulator: CreateTraditionalEncapsulator<
             k = seed === undefined
               ? randomBytes(SIZE)
               : copyOf(seed, SIZE, "seed");
-            const scalar = await scalarOf(k, opts);
+            // Where the public key is not in the Web Cryptography API, the
+            // scalar is not put there either: it would have nothing to
+            // multiply.
+            const scalar = await scalarOf(
+              k,
+              publicKey === undefined ? withoutSubtle(route) : route,
+            );
             try {
               return [await scalar.mul(base()), await scalar.mul(u, publicKey)];
             } finally {
@@ -311,34 +364,36 @@ export const createX25519Encapsulator: CreateTraditionalEncapsulator<
 
 /**
  * Creates a decapsulator of X25519 as the traditional component of
- * MLKEM768-X25519: pass it to {@link createHybridKemDecapsulator}, with
+ * MLKEM768-X25519: pass it to {@link hybridKemDecap}, with
  * `createMlKem768Decapsulator` of `@webpqc/mlkem`.
  *
- * It uses X25519 of the Web Cryptography API, and the option `x25519` where
- * that is not there to use: see {@link X25519CreateOptions}.
+ * It uses X25519 of the Web Cryptography API, and the option `fallback`
+ * where that is not there to use: see {@link X25519Options}.
  *
  * It is a component of the hybrid KEM, and not a KEM to use by itself: what
  * it decapsulates is the output of X25519 as it is.
  *
  * @param seed A 32-octet seed, which is the scalar.
- * @param opts Options: see {@link X25519CreateOptions}.
+ * @param opts Options: see {@link X25519Options}.
  * @returns A promise that resolves to a decapsulator, which has the public
  *   key of the seed.
- * @throws {HybridKemError} If the seed is not valid, or X25519 is not
- *   available.
+ * @throws {HybridKemError} If the seed or the options are not valid, or
+ *   X25519 is not available.
  */
 export const createX25519Decapsulator: CreateTraditionalDecapsulator<
-  X25519CreateOptions
+  X25519Options
 > = /* @__PURE__ */ Object.assign(
   async (
     seed: Uint8Array,
-    opts?: X25519CreateOptions,
+    opts?: X25519Options,
   ): Promise<TraditionalDecapsulator> => {
     let k: Uint8Array | undefined;
     try {
-      // The key is read only once, here.
+      // The options are read only once, here, and so is the key.
+      const route = routeOf(opts);
       k = copyOf(seed, SIZE, "seed");
-      const scalar = await scalarOf(k, opts);
+      const scalar = await scalarOf(k, route);
+      const DESTROYED = "the decapsulator has been destroyed";
       let destroyed = false;
       try {
         return {
@@ -346,11 +401,12 @@ export const createX25519Decapsulator: CreateTraditionalDecapsulator<
           decap: async (ct: Uint8Array): Promise<Uint8Array> => {
             try {
               if (destroyed) {
-                throw new Error("the decapsulator has been destroyed");
+                throw new Error(DESTROYED);
               }
               return await scalar.mul(copyOf(ct, SIZE, "ct"));
             } catch (e: unknown) {
-              throw new HybridKemError(e);
+              // What fails after destroy() fails for it.
+              throw new HybridKemError(destroyed ? DESTROYED : e);
             }
           },
           destroy: (): void => {

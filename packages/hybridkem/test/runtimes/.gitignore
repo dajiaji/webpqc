@@ -4,5 +4,6 @@
 /browsers/pages/src/hybridkem.js
 /browsers/pages/src/mlkem.js
 /browsers/test-results/
-# The package built by dnt, for the Cloudflare Workers test (see dnt.ts).
+# The packages built by dnt, for the Cloudflare Workers test (see dnt.ts).
 /cloudflare/src/hybridkem/
+/cloudflare/src/mlkem/

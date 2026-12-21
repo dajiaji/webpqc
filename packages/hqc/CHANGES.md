@@ -2,10 +2,15 @@
 
 ## Unreleased
 
+- Breaking change. All factories, including `derive*KeyPair`, require an
+  explicit `fallback` while native support is unavailable. Pass the matching
+  `hqc*KeyGen`, `hqc*Encap` or `hqc*Decap` value. Use `forceFallback: true` with
+  it to always choose TypeScript. Passing `useWebCrypto` now rejects. Removed
+  `HqcCreateOptions` and `WebCryptoOption`.
 - The npm package is compiled to ES2022, which the sources are written in, not
   to ES2021, and says `"sideEffects": false` also in `esm/package.json`, where a
   bundler such as esbuild reads it. A bundle of it is now as small as one of the
-  sources: minified with esbuild, the whole package is 23.4 KB, where it was
+  sources: minified with esbuild, the whole package is 25.3 KB, where it was
   30.9 KB, and an application which imports the package and uses nothing of it
   bundles nothing, where it bundled 18.0 KB. Each field of a class had become a
   call of `Object.defineProperty()`, and the private members of the classes were

@@ -1,13 +1,9 @@
+import { functionsOf } from "./utils.ts";
 import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
-import {
-  createSlhDsaShake128fSigner,
-  createSlhDsaShake128fVerifier,
-  generateSlhDsaShake128fKeyPair,
-  SlhDsaError,
-} from "../mod.ts";
-import type { SlhDsaCreateOptions, SlhDsaSignOptions } from "../mod.ts";
+import { SlhDsaError } from "../mod.ts";
+import type { SlhDsaSignOptions } from "../mod.ts";
 
 // What something else has put in Object.prototype, e.g. with a merge of
 // untrusted data which is vulnerable to prototype pollution, is not an
@@ -18,11 +14,9 @@ import type { SlhDsaCreateOptions, SlhDsaSignOptions } from "../mod.ts";
 const PARAMS = [{
   name: "SLH-DSA-SHAKE-128f",
   n: 16,
-  generateKeyPair: generateSlhDsaShake128fKeyPair,
-  createSigner: createSlhDsaShake128fSigner,
-  createVerifier: createSlhDsaShake128fVerifier,
+  ...functionsOf("SlhDsaShake128f"),
 }];
-const JS: SlhDsaCreateOptions = { useWebCrypto: false };
+const JS: { forceFallback?: boolean } = { forceFallback: true };
 
 const msg = new TextEncoder().encode("hello prototype");
 const context = new TextEncoder().encode("ctx");
@@ -278,7 +272,7 @@ describe("prototype pollution", () => {
         // The runtime's own SLH-DSA, where it has one: it reads the context
         // of the parameters of sign and verify as a property, which an
         // object inherits from Object.prototype.
-        const native: SlhDsaCreateOptions = { useWebCrypto: true };
+        const native: { forceFallback?: boolean } = { forceFallback: false };
         const [pk, sk] = await p.generateKeyPair();
         const signer = await p.createSigner(sk, native);
         const verifier = await p.createVerifier(pk, native);
@@ -335,14 +329,14 @@ describe("prototype pollution", () => {
         reference.destroy();
       });
 
-      it("ignores a useWebCrypto which the options inherit", async () => {
+      it("ignores a forceFallback which the options inherit", async () => {
         // An invalid one, which would be rejected if it were taken for an
         // option.
         await assertRejects(
-          () => p.generateKeyPair({ useWebCrypto: "yes" as never }),
+          () => p.generateKeyPair({ forceFallback: "yes" as never }),
           SlhDsaError,
         );
-        const run = async (opts: SlhDsaCreateOptions) => {
+        const run = async (opts: { forceFallback?: boolean }) => {
           const [pk, sk] = await p.generateKeyPair(opts);
           const signer = await p.createSigner(sk, opts);
           const verifier = await p.createVerifier(pk, opts);
@@ -358,7 +352,7 @@ describe("prototype pollution", () => {
           // from Object.prototype
           assertEquals(
             await delegations(() =>
-              polluted({ useWebCrypto: option }, () => run({}))
+              polluted({ forceFallback: option }, () => run({}))
             ),
             expected,
             `${option}`,
@@ -366,7 +360,7 @@ describe("prototype pollution", () => {
           // from a prototype of the options
           assertEquals(
             await delegations(() =>
-              run(Object.create({ useWebCrypto: option }))
+              run(Object.create({ forceFallback: option }))
             ),
             expected,
             `${option}`,

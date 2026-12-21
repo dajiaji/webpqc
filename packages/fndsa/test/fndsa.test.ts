@@ -223,42 +223,41 @@ SUITES.forEach((p) =>
         assertEquals(await verifier.verify(await signer.sign(msg), msg), true);
       });
 
-      it("should throw FnDsaError if useWebCrypto is invalid", async () => {
+      it("should throw FnDsaError if forceFallback is invalid", async () => {
         const [pk, sk] = await keyPair(p);
-        const opts = { useWebCrypto: "yes" } as unknown as {
-          useWebCrypto: boolean;
-        };
+        const opts = { forceFallback: "yes" as never };
         await assertRejects(
           () => p.createSigner(sk, opts),
           FnDsaError,
-          'useWebCrypto must be a boolean or "auto"',
+          "forceFallback must be a boolean",
         );
         await assertRejects(
           () => p.createVerifier(pk, opts),
           FnDsaError,
-          'useWebCrypto must be a boolean or "auto"',
+          "forceFallback must be a boolean",
         );
-        for (const useWebCrypto of [true, false, "auto"] as const) {
-          const signer = await p.createSigner(sk, { useWebCrypto });
-          const verifier = await p.createVerifier(pk, { useWebCrypto });
+        for (const forceFallback of [true, false] as const) {
+          const signer = await p.createSigner(sk, { forceFallback });
+          const verifier = await p.createVerifier(pk, { forceFallback });
           assertEquals(
             await verifier.verify(await signer.sign(msg), msg),
             true,
           );
+          signer.destroy();
         }
       });
 
-      it("should ignore a useWebCrypto which the options inherit", async () => {
+      it("should ignore a forceFallback which the options inherit", async () => {
         const [pk, sk] = await keyPair(p);
         // An invalid one, which would be rejected if it were taken for an
         // option: from Object.prototype, which something else has polluted,
         // or from a prototype of the options.
-        const objectProto = Object.prototype as { useWebCrypto?: unknown };
+        const objectProto = Object.prototype as { forceFallback?: unknown };
         for (const polluted of [true, false]) {
-          const opts = polluted ? {} : Object.create({ useWebCrypto: "yes" });
-          if (polluted) objectProto.useWebCrypto = "yes";
+          const opts = polluted ? {} : Object.create({ forceFallback: "yes" });
+          if (polluted) objectProto.forceFallback = "yes";
           try {
-            assertEquals(opts.useWebCrypto, "yes");
+            assertEquals(opts.forceFallback, "yes");
             const signer = await p.createSigner(sk, opts);
             const verifier = await p.createVerifier(pk, opts);
             assertEquals(
@@ -266,7 +265,7 @@ SUITES.forEach((p) =>
               true,
             );
           } finally {
-            if (polluted) delete objectProto.useWebCrypto;
+            if (polluted) delete objectProto.forceFallback;
           }
         }
       });

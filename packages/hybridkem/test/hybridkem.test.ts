@@ -5,35 +5,46 @@ import {
   assertStrictEquals,
   assertThrows,
 } from "@std/assert";
+import type {
+  MlKemDecapsulatorOptions,
+  MlKemEncapsulatorOptions,
+  MlKemKeyGenOptions,
+} from "@webpqc/mlkem";
 import { afterEach, describe, it } from "@std/testing/bdd";
 
 import {
-  createHybridKemDecapsulator,
-  createHybridKemEncapsulator,
   type CreateKemDecapsulator,
   type CreateKemEncapsulator,
   type CreateTraditionalDecapsulator,
   type CreateTraditionalEncapsulator,
-  deriveHybridKemKeyPair,
   type DeriveKemKeyPair,
   type DeriveTraditionalKeyPair,
-  generateHybridKemKeyPair,
+  hybridKemDecap,
+  hybridKemEncap,
   HybridKemError,
-  type KemCreateOptions,
+  hybridKemKeyGen,
   type KemEncapOptions,
-  type X25519CreateOptions,
+  x25519,
+  type X25519Options,
 } from "../mod.ts";
-import { notSupported, restore, stub } from "./subtle.ts";
+import { restore } from "./subtle.ts";
 import {
   bytesToHex,
+  decapsulatorOptionsOf,
+  encapsulatorOptionsOf,
+  functionsOf,
   hexToBytes,
+  keyGenOptionsOf,
+  type Mode,
   PQ_ENCAP_SEED_SIZE,
   PQ_SEED_SIZE,
+  pqOptionsOf,
   referenceDecap,
   sha3_256,
   shake256,
   type Suite,
   SUITES,
+  tOptionsOf,
 } from "./utils.ts";
 import { loadVectors } from "./vectors.ts";
 
@@ -72,22 +83,17 @@ const LOW_ORDER = [
   P + 1n,
 ].flatMap((n) => [le(n), le(n | (1n << 255n))]);
 
-/**
- * Makes the runtime one which has no hybrid KEM, so that the components do
- * all the work: what they are given is what a test looks at.
- */
-function componentsOnly(): void {
-  stub("importKey", (name) => name.startsWith("MLKEM"), notSupported);
-  stub("generateKey", (name) => name.startsWith("MLKEM"), notSupported);
-}
-
 /** A call of a function of a component: its first argument and its options. */
 interface Call {
   key: Uint8Array;
   opts: unknown;
 }
 
-/** The functions of the components of a hybrid KEM, which tell their calls. */
+/**
+ * The functions of the components of a hybrid KEM, which tell their calls.
+ * One which is given no options is the component with its fallback, so that
+ * it works on every runtime.
+ */
 function spyOn(s: Suite) {
   const calls = {
     derivePq: [] as Call[],
@@ -101,20 +107,25 @@ function spyOn(s: Suite) {
     destroyPq: 0,
     destroyT: 0,
   };
-  const derivePq: DeriveKemKeyPair = (seed, opts) => {
+  const derivePq: DeriveKemKeyPair<MlKemKeyGenOptions> = (seed, opts) => {
     calls.derivePq.push({ key: seed.slice(), opts });
-    return s.derivePq(seed, opts);
+    return s.pq.derive(seed, opts ?? pqOptionsOf(s.pq.keyGen));
   };
-  const deriveT: DeriveTraditionalKeyPair<X25519CreateOptions> = Object.assign(
-    (seed: Uint8Array, opts?: X25519CreateOptions) => {
+  const deriveT: DeriveTraditionalKeyPair<X25519Options> = Object.assign(
+    (seed: Uint8Array, opts?: X25519Options) => {
       calls.deriveT.push({ key: seed.slice(), opts });
-      return s.deriveT(seed, opts);
+      return s.deriveT(seed, opts ?? tOptionsOf(s));
     },
     { hybrid: s.deriveT.hybrid },
   );
-  const createPqEncapsulator: CreateKemEncapsulator = async (pk, opts) => {
+  const createPqEncapsulator: CreateKemEncapsulator<
+    MlKemEncapsulatorOptions
+  > = async (pk, opts) => {
     calls.createPqEncapsulator.push({ key: pk.slice(), opts });
-    const e = await s.createPqEncapsulator(pk, opts);
+    const e = await s.pq.createEncapsulator(
+      pk,
+      opts ?? pqOptionsOf(s.pq.encap),
+    );
     return {
       encap: (o?: KemEncapOptions) => {
         calls.encapPq.push(o?.seed?.slice());
@@ -122,24 +133,28 @@ function spyOn(s: Suite) {
       },
     };
   };
-  const createTEncapsulator: CreateTraditionalEncapsulator<
-    X25519CreateOptions
-  > = Object.assign(
-    async (pk: Uint8Array, opts?: X25519CreateOptions) => {
-      calls.createTEncapsulator.push({ key: pk.slice(), opts });
-      const e = await s.createTEncapsulator(pk, opts);
-      return {
-        encap: (o?: KemEncapOptions) => {
-          calls.encapT.push(o?.seed?.slice());
-          return e.encap(o);
-        },
-      };
-    },
-    { hybrid: s.createTEncapsulator.hybrid },
-  );
-  const createPqDecapsulator: CreateKemDecapsulator = async (sk, opts) => {
+  const createTEncapsulator: CreateTraditionalEncapsulator<X25519Options> =
+    Object.assign(
+      async (pk: Uint8Array, opts?: X25519Options) => {
+        calls.createTEncapsulator.push({ key: pk.slice(), opts });
+        const e = await s.createTEncapsulator(pk, opts ?? tOptionsOf(s));
+        return {
+          encap: (o?: KemEncapOptions) => {
+            calls.encapT.push(o?.seed?.slice());
+            return e.encap(o);
+          },
+        };
+      },
+      { hybrid: s.createTEncapsulator.hybrid },
+    );
+  const createPqDecapsulator: CreateKemDecapsulator<
+    MlKemDecapsulatorOptions
+  > = async (sk, opts) => {
     calls.createPqDecapsulator.push({ key: sk.slice(), opts });
-    const d = await s.createPqDecapsulator(sk, opts);
+    const d = await s.pq.createDecapsulator(
+      sk,
+      opts ?? pqOptionsOf(s.pq.decap),
+    );
     return {
       decap: (ct: Uint8Array) => d.decap(ct),
       destroy: () => {
@@ -148,23 +163,22 @@ function spyOn(s: Suite) {
       },
     };
   };
-  const createTDecapsulator: CreateTraditionalDecapsulator<
-    X25519CreateOptions
-  > = Object.assign(
-    async (seed: Uint8Array, opts?: X25519CreateOptions) => {
-      calls.createTDecapsulator.push({ key: seed.slice(), opts });
-      const d = await s.createTDecapsulator(seed, opts);
-      return {
-        publicKey: d.publicKey,
-        decap: (ct: Uint8Array) => d.decap(ct),
-        destroy: () => {
-          calls.destroyT++;
-          d.destroy();
-        },
-      };
-    },
-    { hybrid: s.createTDecapsulator.hybrid },
-  );
+  const createTDecapsulator: CreateTraditionalDecapsulator<X25519Options> =
+    Object.assign(
+      async (seed: Uint8Array, opts?: X25519Options) => {
+        calls.createTDecapsulator.push({ key: seed.slice(), opts });
+        const d = await s.createTDecapsulator(seed, opts ?? tOptionsOf(s));
+        return {
+          publicKey: d.publicKey,
+          decap: (ct: Uint8Array) => d.decap(ct),
+          destroy: () => {
+            calls.destroyT++;
+            d.destroy();
+          },
+        };
+      },
+      { hybrid: s.createTDecapsulator.hybrid },
+    );
   return {
     calls,
     derivePq,
@@ -181,37 +195,25 @@ SUITES.forEach((s) => {
   const ctSize = s.pqCtSize + s.tPkSize;
   const encapSeedSize = PQ_ENCAP_SEED_SIZE + s.tSeedSize;
   const label = hexToBytes(s.label);
-  const modes = Object.entries(s.options);
+  const modes = Object.entries(s.modes);
 
-  const derive = (seed: Uint8Array, opts?: X25519CreateOptions) =>
-    deriveHybridKemKeyPair(seed, s.derivePq, s.deriveT, opts);
-  const generate = (opts?: X25519CreateOptions) =>
-    generateHybridKemKeyPair(s.derivePq, s.deriveT, opts);
-  const createEncapsulator = (pk: Uint8Array, opts?: X25519CreateOptions) =>
-    createHybridKemEncapsulator(
-      pk,
-      s.createPqEncapsulator,
-      s.createTEncapsulator,
-      opts,
-    );
-  const createDecapsulator = (sk: Uint8Array, opts?: X25519CreateOptions) =>
-    createHybridKemDecapsulator(
-      sk,
-      s.createPqDecapsulator,
-      s.createTDecapsulator,
-      opts,
-    );
+  const { derive, generate, createEncapsulator, createDecapsulator } =
+    functionsOf(s);
 
-  const sharedSecret = (
-    sk: Uint8Array,
-    ct: Uint8Array,
-    opts?: X25519CreateOptions,
-  ) => referenceDecap(s, sk, ct, opts);
+  const sharedSecret = (sk: Uint8Array, ct: Uint8Array, mode?: Mode) =>
+    referenceDecap(s, sk, ct, mode);
+
+  /** ML-KEM of the private key, as the hybrid KEM has it. */
+  const pqDecapsulatorOf = (sk: Uint8Array) =>
+    s.pq.createDecapsulator(
+      shake256(sk, PQ_SEED_SIZE),
+      pqOptionsOf(s.pq.decap),
+    );
 
   describe(s.name, () => {
     afterEach(restore);
 
-    for (const [what, opts] of modes) {
+    for (const [what, mode] of modes) {
       describe(what, () => {
         it("should match the test vectors", async () => {
           const vectors = await loadVectors(s.name);
@@ -225,18 +227,18 @@ SUITES.forEach((s) => {
               v.decapsulation_key_pq,
             );
 
-            const [pk, sk] = await derive(seed, opts);
+            const [pk, sk] = await derive(seed, mode);
             assertEquals(bytesToHex(pk), v.encapsulation_key);
             assertEquals(bytesToHex(sk), v.decapsulation_key);
 
-            const sender = await createEncapsulator(pk, opts);
+            const sender = await createEncapsulator(pk, mode);
             const [ct, ss] = await sender.encap({
               seed: hexToBytes(v.randomness),
             });
             assertEquals(bytesToHex(ct), v.ciphertext);
             assertEquals(bytesToHex(ss), v.shared_secret);
 
-            const recipient = await createDecapsulator(sk, opts);
+            const recipient = await createDecapsulator(sk, mode);
             assertEquals(
               bytesToHex(await recipient.decap(hexToBytes(v.ciphertext))),
               v.shared_secret,
@@ -250,23 +252,23 @@ SUITES.forEach((s) => {
         });
 
         it("should generate a key pair, encapsulate and decapsulate", async () => {
-          const [pk, sk] = await generate(opts);
+          const [pk, sk] = await generate(mode);
           assertEquals(pk.length, pkSize);
           assertEquals(sk.length, 32);
-          assertEquals(await derive(sk, opts), [pk, sk]);
-          const [pk2, sk2] = await generate(opts);
+          assertEquals(await derive(sk, mode), [pk, sk]);
+          const [pk2, sk2] = await generate(mode);
           assertNotEquals(sk2, sk);
           assertNotEquals(pk2, pk);
 
-          const sender = await createEncapsulator(pk, opts);
-          const recipient = await createDecapsulator(sk, opts);
+          const sender = await createEncapsulator(pk, mode);
+          const recipient = await createDecapsulator(sk, mode);
           assertEquals(sender.alg, s.name);
           assertEquals(recipient.alg, s.name);
           const [ct, ss] = await sender.encap();
           assertEquals(ct.length, ctSize);
           assertEquals(ss.length, 32);
           assertEquals(await recipient.decap(ct), ss);
-          assertEquals(await sharedSecret(sk, ct, opts), ss);
+          assertEquals(await sharedSecret(sk, ct, mode), ss);
           // again, and at once
           const [ct2, ss2] = await sender.encap();
           assertNotEquals(ct2, ct);
@@ -278,15 +280,15 @@ SUITES.forEach((s) => {
           recipient.destroy();
 
           // and a key of another key pair gets another shared secret
-          const other = await createDecapsulator(sk2, opts);
+          const other = await createDecapsulator(sk2, mode);
           assertNotEquals(await other.decap(ct), ss);
           other.destroy();
         });
 
-        it("should interoperate with the other options", async () => {
-          const [pk, sk] = await generate(opts);
-          const sender = await createEncapsulator(pk, opts);
-          const recipient = await createDecapsulator(sk, opts);
+        it("should interoperate with the other modes", async () => {
+          const [pk, sk] = await generate(mode);
+          const sender = await createEncapsulator(pk, mode);
+          const recipient = await createDecapsulator(sk, mode);
           const seed = random(encapSeedSize);
           const expected = await sender.encap({ seed });
           for (const [other, o] of modes) {
@@ -303,15 +305,15 @@ SUITES.forEach((s) => {
         });
 
         it("should reject the post-quantum part of a ciphertext implicitly", async () => {
-          const [pk, sk] = await generate(opts);
-          const [ct, ss] = await (await createEncapsulator(pk, opts)).encap();
-          const recipient = await createDecapsulator(sk, opts);
+          const [pk, sk] = await generate(mode);
+          const [ct, ss] = await (await createEncapsulator(pk, mode)).encap();
+          const recipient = await createDecapsulator(sk, mode);
           for (const i of [0, s.pqCtSize - 1]) {
             const modified = ct.slice();
             modified[i] ^= 1;
             const rejected = await recipient.decap(modified);
             assertNotEquals(rejected, ss);
-            assertEquals(rejected, await sharedSecret(sk, modified, opts));
+            assertEquals(rejected, await sharedSecret(sk, modified, mode));
           }
           // and it still decapsulates the ciphertext
           assertEquals(await recipient.decap(ct), ss);
@@ -324,9 +326,9 @@ SUITES.forEach((s) => {
           // takes: neither draft has them rejected. The Web Cryptography
           // API rejects them, for X25519 and for the hybrid KEM.
           it("should take an X25519 part of low order as RFC 7748 does", async () => {
-            const [pk, sk] = await generate(opts);
-            const sender = await createEncapsulator(pk, opts);
-            const recipient = await createDecapsulator(sk, opts);
+            const [pk, sk] = await generate(mode);
+            const sender = await createEncapsulator(pk, mode);
+            const recipient = await createDecapsulator(sk, mode);
             const [ct, ss] = await sender.encap();
             const zero = new Uint8Array(32);
             for (const u of LOW_ORDER) {
@@ -335,9 +337,9 @@ SUITES.forEach((s) => {
               const modified = ct.slice();
               modified.set(u, s.pqCtSize);
               const expected = sha3_256(
-                await (await s.createPqDecapsulator(
-                  shake256(sk, PQ_SEED_SIZE),
-                )).decap(ct.subarray(0, s.pqCtSize)),
+                await (await pqDecapsulatorOf(sk)).decap(
+                  ct.subarray(0, s.pqCtSize),
+                ),
                 zero,
                 u,
                 pk.subarray(s.pqPkSize),
@@ -352,7 +354,7 @@ SUITES.forEach((s) => {
               const weak = pk.slice();
               weak.set(u, s.pqPkSize);
               const k = random(encapSeedSize);
-              const theirs = await createEncapsulator(weak, opts);
+              const theirs = await createEncapsulator(weak, mode);
               const [ct1, ss1] = await theirs.encap({ seed: k });
               assertEquals(
                 [ct1, ss1],
@@ -364,9 +366,9 @@ SUITES.forEach((s) => {
               assertEquals(
                 ss2,
                 sha3_256(
-                  await (await s.createPqDecapsulator(
-                    shake256(sk, PQ_SEED_SIZE),
-                  )).decap(ct2.subarray(0, s.pqCtSize)),
+                  await (await pqDecapsulatorOf(sk)).decap(
+                    ct2.subarray(0, s.pqCtSize),
+                  ),
                   zero,
                   ct2.subarray(s.pqCtSize),
                   u,
@@ -382,7 +384,7 @@ SUITES.forEach((s) => {
         it("should use the arguments as they are when called", async () => {
           const seed = random(32);
           const seedBuf = seed.slice();
-          const deriving = derive(seedBuf, opts);
+          const deriving = derive(seedBuf, mode);
           seedBuf.fill(0);
           const [pk, sk] = await deriving;
           assertEquals(sk, seed);
@@ -392,7 +394,7 @@ SUITES.forEach((s) => {
           assertNotEquals(seed, sk);
 
           const pkBuf = pk.slice();
-          const creatingSender = createEncapsulator(pkBuf, opts);
+          const creatingSender = createEncapsulator(pkBuf, mode);
           pkBuf.fill(0);
           const sender = await creatingSender;
 
@@ -401,14 +403,14 @@ SUITES.forEach((s) => {
           const encapsulating = sender.encap({ seed: kBuf });
           kBuf.fill(0);
           const [ct, ss] = await encapsulating;
-          assertEquals(await sharedSecret(seed, ct, opts), ss);
+          assertEquals(await sharedSecret(seed, ct, mode), ss);
           assertEquals(
             [ct, ss],
-            await (await createEncapsulator(pk, opts)).encap({ seed: k }),
+            await (await createEncapsulator(pk, mode)).encap({ seed: k }),
           );
 
           const skBuf = seed.slice();
-          const creatingRecipient = createDecapsulator(skBuf, opts);
+          const creatingRecipient = createDecapsulator(skBuf, mode);
           skBuf.fill(0);
           const recipient = await creatingRecipient;
 
@@ -420,14 +422,14 @@ SUITES.forEach((s) => {
         });
 
         it("should make decap reject after destroy", async () => {
-          const [pk, sk] = await generate(opts);
-          const [ct, ss] = await (await createEncapsulator(pk, opts)).encap();
+          const [pk, sk] = await generate(mode);
+          const [ct, ss] = await (await createEncapsulator(pk, mode)).encap();
           const message = "the decapsulator has been destroyed";
 
           // one which has decapsulated, and one which has not
-          const used = await createDecapsulator(sk, opts);
+          const used = await createDecapsulator(sk, mode);
           assertEquals(await used.decap(ct), ss);
-          const unused = await createDecapsulator(sk, opts);
+          const unused = await createDecapsulator(sk, mode);
           for (const recipient of [used, unused]) {
             recipient.destroy();
             recipient.destroy();
@@ -440,22 +442,22 @@ SUITES.forEach((s) => {
           }
 
           // while it decapsulates
-          const recipient = await createDecapsulator(sk, opts);
+          const recipient = await createDecapsulator(sk, mode);
           const decapsulating = recipient.decap(ct);
           recipient.destroy();
           await assertRejects(() => decapsulating, HybridKemError, message);
         });
 
         it("should reject what is not a key or a ciphertext", async () => {
-          const [pk, sk] = await generate(opts);
-          const sender = await createEncapsulator(pk, opts);
-          const recipient = await createDecapsulator(sk, opts);
+          const [pk, sk] = await generate(mode);
+          const sender = await createEncapsulator(pk, mode);
+          const recipient = await createDecapsulator(sk, mode);
           const [ct] = await sender.encap();
           const cases: [string, number, (v: Uint8Array) => Promise<unknown>][] =
             [
-              ["seed", 32, (v) => derive(v, opts)],
-              ["pk", pkSize, (v) => createEncapsulator(v, opts)],
-              ["sk", 32, (v) => createDecapsulator(v, opts)],
+              ["seed", 32, (v) => derive(v, mode)],
+              ["pk", pkSize, (v) => createEncapsulator(v, mode)],
+              ["sk", 32, (v) => createDecapsulator(v, mode)],
               ["seed", encapSeedSize, (v) => sender.encap({ seed: v })],
               ["ct", ctSize, (v) => recipient.decap(v)],
             ];
@@ -511,13 +513,13 @@ SUITES.forEach((s) => {
           }
           // undefined is no key either, though no seed for encap
           const missing = undefined as unknown as Uint8Array;
-          await assertRejects(() => derive(missing, opts), HybridKemError);
+          await assertRejects(() => derive(missing, mode), HybridKemError);
           await assertRejects(
-            () => createEncapsulator(missing, opts),
+            () => createEncapsulator(missing, mode),
             HybridKemError,
           );
           await assertRejects(
-            () => createDecapsulator(missing, opts),
+            () => createDecapsulator(missing, mode),
             HybridKemError,
           );
           await assertRejects(() => recipient.decap(missing), HybridKemError);
@@ -527,21 +529,21 @@ SUITES.forEach((s) => {
         });
 
         it("should reject a public key of ML-KEM which is not valid", async () => {
-          const [pk] = await generate(opts);
+          const [pk] = await generate(mode);
           // a coefficient which is not reduced (FIPS 203, Section 7.2)
           const bad = pk.slice();
           bad[0] = 0xff;
           bad[1] |= 0x0f;
           await assertRejects(
-            () => createEncapsulator(bad, opts),
+            () => createEncapsulator(bad, mode),
             HybridKemError,
           );
         });
 
         it("should not hold the keys where they can be read", async () => {
-          const [pk, sk] = await generate(opts);
-          const sender = await createEncapsulator(pk, opts);
-          const recipient = await createDecapsulator(sk, opts);
+          const [pk, sk] = await generate(mode);
+          const sender = await createEncapsulator(pk, mode);
+          const recipient = await createDecapsulator(sk, mode);
           for (const instance of [sender, recipient]) {
             assertEquals(Object.keys(instance), []);
             assertEquals(Object.getOwnPropertyNames(instance), []);
@@ -559,24 +561,15 @@ SUITES.forEach((s) => {
     }
 
     describe("the components", () => {
-      // The options which leave everything to the components on every
-      // runtime, with the runtime made one which has no hybrid KEM.
-      const opts = s.js ?? { useWebCrypto: true };
+      // The options of the functions of the components: the objects which
+      // the caller gives are given to them as they are.
+      const optionsOf = <F>(fallback: F) => ({
+        pq: pqOptionsOf(fallback),
+        t: s.tFallback ? { fallback: x25519 } : {},
+      });
+      const forced = { forceFallback: true };
 
-      // The post-quantum component is given the useWebCrypto of the options
-      // alone, in an object without a prototype, and the traditional one the
-      // options as they are.
-      const assertPqOptions = (given: unknown) => {
-        assertEquals(Object.getPrototypeOf(given), null);
-        assertEquals(Object.getOwnPropertyNames(given), ["useWebCrypto"]);
-        assertStrictEquals(
-          (given as KemCreateOptions).useWebCrypto,
-          opts.useWebCrypto,
-        );
-      };
-
-      it("should be given the parts of the keys and the options", async () => {
-        componentsOnly();
+      it("should be given the parts of the keys and their options", async () => {
         const spy = spyOn(s);
         const { calls } = spy;
         const seed = random(32);
@@ -585,27 +578,29 @@ SUITES.forEach((s) => {
         const seedT = expanded.subarray(PQ_SEED_SIZE);
 
         // expandDecapsKeyG: the seed of each component, of SHAKE256
-        const [pk, sk] = await deriveHybridKemKeyPair(
-          seed,
-          spy.derivePq,
-          spy.deriveT,
-          opts,
-        );
+        const keyGen = optionsOf(s.pq.keyGen);
+        const [pk, sk] = await s.raw.derive(seed, {
+          fallback: hybridKemKeyGen(spy.derivePq, spy.deriveT, keyGen),
+          ...forced,
+        });
         assertEquals(calls.derivePq.length, 1);
         assertEquals(calls.deriveT.length, 1);
         assertEquals(calls.derivePq[0].key, seedPq);
         assertEquals(calls.deriveT[0].key, seedT);
-        assertPqOptions(calls.derivePq[0].opts);
-        assertStrictEquals(calls.deriveT[0].opts, opts);
-        assertEquals(pk, await derive(seed, opts).then(([k]) => k));
+        assertStrictEquals(calls.derivePq[0].opts, keyGen.pq);
+        assertStrictEquals(calls.deriveT[0].opts, keyGen.t);
+        assertEquals(pk, await derive(seed).then(([k]) => k));
 
         // the public key of each component
-        const sender = await createHybridKemEncapsulator(
-          pk,
-          spy.createPqEncapsulator,
-          spy.createTEncapsulator,
-          opts,
-        );
+        const encap = optionsOf(s.pq.encap);
+        const sender = await s.raw.createEncapsulator(pk, {
+          fallback: hybridKemEncap(
+            spy.createPqEncapsulator,
+            spy.createTEncapsulator,
+            encap,
+          ),
+          ...forced,
+        });
         assertEquals(calls.createPqEncapsulator.length, 1);
         assertEquals(calls.createTEncapsulator.length, 1);
         assertEquals(
@@ -616,8 +611,8 @@ SUITES.forEach((s) => {
           calls.createTEncapsulator[0].key,
           pk.subarray(s.pqPkSize),
         );
-        assertPqOptions(calls.createPqEncapsulator[0].opts);
-        assertStrictEquals(calls.createTEncapsulator[0].opts, opts);
+        assertStrictEquals(calls.createPqEncapsulator[0].opts, encap.pq);
+        assertStrictEquals(calls.createTEncapsulator[0].opts, encap.t);
 
         // the seed of each component, and none without one
         const k = random(encapSeedSize);
@@ -633,20 +628,23 @@ SUITES.forEach((s) => {
         ]);
 
         // the seed of each component again, once for all the ciphertexts
-        const recipient = await createHybridKemDecapsulator(
-          sk,
-          spy.createPqDecapsulator,
-          spy.createTDecapsulator,
-          opts,
-        );
+        const decap = optionsOf(s.pq.decap);
+        const recipient = await s.raw.createDecapsulator(sk, {
+          fallback: hybridKemDecap(
+            spy.createPqDecapsulator,
+            spy.createTDecapsulator,
+            decap,
+          ),
+          ...forced,
+        });
         await Promise.all([recipient.decap(ct), recipient.decap(ct)]);
         await recipient.decap(ct);
         assertEquals(calls.createPqDecapsulator.length, 1);
         assertEquals(calls.createTDecapsulator.length, 1);
         assertEquals(calls.createPqDecapsulator[0].key, seedPq);
         assertEquals(calls.createTDecapsulator[0].key, seedT);
-        assertPqOptions(calls.createPqDecapsulator[0].opts);
-        assertStrictEquals(calls.createTDecapsulator[0].opts, opts);
+        assertStrictEquals(calls.createPqDecapsulator[0].opts, decap.pq);
+        assertStrictEquals(calls.createTDecapsulator[0].opts, decap.t);
 
         // and they are destroyed with it
         assertEquals([calls.destroyPq, calls.destroyT], [0, 0]);
@@ -655,42 +653,71 @@ SUITES.forEach((s) => {
       });
 
       it("should be given no options if there are none", async () => {
-        componentsOnly();
         const spy = spyOn(s);
-        const [pk, sk] = await generateHybridKemKeyPair(
-          spy.derivePq,
-          spy.deriveT,
-        );
-        const sender = await createHybridKemEncapsulator(
-          pk,
-          spy.createPqEncapsulator,
-          spy.createTEncapsulator,
-        );
-        const recipient = await createHybridKemDecapsulator(
-          sk,
-          spy.createPqDecapsulator,
-          spy.createTDecapsulator,
-        );
-        const [ct, ss] = await sender.encap();
-        assertEquals(await recipient.decap(ct), ss);
-        recipient.destroy();
-        for (
-          const calls of [
-            spy.calls.derivePq,
-            spy.calls.deriveT,
-            spy.calls.createPqEncapsulator,
-            spy.calls.createTEncapsulator,
-            spy.calls.createPqDecapsulator,
-            spy.calls.createTDecapsulator,
-          ]
-        ) {
-          assertEquals(calls.length, 1);
-          assertStrictEquals(calls[0].opts, undefined);
+        const fallbacks = [
+          // no options, and options which have none for the components
+          () => undefined,
+          () => ({}),
+          // nor what the options inherit
+          () => Object.create({ pq: { fallback: 1 }, t: { fallback: 1 } }),
+        ];
+        for (const [i, opts] of fallbacks.entries()) {
+          const [pk, sk] = await s.raw.generate({
+            fallback: hybridKemKeyGen(spy.derivePq, spy.deriveT, opts()),
+            ...forced,
+          });
+          const sender = await s.raw.createEncapsulator(pk, {
+            fallback: hybridKemEncap(
+              spy.createPqEncapsulator,
+              spy.createTEncapsulator,
+              opts(),
+            ),
+            ...forced,
+          });
+          const recipient = await s.raw.createDecapsulator(sk, {
+            fallback: hybridKemDecap(
+              spy.createPqDecapsulator,
+              spy.createTDecapsulator,
+              opts(),
+            ),
+            ...forced,
+          });
+          const [ct, ss] = await sender.encap();
+          assertEquals(await recipient.decap(ct), ss);
+          recipient.destroy();
+          for (
+            const calls of [
+              spy.calls.derivePq,
+              spy.calls.deriveT,
+              spy.calls.createPqEncapsulator,
+              spy.calls.createTEncapsulator,
+              spy.calls.createPqDecapsulator,
+              spy.calls.createTDecapsulator,
+            ]
+          ) {
+            assertEquals(calls.length, i + 1);
+            assertStrictEquals(calls[i].opts, undefined);
+          }
         }
       });
 
+      it("should read their options once, when the fallback is made", () => {
+        const reads = { pq: 0, t: 0 };
+        const opts = {
+          get pq() {
+            reads.pq++;
+            return pqOptionsOf(s.pq.encap);
+          },
+          get t() {
+            reads.t++;
+            return tOptionsOf(s);
+          },
+        };
+        hybridKemEncap(s.pq.createEncapsulator, s.createTEncapsulator, opts);
+        assertEquals(reads, { pq: 1, t: 1 });
+      });
+
       it("should be any KEM whose keys and ciphertexts are of the sizes", async () => {
-        componentsOnly();
         // A KEM which is not ML-KEM, and no KEM to use: the public key is a
         // hash of the private key, the ciphertext one of the public key and
         // of the randomness, and the shared secret one of both.
@@ -715,35 +742,38 @@ SUITES.forEach((s) => {
             destroy: () => {},
           });
         };
+        const t = { t: tOptionsOf(s) };
 
         const seed = random(32);
         const expanded = shake256(seed, PQ_SEED_SIZE + s.tSeedSize);
-        const [pk, sk] = await deriveHybridKemKeyPair(
-          seed,
-          derivePq,
-          s.deriveT,
-          opts,
-        );
+        const [pk, sk] = await s.raw.derive(seed, {
+          fallback: hybridKemKeyGen(derivePq, s.deriveT, t),
+          ...forced,
+        });
         const pkPq = shake256(expanded.subarray(0, PQ_SEED_SIZE), s.pqPkSize);
-        const t = await s.createTDecapsulator(
+        const tDecapsulator = await s.createTDecapsulator(
           expanded.subarray(PQ_SEED_SIZE),
-          opts,
+          tOptionsOf(s),
         );
-        assertEquals(pk, concat(pkPq, t.publicKey));
+        assertEquals(pk, concat(pkPq, tDecapsulator.publicKey));
         assertEquals(sk, seed);
 
-        const sender = await createHybridKemEncapsulator(
-          pk,
-          createPqEncapsulator,
-          s.createTEncapsulator,
-          opts,
-        );
-        const recipient = await createHybridKemDecapsulator(
-          sk,
-          createPqDecapsulator,
-          s.createTDecapsulator,
-          opts,
-        );
+        const sender = await s.raw.createEncapsulator(pk, {
+          fallback: hybridKemEncap(
+            createPqEncapsulator,
+            s.createTEncapsulator,
+            t,
+          ),
+          ...forced,
+        });
+        const recipient = await s.raw.createDecapsulator(sk, {
+          fallback: hybridKemDecap(
+            createPqDecapsulator,
+            s.createTDecapsulator,
+            t,
+          ),
+          ...forced,
+        });
         assertEquals(sender.alg, s.name);
         for (const k of [undefined, random(encapSeedSize)]) {
           const [ct, ss] = await sender.encap(k && { seed: k });
@@ -764,52 +794,57 @@ SUITES.forEach((s) => {
             ss,
             sha3_256(
               sha3_256(pkPq, ctPq),
-              await t.decap(ctT),
+              await tDecapsulator.decap(ctT),
               ctT,
-              t.publicKey,
+              tDecapsulator.publicKey,
               label,
             ),
           );
           assertEquals(await recipient.decap(ct), ss);
         }
         recipient.destroy();
-        t.destroy();
+        tDecapsulator.destroy();
       });
 
       it("should be those of one hybrid KEM", async () => {
-        componentsOnly();
         const message = `the components are not those of ${s.name}`;
+        const t = tOptionsOf(s);
         // the other parameter set of ML-KEM
         await assertRejects(
           () =>
-            deriveHybridKemKeyPair(
-              random(32),
-              s.deriveOtherPq,
-              s.deriveT,
-              opts,
-            ),
+            s.raw.derive(random(32), {
+              fallback: hybridKemKeyGen(s.otherPq.derive, s.deriveT, {
+                pq: pqOptionsOf(s.otherPq.keyGen),
+                t,
+              }),
+              ...forced,
+            }),
           HybridKemError,
           message,
         );
-        const [pk, sk] = await derive(random(32), opts);
+        const [pk, sk] = await derive(random(32));
         // which rejects the public key and the ciphertext, of other sizes
         await assertRejects(
           () =>
-            createHybridKemEncapsulator(
-              pk,
-              s.createOtherPqEncapsulator,
-              s.createTEncapsulator,
-              opts,
-            ),
+            s.raw.createEncapsulator(pk, {
+              fallback: hybridKemEncap(
+                s.otherPq.createEncapsulator,
+                s.createTEncapsulator,
+                { pq: pqOptionsOf(s.otherPq.encap), t },
+              ),
+              ...forced,
+            }),
           HybridKemError,
         );
-        const [ct] = await (await createEncapsulator(pk, opts)).encap();
-        const recipient = await createHybridKemDecapsulator(
-          sk,
-          s.createOtherPqDecapsulator,
-          s.createTDecapsulator,
-          opts,
-        );
+        const [ct] = await (await createEncapsulator(pk)).encap();
+        const recipient = await s.raw.createDecapsulator(sk, {
+          fallback: hybridKemDecap(
+            s.otherPq.createDecapsulator,
+            s.createTDecapsulator,
+            { pq: pqOptionsOf(s.otherPq.decap), t },
+          ),
+          ...forced,
+        });
         await assertRejects(() => recipient.decap(ct), HybridKemError);
         recipient.destroy();
 
@@ -817,51 +852,37 @@ SUITES.forEach((s) => {
         const other = SUITES.find((o) => o.tPkSize !== s.tPkSize) as Suite;
         await assertRejects(
           () =>
-            deriveHybridKemKeyPair(
-              random(32),
-              s.derivePq,
-              Object.assign(
-                (seed: Uint8Array) =>
-                  other.deriveT(seed.subarray(0, other.tSeedSize)),
-                { hybrid: s.deriveT.hybrid },
+            s.raw.derive(random(32), {
+              fallback: hybridKemKeyGen(
+                s.pq.derive,
+                Object.assign(
+                  (seed: Uint8Array) =>
+                    other.deriveT(
+                      seed.subarray(0, other.tSeedSize),
+                      tOptionsOf(other),
+                    ),
+                  { hybrid: s.deriveT.hybrid },
+                ),
+                { pq: pqOptionsOf(s.pq.keyGen) },
               ),
-              opts,
-            ),
+              ...forced,
+            }),
           HybridKemError,
           other.tSeedSize <= s.tSeedSize ? message : undefined,
         );
       });
 
       it("should give a ciphertext and a public key of the sizes", async () => {
-        componentsOnly();
         const message = `the components are not those of ${s.name}`;
-        const [pk, sk] = await derive(random(32), opts);
+        const [pk, sk] = await derive(random(32));
         const short = (v: Uint8Array) => v.subarray(1);
+        const spy = spyOn(s);
 
         // a ciphertext of the post-quantum component
-        const pq = await createHybridKemEncapsulator(
-          pk,
-          async (key, o) => {
-            const e = await s.createPqEncapsulator(key, o);
-            return {
-              encap: async (eo?: KemEncapOptions) => {
-                const [ct, ss] = await e.encap(eo);
-                return [short(ct), ss] as [Uint8Array, Uint8Array];
-              },
-            };
-          },
-          s.createTEncapsulator,
-          opts,
-        );
-        await assertRejects(() => pq.encap(), HybridKemError, message);
-
-        // one of the traditional component
-        const t = await createHybridKemEncapsulator(
-          pk,
-          s.createPqEncapsulator,
-          Object.assign(
-            async (key: Uint8Array, o?: X25519CreateOptions) => {
-              const e = await s.createTEncapsulator(key, o);
+        const pq = await s.raw.createEncapsulator(pk, {
+          fallback: hybridKemEncap(
+            async (key: Uint8Array) => {
+              const e = await spy.createPqEncapsulator(key);
               return {
                 encap: async (eo?: KemEncapOptions) => {
                   const [ct, ss] = await e.encap(eo);
@@ -869,10 +890,31 @@ SUITES.forEach((s) => {
                 },
               };
             },
-            { hybrid: s.createTEncapsulator.hybrid },
+            spy.createTEncapsulator,
           ),
-          opts,
-        );
+          ...forced,
+        });
+        await assertRejects(() => pq.encap(), HybridKemError, message);
+
+        // one of the traditional component
+        const t = await s.raw.createEncapsulator(pk, {
+          fallback: hybridKemEncap(
+            spy.createPqEncapsulator,
+            Object.assign(
+              async (key: Uint8Array) => {
+                const e = await spy.createTEncapsulator(key);
+                return {
+                  encap: async (eo?: KemEncapOptions) => {
+                    const [ct, ss] = await e.encap(eo);
+                    return [short(ct), ss] as [Uint8Array, Uint8Array];
+                  },
+                };
+              },
+              { hybrid: s.createTEncapsulator.hybrid },
+            ),
+          ),
+          ...forced,
+        });
         await assertRejects(() => t.encap(), HybridKemError, message);
 
         // a public key of the traditional component
@@ -883,44 +925,44 @@ SUITES.forEach((s) => {
             () => undefined as unknown as Uint8Array,
           ]
         ) {
-          let destroyed = 0;
+          const before = [spy.calls.destroyPq, spy.calls.destroyT];
           await assertRejects(
             () =>
-              createHybridKemDecapsulator(
-                sk,
-                s.createPqDecapsulator,
-                Object.assign(
-                  async (seed: Uint8Array, o?: X25519CreateOptions) => {
-                    const d = await s.createTDecapsulator(seed, o);
-                    return {
-                      publicKey: publicKey(d.publicKey),
-                      decap: (ct: Uint8Array) => d.decap(ct),
-                      destroy: () => {
-                        destroyed++;
-                        d.destroy();
-                      },
-                    };
-                  },
-                  { hybrid: s.createTDecapsulator.hybrid },
+              s.raw.createDecapsulator(sk, {
+                fallback: hybridKemDecap(
+                  spy.createPqDecapsulator,
+                  Object.assign(
+                    async (seed: Uint8Array) => {
+                      const d = await spy.createTDecapsulator(seed);
+                      return {
+                        publicKey: publicKey(d.publicKey),
+                        decap: (ct: Uint8Array) => d.decap(ct),
+                        destroy: () => d.destroy(),
+                      };
+                    },
+                    { hybrid: s.createTDecapsulator.hybrid },
+                  ),
                 ),
-                opts,
-              ),
+                ...forced,
+              }),
             HybridKemError,
             message,
           );
           // What is created is not left behind.
-          assertEquals(destroyed, 1);
+          assertEquals(
+            [spy.calls.destroyPq, spy.calls.destroyT],
+            [before[0] + 1, before[1] + 1],
+          );
         }
       });
 
-      it("should have the function of the traditional one tell the hybrid KEM", async () => {
+      it("should have the function of the traditional one tell the hybrid KEM", () => {
         const message =
           "the function of the traditional component must be one of a hybrid KEM";
-        const [pk, sk] = await generate(opts);
         for (
           const bad of [
             // a function of the post-quantum component
-            s.derivePq,
+            s.pq.derive,
             // what tells nothing, or not a hybrid KEM
             () => Promise.reject(new Error("called")),
             Object.assign(() => Promise.reject(new Error("called")), {
@@ -934,45 +976,28 @@ SUITES.forEach((s) => {
             s.name,
           ]
         ) {
-          await assertRejects(
+          // when the fallback is made, not when it is first used
+          const e = assertThrows(
             () =>
-              deriveHybridKemKeyPair(
-                random(32),
-                s.derivePq,
-                bad as unknown as typeof s.deriveT,
-                opts,
-              ),
+              hybridKemKeyGen(s.pq.derive, bad as unknown as typeof s.deriveT),
             HybridKemError,
             message,
           );
-          await assertRejects(
+          assertEquals(e.name, "HybridKemError");
+          assertThrows(
             () =>
-              generateHybridKemKeyPair(
-                s.derivePq,
-                bad as unknown as typeof s.deriveT,
-                opts,
-              ),
-            HybridKemError,
-            message,
-          );
-          await assertRejects(
-            () =>
-              createHybridKemEncapsulator(
-                pk,
-                s.createPqEncapsulator,
+              hybridKemEncap(
+                s.pq.createEncapsulator,
                 bad as unknown as typeof s.createTEncapsulator,
-                opts,
               ),
             HybridKemError,
             message,
           );
-          await assertRejects(
+          assertThrows(
             () =>
-              createHybridKemDecapsulator(
-                sk,
-                s.createPqDecapsulator,
+              hybridKemDecap(
+                s.pq.createDecapsulator,
                 bad as unknown as typeof s.createTDecapsulator,
-                opts,
               ),
             HybridKemError,
             message,
@@ -980,151 +1005,284 @@ SUITES.forEach((s) => {
         }
       });
 
+      it("should be functions", () => {
+        const pq =
+          "the function of the post-quantum component must be a function";
+        const t =
+          "the function of the traditional component must be a function";
+        const notT = { hybrid: s.deriveT.hybrid };
+        for (const bad of [undefined, null, {}, "derive", 1]) {
+          assertThrows(
+            () => hybridKemKeyGen(bad as never, s.deriveT),
+            HybridKemError,
+            pq,
+          );
+          assertThrows(
+            () => hybridKemEncap(bad as never, s.createTEncapsulator),
+            HybridKemError,
+            pq,
+          );
+          assertThrows(
+            () => hybridKemDecap(bad as never, s.createTDecapsulator),
+            HybridKemError,
+            pq,
+          );
+        }
+        assertThrows(
+          () => hybridKemKeyGen(s.pq.derive, notT as never),
+          HybridKemError,
+          t,
+        );
+        assertThrows(
+          () => hybridKemEncap(s.pq.createEncapsulator, notT as never),
+          HybridKemError,
+          t,
+        );
+        assertThrows(
+          () => hybridKemDecap(s.pq.createDecapsulator, notT as never),
+          HybridKemError,
+          t,
+        );
+      });
+
       it("should have their errors wrapped", async () => {
-        componentsOnly();
-        const [pk, sk] = await generate(opts);
+        const [pk, sk] = await generate();
         const failing = () => Promise.reject(new TypeError("broken"));
         const throwing = () => {
           throw new RangeError("broken");
         };
+        const t = { t: tOptionsOf(s) };
         for (const bad of [failing, throwing]) {
+          const keyGen = {
+            fallback: hybridKemKeyGen(bad, s.deriveT, t),
+            ...forced,
+          };
           const e = await assertRejects(
-            () => deriveHybridKemKeyPair(random(32), bad, s.deriveT, opts),
+            () => s.raw.derive(random(32), keyGen),
             HybridKemError,
             "broken",
           );
           assertEquals(e.name, "HybridKemError");
           await assertRejects(
-            () => generateHybridKemKeyPair(bad, s.deriveT, opts),
+            () => s.raw.generate(keyGen),
             HybridKemError,
             "broken",
           );
           await assertRejects(
             () =>
-              createHybridKemEncapsulator(
-                pk,
-                bad,
-                s.createTEncapsulator,
-                opts,
-              ),
+              s.raw.createEncapsulator(pk, {
+                fallback: hybridKemEncap(bad, s.createTEncapsulator, t),
+                ...forced,
+              }),
             HybridKemError,
             "broken",
           );
           await assertRejects(
             () =>
-              createHybridKemDecapsulator(
-                sk,
-                bad,
-                s.createTDecapsulator,
-                opts,
-              ),
+              s.raw.createDecapsulator(sk, {
+                fallback: hybridKemDecap(bad, s.createTDecapsulator, t),
+                ...forced,
+              }),
             HybridKemError,
             "broken",
           );
-          // what is not a function at all
+        }
+      });
+
+      it("should not do without the fallback which they are forced to use", async () => {
+        const [pk, sk] = await generate();
+        const message = "forceFallback needs the option fallback";
+        // The option of the hybrid KEM is not theirs: each has its own.
+        const cases: [string, { pq?: never; t?: X25519Options }][] = [
+          ["pq", { pq: forced as never, t: tOptionsOf(s) }],
+        ];
+        if (s.tFallback) {
+          // The post-quantum one keeps its fallback: it runs first, and is
+          // not to fail where the runtime does not have it.
+          cases.push(["t", { t: forced }]);
+        }
+        for (const [what, components] of cases) {
+          const opts = <F>(fallback: F) => ({
+            pq: pqOptionsOf(fallback),
+            ...components,
+          });
           await assertRejects(
             () =>
-              createHybridKemEncapsulator(
-                pk,
-                undefined as unknown as CreateKemEncapsulator,
-                s.createTEncapsulator,
-                opts,
-              ),
+              s.raw.derive(random(32), {
+                fallback: hybridKemKeyGen(
+                  s.pq.derive,
+                  s.deriveT,
+                  opts(s.pq.keyGen),
+                ),
+                ...forced,
+              }),
             HybridKemError,
+            message,
+            what,
+          );
+          await assertRejects(
+            () =>
+              s.raw.createEncapsulator(pk, {
+                fallback: hybridKemEncap(
+                  s.pq.createEncapsulator,
+                  s.createTEncapsulator,
+                  opts(s.pq.encap),
+                ),
+                ...forced,
+              }),
+            HybridKemError,
+            message,
+            what,
+          );
+          await assertRejects(
+            () =>
+              s.raw.createDecapsulator(sk, {
+                fallback: hybridKemDecap(
+                  s.pq.createDecapsulator,
+                  s.createTDecapsulator,
+                  opts(s.pq.decap),
+                ),
+                ...forced,
+              }),
+            HybridKemError,
+            message,
+            what,
           );
         }
       });
     });
 
-    describe("useWebCrypto", () => {
-      it("should reject an invalid option", async () => {
+    describe("fallback and forceFallback", () => {
+      /** The options of a function, whichever it is. */
+      type Opts = { fallback?: unknown; forceFallback?: unknown };
+
+      /** The four functions, each with the options which `of` gives it. */
+      const calls = (
+        pk: Uint8Array,
+        sk: Uint8Array,
+        of: (opts: Opts | undefined) => never,
+      ): [string, () => Promise<unknown>][] => [
+        ["generate", () => s.raw.generate(of(keyGenOptionsOf(s)))],
+        ["derive", () => s.raw.derive(sk, of(keyGenOptionsOf(s)))],
+        [
+          "createEncapsulator",
+          () => s.raw.createEncapsulator(pk, of(encapsulatorOptionsOf(s))),
+        ],
+        [
+          "createDecapsulator",
+          () => s.raw.createDecapsulator(sk, of(decapsulatorOptionsOf(s))),
+        ],
+      ];
+
+      it("should reject an invalid forceFallback", async () => {
         const [pk, sk] = await generate();
-        for (const useWebCrypto of ["yes", "false", 1, 0, {}]) {
-          const invalid = { ...s.js, useWebCrypto } as X25519CreateOptions;
-          const message = 'useWebCrypto must be a boolean or "auto"';
+        for (const forceFallback of ["yes", "false", 1, 0, {}, null]) {
+          // with a fallback, and without one
+          for (const withFallback of [true, false]) {
+            const of = (opts: Opts | undefined) =>
+              ({ ...(withFallback ? opts : {}), forceFallback }) as never;
+            for (const [what, call] of calls(pk, sk, of)) {
+              await assertRejects(
+                call,
+                HybridKemError,
+                "forceFallback must be a boolean",
+                `${what}: ${forceFallback}`,
+              );
+            }
+          }
+        }
+      });
+
+      it("should reject forceFallback without a fallback", async () => {
+        const [pk, sk] = await generate();
+        const of = () => ({ forceFallback: true }) as never;
+        for (const [what, call] of calls(pk, sk, of)) {
           await assertRejects(
-            () => derive(random(32), invalid),
+            call,
             HybridKemError,
-          );
-          await assertRejects(() => generate(invalid), HybridKemError);
-          await assertRejects(
-            () => createEncapsulator(pk, invalid),
-            HybridKemError,
-            message,
-          );
-          await assertRejects(
-            () => createDecapsulator(sk, invalid),
-            HybridKemError,
-            message,
+            "forceFallback needs the option fallback",
+            what,
           );
         }
       });
 
-      it("should reject an invalid option by itself", async () => {
-        // components which take whatever they are given
+      it("should take false and undefined for no forceFallback", async () => {
         const [pk, sk] = await generate();
-        const spy = spyOn(s);
-        const lenient = { ...s.js, useWebCrypto: undefined };
-        const createTEncapsulator = Object.assign(
-          (key: Uint8Array) => s.createTEncapsulator(key, lenient),
-          { hybrid: s.createTEncapsulator.hybrid },
-        );
-        const createTDecapsulator = Object.assign(
-          (seed: Uint8Array) => s.createTDecapsulator(seed, lenient),
-          { hybrid: s.createTDecapsulator.hybrid },
-        );
-        const invalid = {
-          useWebCrypto: "yes",
-        } as unknown as X25519CreateOptions;
-        const message = 'useWebCrypto must be a boolean or "auto"';
-        await assertRejects(
-          () =>
-            createHybridKemEncapsulator(
-              pk,
-              (key) => s.createPqEncapsulator(key),
-              createTEncapsulator,
-              invalid,
-            ),
-          HybridKemError,
-          message,
-        );
-        await assertRejects(
-          () =>
-            createHybridKemDecapsulator(
-              sk,
-              (seed) => s.createPqDecapsulator(seed),
-              createTDecapsulator,
-              invalid,
-            ),
-          HybridKemError,
-          message,
-        );
-        assertEquals(spy.calls.createPqEncapsulator.length, 0);
+        for (const forceFallback of [false, undefined]) {
+          const of = (opts: Opts | undefined) =>
+            ({ ...opts, forceFallback }) as never;
+          for (const [, call] of calls(pk, sk, of)) {
+            await call();
+          }
+        }
       });
 
-      it("should reject false for a component which is not in TypeScript", async () => {
+      it("should reject a fallback which is not the one of the operation", async () => {
         const [pk, sk] = await generate();
-        const opts = { useWebCrypto: false };
-        const message = s.js === undefined
-          ? "needs the Web Cryptography API"
-          : "X25519 of the Web Cryptography API is not available: pass the option x25519";
-        await assertRejects(
-          () => derive(random(32), opts),
-          HybridKemError,
-          message,
-        );
-        await assertRejects(() => generate(opts), HybridKemError, message);
-        await assertRejects(
-          () => createEncapsulator(pk, opts),
-          HybridKemError,
-          message,
-        );
-        // when it is created, not when it first decapsulates
-        await assertRejects(
-          () => createDecapsulator(sk, opts),
-          HybridKemError,
-          message,
-        );
+        const message =
+          `fallback is not the one of ${s.name} for the operation`;
+        const other = SUITES.find((o) => o.name !== s.name) as Suite;
+        const keyGen = keyGenOptionsOf(s)?.fallback;
+        const encap = encapsulatorOptionsOf(s)?.fallback;
+        const decap = decapsulatorOptionsOf(s)?.fallback;
+        const wrong: [string, unknown[]][] = [
+          // of another hybrid KEM, of another operation, and of ML-KEM
+          ["generate", [keyGenOptionsOf(other)?.fallback, encap, s.pq.keyGen]],
+          ["derive", [keyGenOptionsOf(other)?.fallback, decap, s.pq.keyGen]],
+          [
+            "createEncapsulator",
+            [encapsulatorOptionsOf(other)?.fallback, keyGen, decap, s.pq.encap],
+          ],
+          [
+            "createDecapsulator",
+            [decapsulatorOptionsOf(other)?.fallback, keyGen, encap, s.pq.decap],
+          ],
+        ];
+        // what is no fallback at all
+        const never = [null, "yes", 1, true, {}, { alg: s.name }, () => {}];
+        for (const [what, fallbacks] of wrong) {
+          for (const fallback of [...fallbacks, ...never]) {
+            for (const forceFallback of [undefined, true]) {
+              const of = () => ({ fallback, forceFallback }) as never;
+              const call = calls(pk, sk, of).find(([name]) => name === what);
+              await assertRejects(
+                call![1],
+                HybridKemError,
+                message,
+                `${what}: ${String(fallback)}`,
+              );
+            }
+          }
+        }
+      });
+
+      it("should read each option once", async () => {
+        const [pk, sk] = await generate();
+        for (const forceFallback of [undefined, false, true]) {
+          const reads = { fallback: 0, forceFallback: 0 };
+          const of = (opts: Opts | undefined) =>
+            ({
+              get fallback() {
+                reads.fallback++;
+                return opts?.fallback;
+              },
+              get forceFallback() {
+                reads.forceFallback++;
+                return forceFallback;
+              },
+            }) as never;
+          for (const [what, call] of calls(pk, sk, of)) {
+            reads.fallback = reads.forceFallback = 0;
+            await call();
+            assertEquals(reads, { fallback: 1, forceFallback: 1 }, what);
+          }
+        }
+      });
+
+      it("should say which hybrid KEM a fallback is of", () => {
+        assertEquals(keyGenOptionsOf(s)?.fallback?.alg, s.name);
+        assertEquals(encapsulatorOptionsOf(s)?.fallback?.alg, s.name);
+        assertEquals(decapsulatorOptionsOf(s)?.fallback?.alg, s.name);
       });
     });
   });

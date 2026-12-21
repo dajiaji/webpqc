@@ -2,13 +2,9 @@ import { compDecode, modqDecode } from "./codec.ts";
 import { hashToPoint, newShake256 } from "./common.ts";
 import { NONCE_LEN, PK_HEADER } from "./consts.ts";
 import { FnDsaError } from "./errors.ts";
-import type {
-  FnDsaCreateOptions,
-  FnDsaVerifierInterface,
-} from "./interfaces.ts";
-import { assertWebCryptoOption } from "./native.ts";
+import type { FnDsaVerifierInterface } from "./interfaces.ts";
 import type { FnDsaParams } from "./params.ts";
-import { assertBytes, byteLengthOf, copyBytes, ownOption } from "./utils.ts";
+import { assertBytes, byteLengthOf, copyBytes } from "./utils.ts";
 import { toNttMonty, verifyRaw } from "./vrfy.ts";
 
 /** The header of a signature with the compressed encoding: 0x30 + logn. */
@@ -107,10 +103,8 @@ export class FnDsaVerifier implements FnDsaVerifierInterface {
   static async _create(
     params: FnDsaParams,
     pk: Uint8Array,
-    opts?: FnDsaCreateOptions,
   ): Promise<FnDsaVerifier> {
     try {
-      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       assertBytes(pk, "pk");
       if (byteLengthOf(pk) !== params.pkSize) {
         throw new Error("invalid public key");

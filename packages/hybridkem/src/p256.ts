@@ -8,7 +8,6 @@ import type {
   CreateTraditionalDecapsulator,
   CreateTraditionalEncapsulator,
   DeriveTraditionalKeyPair,
-  KemCreateOptions,
   KemEncapsulator,
   TraditionalDecapsulator,
 } from "./interfaces.ts";
@@ -27,18 +26,16 @@ const CURVE: Curve = {
 
 /**
  * Derives a key pair of ECDH with P-256 as the traditional component of
- * MLKEM768-P256: pass it to {@link deriveHybridKemKeyPair} or
- * {@link generateHybridKemKeyPair}, with `deriveMlKem768KeyPair` of
- * `@webpqc/mlkem`.
+ * MLKEM768-P256: pass it to {@link hybridKemKeyGen}, with
+ * `deriveMlKem768KeyPair` of `@webpqc/mlkem`.
  *
- * It uses ECDH of the Web Cryptography API, and rejects where
- * `useWebCrypto` is false: there is no implementation in TypeScript.
+ * It uses ECDH of the Web Cryptography API only, and takes no options:
+ * there is no implementation in TypeScript.
  *
  * It is a component of the hybrid KEM, and not a KEM to use by itself: what
  * it encapsulates is the output of ECDH as it is.
  *
  * @param seed A 128-octet seed, which the scalar is taken from.
- * @param opts Options: see {@link KemCreateOptions}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey]:
  *   the point in the uncompressed form (65 octets), and the scalar
  *   (32 octets).
@@ -47,21 +44,18 @@ const CURVE: Curve = {
  */
 export const deriveP256KeyPair: DeriveTraditionalKeyPair =
   /* @__PURE__ */ Object.assign(
-    (
-      seed: Uint8Array,
-      opts?: KemCreateOptions,
-    ): Promise<[Uint8Array, Uint8Array]> =>
-      deriveEcdhKeyPair(CURVE, seed, opts),
+    (seed: Uint8Array): Promise<[Uint8Array, Uint8Array]> =>
+      deriveEcdhKeyPair(CURVE, seed),
     { hybrid: MLKEM768_P256 },
   );
 
 /**
  * Creates an encapsulator of ECDH with P-256 as the traditional component
- * of MLKEM768-P256: pass it to {@link createHybridKemEncapsulator}, with
+ * of MLKEM768-P256: pass it to {@link hybridKemEncap}, with
  * `createMlKem768Encapsulator` of `@webpqc/mlkem`.
  *
- * It uses ECDH of the Web Cryptography API, and rejects where
- * `useWebCrypto` is false: there is no implementation in TypeScript.
+ * It uses ECDH of the Web Cryptography API only, and takes no options:
+ * there is no implementation in TypeScript.
  *
  * It is a component of the hybrid KEM, and not a KEM to use by itself: what
  * it encapsulates is the output of ECDH as it is.
@@ -69,7 +63,6 @@ export const deriveP256KeyPair: DeriveTraditionalKeyPair =
  * @param pk A public key: a point in the uncompressed form (65 octets).
  *   One which is not on the curve is rejected here or by `encap`, as the
  *   runtime does.
- * @param opts Options: see {@link KemCreateOptions}.
  * @returns A promise that resolves to an encapsulator, whose ciphertext is
  *   65 octets in length and whose shared secret is 32.
  * @throws {HybridKemError} If the public key is not valid, or ECDH is not
@@ -77,24 +70,23 @@ export const deriveP256KeyPair: DeriveTraditionalKeyPair =
  */
 export const createP256Encapsulator: CreateTraditionalEncapsulator =
   /* @__PURE__ */ Object.assign(
-    (pk: Uint8Array, opts?: KemCreateOptions): Promise<KemEncapsulator> =>
-      createEcdhEncapsulator(CURVE, pk, opts),
+    (pk: Uint8Array): Promise<KemEncapsulator> =>
+      createEcdhEncapsulator(CURVE, pk),
     { hybrid: MLKEM768_P256 },
   );
 
 /**
  * Creates a decapsulator of ECDH with P-256 as the traditional component
- * of MLKEM768-P256: pass it to {@link createHybridKemDecapsulator}, with
+ * of MLKEM768-P256: pass it to {@link hybridKemDecap}, with
  * `createMlKem768Decapsulator` of `@webpqc/mlkem`.
  *
- * It uses ECDH of the Web Cryptography API, and rejects where
- * `useWebCrypto` is false: there is no implementation in TypeScript.
+ * It uses ECDH of the Web Cryptography API only, and takes no options:
+ * there is no implementation in TypeScript.
  *
  * It is a component of the hybrid KEM, and not a KEM to use by itself: what
  * it decapsulates is the output of ECDH as it is.
  *
  * @param seed A 128-octet seed, which the scalar is taken from.
- * @param opts Options: see {@link KemCreateOptions}.
  * @returns A promise that resolves to a decapsulator, which has the public
  *   key of the seed.
  * @throws {HybridKemError} If the seed is not valid, or ECDH is not
@@ -102,10 +94,7 @@ export const createP256Encapsulator: CreateTraditionalEncapsulator =
  */
 export const createP256Decapsulator: CreateTraditionalDecapsulator =
   /* @__PURE__ */ Object.assign(
-    (
-      seed: Uint8Array,
-      opts?: KemCreateOptions,
-    ): Promise<TraditionalDecapsulator> =>
-      createEcdhDecapsulator(CURVE, seed, opts),
+    (seed: Uint8Array): Promise<TraditionalDecapsulator> =>
+      createEcdhDecapsulator(CURVE, seed),
     { hybrid: MLKEM768_P256 },
   );

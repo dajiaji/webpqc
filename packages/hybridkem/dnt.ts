@@ -9,12 +9,29 @@ const pkgName = Deno.args[0];
 const dirName = pkgName.replace(/^@/, "").replace("/", "-");
 const isScoped = pkgName.startsWith("@");
 
+// The tests use @webpqc/mlkem as the post-quantum component: the one of this
+// repository, as `deno task dnt:webpqc-mlkem` builds it, and not the one on
+// npm, which may be older than the one which the tests are written for.
+const ML_KEM_DIR = "webpqc-mlkem";
+try {
+  await Deno.stat(`../../npm/${ML_KEM_DIR}/esm/mod.js`);
+} catch (e: unknown) {
+  if (!(e instanceof Deno.errors.NotFound)) {
+    throw e;
+  }
+  throw new Error(
+    `npm/${ML_KEM_DIR} is not built: run "deno task dnt:webpqc-mlkem" first`,
+  );
+}
+
 // pre build steps
 await emptyDir(`../../npm/${dirName}`);
 await emptyDir(`../../npm/test/${dirName}/runtimes/cloudflare`);
 
-// The directory in the Cloudflare Workers test which holds the built package.
+// The directories in the Cloudflare Workers test which hold the built
+// package, and the built package of ML-KEM.
 const BUILT_PACKAGE_DIR = "hybridkem";
+const BUILT_ML_KEM_DIR = "mlkem";
 
 // Directories of the runtime tests which are installed or generated locally.
 // They are left as they are: the build neither removes nor copies them. The
@@ -24,7 +41,25 @@ const LOCAL_ONLY = new Set([
   ".wrangler",
   "test-results",
   BUILT_PACKAGE_DIR,
+  BUILT_ML_KEM_DIR,
 ]);
+
+/**
+ * Replaces the directory `dest` with a copy of `src`. If `dest` is a link,
+ * e.g. to another build output, only the link is removed: emptyDir() would
+ * delete the files which it points to.
+ */
+async function replaceDir(src: string, dest: string): Promise<void> {
+  try {
+    if ((await Deno.lstat(dest)).isSymlink) {
+      await Deno.remove(dest);
+    }
+  } catch (e: unknown) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+  }
+  await emptyDir(dest);
+  copySync(src, dest, { overwrite: true });
+}
 
 function copyTestFiles(from: string, to: string): void {
   ensureDirSync(to);
@@ -67,7 +102,7 @@ await build({
   // Only the tests directly under test/: test/runtimes/ has the tests for
   // the other runtimes, and may have node_modules installed for them, and
   // test/treeshake/ runs on Deno only, as it runs Deno. The tests import
-  // @webpqc/mlkem, which the import map gives them from npm: it is a
+  // @webpqc/mlkem, which the import map makes a package of npm: it is a
   // devDependency of the test run only, and is removed below.
   testPattern: "test/*.test.ts",
   package: {
@@ -113,6 +148,10 @@ await build({
     ],
     engines: {
       "node": ">=20.0.0",
+    },
+    // Instead of the version which the import map names: see above.
+    devDependencies: {
+      "@webpqc/mlkem": `file:../${ML_KEM_DIR}`,
     },
     author: "Ajitomi Daisuke",
     bugs: {
@@ -203,22 +242,16 @@ for (const dir of ["esm"]) {
 // one from the npm registry, so that it tests the current sources. It is
 // placed both in the copy of the test under npm/test/, which the CI uses, and
 // in the test directory of the sources (ignored by Git), so that the test
-// also runs from there.
+// also runs from there. The built package of ML-KEM, which the test uses as
+// the post-quantum component, is placed next to it for the same reason.
 const builtPackageDirs = [
   `../../npm/test/${dirName}/runtimes/cloudflare`,
   "test/runtimes/cloudflare",
 ];
 for (const dir of builtPackageDirs) {
-  const dest = `${dir}/src/${BUILT_PACKAGE_DIR}`;
-  // If the destination is a link, e.g. to another build output, only the
-  // link is removed: emptyDir() would delete the files it points to.
-  try {
-    if ((await Deno.lstat(dest)).isSymlink) {
-      await Deno.remove(dest);
-    }
-  } catch (e: unknown) {
-    if (!(e instanceof Deno.errors.NotFound)) throw e;
-  }
-  await emptyDir(dest);
-  copySync(`${outDir}/esm`, dest, { overwrite: true });
+  await replaceDir(`${outDir}/esm`, `${dir}/src/${BUILT_PACKAGE_DIR}`);
+  await replaceDir(
+    `../../npm/${ML_KEM_DIR}/esm`,
+    `${dir}/src/${BUILT_ML_KEM_DIR}`,
+  );
 }

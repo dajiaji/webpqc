@@ -12,6 +12,15 @@ import {
   expandMlDsa44PrivateKey,
   expandMlDsa65PrivateKey,
   expandMlDsa87PrivateKey,
+  mlDsa44KeyGen,
+  mlDsa44Sign,
+  mlDsa44Verify,
+  mlDsa65KeyGen,
+  mlDsa65Sign,
+  mlDsa65Verify,
+  mlDsa87KeyGen,
+  mlDsa87Sign,
+  mlDsa87Verify,
 } from "../mod.ts";
 
 const msg = new TextEncoder().encode("hello world");
@@ -19,26 +28,44 @@ const msg = new TextEncoder().encode("hello world");
 const targets = [
   {
     name: "ML-DSA-44",
-    deriveKeyPair: deriveMlDsa44KeyPair,
+    deriveKeyPair: (seed: Uint8Array) =>
+      deriveMlDsa44KeyPair(seed, {
+        fallback: mlDsa44KeyGen,
+        forceFallback: true,
+      }),
     expandPrivateKey: expandMlDsa44PrivateKey,
-    createSigner: createMlDsa44Signer,
-    createVerifier: createMlDsa44Verifier,
+    createSigner: (sk: Uint8Array) =>
+      createMlDsa44Signer(sk, { fallback: mlDsa44Sign }),
+    createVerifier: (pk: Uint8Array) =>
+      createMlDsa44Verifier(pk, { fallback: mlDsa44Verify }),
     noble: ml_dsa44,
   },
   {
     name: "ML-DSA-65",
-    deriveKeyPair: deriveMlDsa65KeyPair,
+    deriveKeyPair: (seed: Uint8Array) =>
+      deriveMlDsa65KeyPair(seed, {
+        fallback: mlDsa65KeyGen,
+        forceFallback: true,
+      }),
     expandPrivateKey: expandMlDsa65PrivateKey,
-    createSigner: createMlDsa65Signer,
-    createVerifier: createMlDsa65Verifier,
+    createSigner: (sk: Uint8Array) =>
+      createMlDsa65Signer(sk, { fallback: mlDsa65Sign }),
+    createVerifier: (pk: Uint8Array) =>
+      createMlDsa65Verifier(pk, { fallback: mlDsa65Verify }),
     noble: ml_dsa65,
   },
   {
     name: "ML-DSA-87",
-    deriveKeyPair: deriveMlDsa87KeyPair,
+    deriveKeyPair: (seed: Uint8Array) =>
+      deriveMlDsa87KeyPair(seed, {
+        fallback: mlDsa87KeyGen,
+        forceFallback: true,
+      }),
     expandPrivateKey: expandMlDsa87PrivateKey,
-    createSigner: createMlDsa87Signer,
-    createVerifier: createMlDsa87Verifier,
+    createSigner: (sk: Uint8Array) =>
+      createMlDsa87Signer(sk, { fallback: mlDsa87Sign }),
+    createVerifier: (pk: Uint8Array) =>
+      createMlDsa87Verifier(pk, { fallback: mlDsa87Verify }),
     noble: ml_dsa87,
   },
 ];

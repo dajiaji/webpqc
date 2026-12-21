@@ -187,7 +187,7 @@ PARAMETER_SETS.forEach((parameterSet) =>
         // to it, and what it accepts is not verified here.
         const verifiers = [
           await suite.createVerifier(pk),
-          await suite.createVerifier(pk, { useWebCrypto: false }),
+          await suite.createVerifier(pk, { forceFallback: true }),
         ];
         for (const t of group.tests) {
           const label = `tcId ${t.tcId}: ${t.comment}`;
