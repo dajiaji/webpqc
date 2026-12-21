@@ -10,8 +10,8 @@ sources, and compared with
 for the algorithms which they implement.
 
 The `@webpqc` applications include the matching TypeScript fallback for each
-ML-KEM, ML-DSA and SLH-DSA operation that supports one. This includes the ML-DSA
-operations in the JOSE applications.
+ML-KEM, ML-DSA, SLH-DSA, FN-DSA and HQC operation that supports one. This
+includes the ML-DSA operations in the JOSE applications.
 
 The bundles are verified by running them against each other: key generation
 bundles must derive the same key pair from a seed, and every encap (sign) bundle

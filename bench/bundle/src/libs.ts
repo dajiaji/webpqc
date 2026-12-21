@@ -60,10 +60,8 @@ const webpqc: Lib = {
     // Keep these applications portable, including signing and decapsulation
     // with the expanded private keys supplied by the interoperability tests.
     let options = "";
-    if (
-      pkg === "@webpqc/mlkem" || pkg === "@webpqc/mldsa" ||
-      (pkg === "@webpqc/slhdsa" && role !== "keygen")
-    ) {
+    // Only SLH-DSA derives directly in TypeScript without an option.
+    if (pkg !== "@webpqc/slhdsa" || role !== "keygen") {
       const prefix = create.slice(6).replace(
         /(KeyPair|Encapsulator|Decapsulator|Signer|Verifier)$/,
         "",

@@ -2,7 +2,7 @@ import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
 import { HqcError } from "../mod.ts";
-import type { HqcCreateOptions, HqcEncapOptions } from "../mod.ts";
+import type { HqcEncapOptions } from "../mod.ts";
 import { HQC_PARAMS } from "./params.ts";
 
 // What something else has put in Object.prototype, e.g. with a merge of
@@ -101,15 +101,16 @@ describe("prototype pollution", () => {
         assertEquals(await sender.encap(bare), known);
       });
 
-      it("ignores a useWebCrypto which the options inherit", async () => {
+      it("ignores a forceFallback which the options inherit", async () => {
         const [pk, sk] = await params.generateKeyPair();
         // An invalid one, which would be rejected if it were taken for an
         // option.
         await assertRejects(
-          () => params.createEncapsulator(pk, { useWebCrypto: "yes" as never }),
+          () =>
+            params.createEncapsulator(pk, { forceFallback: "yes" as never }),
           HqcError,
         );
-        const run = async (opts: HqcCreateOptions) => {
+        const run = async (opts: { forceFallback?: boolean }) => {
           const sender = await params.createEncapsulator(pk, opts);
           const recipient = await params.createDecapsulator(sk, opts);
           const [ct, ss] = await sender.encap();
@@ -122,9 +123,9 @@ describe("prototype pollution", () => {
           recipient2.destroy();
         };
         // from Object.prototype
-        await polluted({ useWebCrypto: "yes" }, () => run({}));
+        await polluted({ forceFallback: "yes" }, () => run({}));
         // from a prototype of the options
-        await run(Object.create({ useWebCrypto: "yes" }));
+        await run(Object.create({ forceFallback: "yes" }));
       });
 
       it("takes options which are not an object as no options", async () => {

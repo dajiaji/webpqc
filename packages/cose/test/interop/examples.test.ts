@@ -111,8 +111,20 @@ for (
           fallback: slh.slhDsaShake128sVerify,
         }),
     ],
-    [FN_DSA_512, fn.createFnDsa512Signer, fn.createFnDsa512Verifier],
-    [FN_DSA_1024, fn.createFnDsa1024Signer, fn.createFnDsa1024Verifier],
+    [
+      FN_DSA_512,
+      (sk: Uint8Array) =>
+        fn.createFnDsa512Signer(sk, { fallback: fn.fnDsa512Sign }),
+      (pk: Uint8Array) =>
+        fn.createFnDsa512Verifier(pk, { fallback: fn.fnDsa512Verify }),
+    ],
+    [
+      FN_DSA_1024,
+      (sk: Uint8Array) =>
+        fn.createFnDsa1024Signer(sk, { fallback: fn.fnDsa1024Sign }),
+      (pk: Uint8Array) =>
+        fn.createFnDsa1024Verifier(pk, { fallback: fn.fnDsa1024Verify }),
+    ],
   ] as const).entries()
 ) {
   Deno.test("I-D COSE_Sign1 and key pair " + alg.alg, async () => {

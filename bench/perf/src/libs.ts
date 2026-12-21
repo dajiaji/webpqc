@@ -351,7 +351,6 @@ export async function thumbprinter(jwk) {
 // being measured requires native support. This also lets a native probe
 // report an unavailable algorithm before the measurement starts.
 function fallbackOptions(w: WebpqcSpec, kem: boolean): string {
-  if (w.native === undefined) return "const KEYGEN = undefined;";
   const name = w.generateKeyPair.slice("generate".length, -"KeyPair".length);
   const id = name[0].toLowerCase() + name.slice(1);
   const pub = id + (kem ? "Encap" : "Verify");
@@ -376,7 +375,6 @@ function webpqcEntry(suite: Suite, native: boolean): string {
   const forPrivateKey = kem ? w.createDecapsulator : w.createSigner;
   const names = [w.generateKeyPair, forPublicKey, forPrivateKey];
   if (expand !== undefined) names.push(expand);
-  const force = !native && w.native !== undefined;
   const lines = [
     `import { ${names.join(", ")} } from "${w.pkg}";
 ${fallbackOptions(w, kem)}
@@ -392,11 +390,11 @@ ${
     }
 }
 export const importPrivateKey = (keys) =>
-  ${forPrivateKey}(keys.seed ?? keys.sk${force ? ", PRIVATE" : ""});
+  ${forPrivateKey}(keys.seed ?? keys.sk${native ? "" : ", PRIVATE"});
 `,
     kem
       ? `export async function importPublicKey(pk) {
-  const encapsulator = await ${forPublicKey}(pk${force ? ", PUBLIC" : ""});
+  const encapsulator = await ${forPublicKey}(pk${native ? "" : ", PUBLIC"});
   return {
     encap: async () => {
       const [ct, ss] = await encapsulator.encap();
@@ -406,7 +404,7 @@ export const importPrivateKey = (keys) =>
 }
 `
       : `export const importPublicKey = (pk) => ${forPublicKey}(pk${
-        force ? ", PUBLIC" : ""
+        native ? "" : ", PUBLIC"
       });
 `,
   ];

@@ -2,11 +2,9 @@ import { SEED_BYTES, SHARED_SECRET_BYTES } from "./consts.ts";
 import { HqcError } from "./errors.ts";
 import { baseOf, type EncapKey, type HqcBase, newEncapKey } from "./hqcBase.ts";
 import type {
-  HqcCreateOptions,
   HqcEncapOptions,
   HqcEncapsulatorInterface,
 } from "./interfaces.ts";
-import { assertWebCryptoOption } from "./native.ts";
 import {
   ctSizeOf,
   encapSeedSizeOf,
@@ -207,19 +205,16 @@ export class HqcEncapsulator implements HqcEncapsulatorInterface {
   static async _create(
     params: HqcParams,
     pk: Uint8Array,
-    opts?: HqcCreateOptions,
   ): Promise<HqcEncapsulator> {
     try {
       assertBytes(pk, "pk");
       if (byteLengthOf(pk) !== pkSizeOf(params)) {
         throw new Error("invalid encapsulation key");
       }
-      assertWebCryptoOption(ownOption(opts, "useWebCrypto"));
       const api = getCrypto();
       // The key is read only once, here: see copyBytes().
       const copy = copyBytes(pk);
       const b = baseOf(params);
-      // Reading the option may have resized the key.
       if (copy.byteLength !== pkSizeOf(params) || !checkEncapKey(b, copy)) {
         throw new Error("invalid encapsulation key");
       }

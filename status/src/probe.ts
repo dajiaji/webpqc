@@ -9,7 +9,7 @@
  * and LLRT.
  */
 
-export const PROBE_VERSION = 14;
+export const PROBE_VERSION = 15;
 
 /**
  * The first version of the probe which watches key generation. An earlier
@@ -1405,8 +1405,7 @@ interface KemFunctions {
 
 /** The functions of a KEM of webpqc which are named after the prefix. */
 function kemFunctionsOf(lib: Lib, prefix: string): KemFunctions {
-  const opts = (op: string) =>
-    prefix.startsWith("MlKem") ? options(lib, prefix, op) : undefined;
+  const opts = (op: string) => options(lib, prefix, op);
   return {
     generate: () => lib[`generate${prefix}KeyPair`](opts("KeyGen")),
     encapsulator: (pk) => lib[`create${prefix}Encapsulator`](pk, opts("Encap")),
@@ -1476,7 +1475,7 @@ function signatureOperations(
   // deno-lint-ignore no-explicit-any
   let verifier: any;
   let sig: Uint8Array;
-  const opts = (op: string) => taken ? options(lib, prefix, op) : undefined;
+  const opts = (op: string) => options(lib, prefix, op);
   const sign = taken && "sign";
   const verify = taken && "verify";
   const operations: Operation[] = [

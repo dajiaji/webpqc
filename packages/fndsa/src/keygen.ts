@@ -481,7 +481,7 @@ function mulh31(a: number, b: number): number {
  * A 64-bit accumulator (modulo 2^64) for zintCoReduce() and
  * zintCoReduceMod(): the high word and the low word.
  */
-const ACC = new Uint32Array(2);
+const ACC = /* @__PURE__ */ new Uint32Array(2);
 
 /**
  * ACC += w * x, where w is a 32-bit unsigned value and x a 64-bit signed
@@ -1251,7 +1251,7 @@ function polySubScaledNtt(
  * are scaled up by 2^63: these are the high words and the low words.
  */
 // deno-fmt-ignore
-const GAUSS_1024_12289_HI = new Uint32Array([
+const GAUSS_1024_12289_HI = /* @__PURE__ */ new Uint32Array([
   0x11d137d8, 0x590c40f6, 0x3898e41d, 0x20a964ef, 0x1107d1ae, 0x07fe1ec2,
   0x035dafca, 0x0144d983, 0x006d6bee, 0x0020e1a0, 0x0008cddd, 0x0002192f,
   0x000071df, 0x00001574, 0x00000397, 0x00000088, 0x00000012, 0x00000002,
@@ -1259,7 +1259,7 @@ const GAUSS_1024_12289_HI = new Uint32Array([
   0x00000000, 0x00000000, 0x00000000,
 ]);
 // deno-fmt-ignore
-const GAUSS_1024_12289_LO = new Uint32Array([
+const GAUSS_1024_12289_LO = /* @__PURE__ */ new Uint32Array([
   0x2df2ab58, 0x3ff5f974, 0x85b975b7, 0x50858ff9, 0x973857eb, 0x9220ea37,
   0xcd37a439, 0x06216d42, 0xeaf81655, 0x0d6fa84c, 0xcd9dda9c, 0xc3dcdcb4,
   0xcd3c57e9, 0x938d76eb, 0x4b0c33e5, 0x9d3da6fe, 0x04ddc6cb, 0x1bd3b27a,

@@ -15,7 +15,8 @@ libraries: `webpqc (JS)` (`forceFallback: true`) and `webpqc (WebCrypto)` (no
 fallback, delegating to the Web Cryptography API of the runtime; `keygen` is not
 measured for it). The tool checks before and during the run that the Web
 Cryptography API really did each operation, and leaves out (with a message) what
-it did not.
+it did not. FN-DSA and HQC use `forceFallback: true` and are measured only as
+`webpqc (JS)`.
 
 `@webpqc/*` packages are built from the repository sources. esbuild bundles an
 adapter for each library and suite ([`src/libs.ts`](./src/libs.ts)), so that all

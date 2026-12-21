@@ -51,7 +51,7 @@ Use the fallback for the operation and parameter set you call. For example, pass
 `mlDsa65KeyGen` to `generateMlDsa65KeyPair` and `mlDsa65Verify` to
 `createMlDsa65Verifier`. Omit `fallback` to require native execution, including
 on Node.js versions where the package would otherwise avoid experimental
-warnings. These four packages reject the old `useWebCrypto` option.
+warnings. All six packages reject the old `useWebCrypto` option.
 
 - ML-DSA and ML-KEM can derive a public key natively with `getPublicKey`.
   Expanding a private key always runs in TypeScript. A signer or decapsulator
@@ -63,7 +63,9 @@ warnings. These four packages reject the old `useWebCrypto` option.
 - [Hybrid KEMs](./packages/hybridkem/) take a fallback composed of two
   operations. Each component has its own options. X25519 can use the `x25519`
   fallback. P-256 and P-384 require Web Crypto ECDH.
-- HQC and FN-DSA retain their existing API.
+- HQC and FN-DSA currently require explicit TypeScript fallbacks for all
+  factories, including key derivation. For example, pass `fnDsa512Sign` to
+  `createFnDsa512Signer` and `hqc3Encap` to `createHqc3Encapsulator`.
 
 ## State of PQC in Web Runtimes
 

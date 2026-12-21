@@ -11,6 +11,12 @@
       createFnDsa512Verifier,
       deriveFnDsa1024KeyPair,
       deriveFnDsa512KeyPair,
+      fnDsa1024KeyGen,
+      fnDsa1024Sign,
+      fnDsa1024Verify,
+      fnDsa512KeyGen,
+      fnDsa512Sign,
+      fnDsa512Verify,
       generateFnDsa1024KeyPair,
       generateFnDsa512KeyPair,
     } from "./src/fndsa.js";
@@ -29,12 +35,23 @@
 
     async function doFnDsa(suite) {
       try {
+        // There is no native implementation yet.
+        let unavailable = false;
+        try {
+          await suite.generateKeyPair();
+        } catch (e) {
+          unavailable = e instanceof Error && e.message.includes("not available");
+        }
+        if (!unavailable) {
+          throw new Error("Expected native-only key generation to reject");
+        }
+
         // generateKeyPair/sign/verify
-        const [pk, sk] = await suite.generateKeyPair();
-        const signer = await suite.createSigner(sk);
+        const [pk, sk] = await suite.generateKeyPair({ fallback: suite.keygen });
+        const signer = await suite.createSigner(sk, { fallback: suite.sign });
         const msg = new TextEncoder().encode("hello world");
         const sig = await signer.sign(msg);
-        const verifier = await suite.createVerifier(pk);
+        const verifier = await suite.createVerifier(pk, { fallback: suite.verify });
         if (!(await verifier.verify(sig, msg))) {
           return false;
         }
@@ -45,13 +62,19 @@
         // deriveKeyPair
         const seed = new Uint8Array(48);
         globalThis.crypto.getRandomValues(seed);
-        const [dPk, dSk] = await suite.deriveKeyPair(seed);
-        const [dPk2, dSk2] = await suite.deriveKeyPair(seed);
+        const [dPk, dSk] = await suite.deriveKeyPair(seed, {
+          fallback: suite.keygen,
+        });
+        const [dPk2, dSk2] = await suite.deriveKeyPair(seed, {
+          fallback: suite.keygen,
+        });
         if (!isEqual(dPk, dPk2) || !isEqual(dSk, dSk2)) {
           return false;
         }
-        const dSigner = await suite.createSigner(dSk);
-        const dVerifier = await suite.createVerifier(dPk);
+        const dSigner = await suite.createSigner(dSk, { fallback: suite.sign });
+        const dVerifier = await suite.createVerifier(dPk, {
+          fallback: suite.verify,
+        });
         if (!(await dVerifier.verify(await dSigner.sign(msg), msg))) {
           return false;
         }
@@ -60,9 +83,15 @@
         }
         dSigner.destroy();
 
-        // the default and useWebCrypto: false interoperate
-        const jsSigner = await suite.createSigner(sk, { useWebCrypto: false });
-        const jsVerifier = await suite.createVerifier(pk, { useWebCrypto: false });
+        // The supplied and forced fallbacks interoperate.
+        const jsSigner = await suite.createSigner(sk, {
+          fallback: suite.sign,
+          forceFallback: true,
+        });
+        const jsVerifier = await suite.createVerifier(pk, {
+          fallback: suite.verify,
+          forceFallback: true,
+        });
         if (!(await jsVerifier.verify(await signer.sign(msg), msg))) {
           return false;
         }
@@ -96,12 +125,18 @@
       for (
         const suite of [
           {
+            keygen: fnDsa512KeyGen,
+            sign: fnDsa512Sign,
+            verify: fnDsa512Verify,
             generateKeyPair: generateFnDsa512KeyPair,
             deriveKeyPair: deriveFnDsa512KeyPair,
             createSigner: createFnDsa512Signer,
             createVerifier: createFnDsa512Verifier,
           },
           {
+            keygen: fnDsa1024KeyGen,
+            sign: fnDsa1024Sign,
+            verify: fnDsa1024Verify,
             generateKeyPair: generateFnDsa1024KeyPair,
             deriveKeyPair: deriveFnDsa1024KeyPair,
             createSigner: createFnDsa1024Signer,

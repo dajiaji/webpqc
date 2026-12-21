@@ -62,7 +62,7 @@ export function copyBytes(value: Uint8Array): Uint8Array {
  * The options of a call are the object's own properties alone. One of its
  * prototype, e.g. of `Object.prototype` which something else has polluted,
  * would otherwise be taken for an option which the caller gave: a
- * `useWebCrypto` which the caller did not give.
+ * `forceFallback` which the caller did not give.
  *
  * @param opts The options, if any.
  * @param name The name of the option.

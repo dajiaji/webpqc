@@ -15,9 +15,15 @@ import {
   generateHqc3KeyPair,
   generateHqc5Decapsulator,
   generateHqc5KeyPair,
-  type HqcCreateOptions,
-  type HqcDecapsulatorInterface,
-  type HqcEncapsulatorInterface,
+  hqc1Decap,
+  hqc1Encap,
+  hqc1KeyGen,
+  hqc3Decap,
+  hqc3Encap,
+  hqc3KeyGen,
+  hqc5Decap,
+  hqc5Encap,
+  hqc5KeyGen,
 } from "./hqc/mod.js";
 
 function compare(x: Uint8Array, y: Uint8Array): boolean {
@@ -36,24 +42,11 @@ function compare(x: Uint8Array, y: Uint8Array): boolean {
   return z[0] === 1 ? true : false;
 }
 
-interface Suite {
-  generateKeyPair(): Promise<[Uint8Array, Uint8Array]>;
-  deriveKeyPair(seed: Uint8Array): Promise<[Uint8Array, Uint8Array]>;
-  createEncapsulator(
-    pk: Uint8Array,
-    opts?: HqcCreateOptions,
-  ): Promise<HqcEncapsulatorInterface>;
-  createDecapsulator(
-    sk: Uint8Array,
-    opts?: HqcCreateOptions,
-  ): Promise<HqcDecapsulatorInterface>;
-  generateDecapsulator(
-    opts?: HqcCreateOptions,
-  ): Promise<[Uint8Array, HqcDecapsulatorInterface]>;
-}
-
-const SUITES: Record<string, Suite> = {
+const SUITES = {
   "/hqc1": {
+    keygen: hqc1KeyGen,
+    encap: hqc1Encap,
+    decap: hqc1Decap,
     generateKeyPair: generateHqc1KeyPair,
     deriveKeyPair: deriveHqc1KeyPair,
     createEncapsulator: createHqc1Encapsulator,
@@ -61,6 +54,9 @@ const SUITES: Record<string, Suite> = {
     generateDecapsulator: generateHqc1Decapsulator,
   },
   "/hqc3": {
+    keygen: hqc3KeyGen,
+    encap: hqc3Encap,
+    decap: hqc3Decap,
     generateKeyPair: generateHqc3KeyPair,
     deriveKeyPair: deriveHqc3KeyPair,
     createEncapsulator: createHqc3Encapsulator,
@@ -68,6 +64,9 @@ const SUITES: Record<string, Suite> = {
     generateDecapsulator: generateHqc3Decapsulator,
   },
   "/hqc5": {
+    keygen: hqc5KeyGen,
+    encap: hqc5Encap,
+    decap: hqc5Decap,
     generateKeyPair: generateHqc5KeyPair,
     deriveKeyPair: deriveHqc5KeyPair,
     createEncapsulator: createHqc5Encapsulator,
@@ -79,16 +78,31 @@ const SUITES: Record<string, Suite> = {
 export async function testServer(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
-  const suite = SUITES[url.pathname];
+  const suite = SUITES[url.pathname as keyof typeof SUITES];
   if (suite === undefined) {
     return new Response("ng: invalid path", { status: 404 });
   }
   try {
+    // There is no native implementation yet.
+    let unavailable = false;
+    try {
+      await suite.generateKeyPair();
+    } catch (e) {
+      unavailable = e instanceof Error && e.message.includes("not available");
+    }
+    if (!unavailable) {
+      throw new Error("Expected native-only key generation to reject");
+    }
+
     // generateKeyPair/encap/decap
-    const [pkR, skR] = await suite.generateKeyPair();
-    const sender = await suite.createEncapsulator(pkR);
+    const [pkR, skR] = await suite.generateKeyPair({ fallback: suite.keygen });
+    const sender = await suite.createEncapsulator(pkR, {
+      fallback: suite.encap,
+    });
     const [ct, ssS] = await sender.encap();
-    const recipient = await suite.createDecapsulator(skR);
+    const recipient = await suite.createDecapsulator(skR, {
+      fallback: suite.decap,
+    });
     const ssR = await recipient.decap(ct);
     if (!compare(ssS, ssR)) {
       throw new Error("The two shared secrets mismatch.");
@@ -97,15 +111,23 @@ export async function testServer(request: Request): Promise<Response> {
     // deriveKeyPair
     const seed = new Uint8Array(32);
     crypto.getRandomValues(seed);
-    const [dPkR, dSkR] = await suite.deriveKeyPair(seed);
-    const [dPkR2, dSkR2] = await suite.deriveKeyPair(seed);
+    const [dPkR, dSkR] = await suite.deriveKeyPair(seed, {
+      fallback: suite.keygen,
+    });
+    const [dPkR2, dSkR2] = await suite.deriveKeyPair(seed, {
+      fallback: suite.keygen,
+    });
     if (
       !compare(dPkR, dPkR2) || !compare(dSkR, dSkR2) || !compare(dSkR, seed)
     ) {
       throw new Error("The two derived keypairs mismatch.");
     }
-    const [dCt, dSsS] = await (await suite.createEncapsulator(dPkR)).encap();
-    const dRecipient = await suite.createDecapsulator(dSkR);
+    const [dCt, dSsS] =
+      await (await suite.createEncapsulator(dPkR, { fallback: suite.encap }))
+        .encap();
+    const dRecipient = await suite.createDecapsulator(dSkR, {
+      fallback: suite.decap,
+    });
     if (!compare(await dRecipient.decap(dCt), dSsS)) {
       throw new Error(
         "The two shared secrets mismatch for the derived keypair.",
@@ -113,25 +135,35 @@ export async function testServer(request: Request): Promise<Response> {
     }
     dRecipient.destroy();
 
-    // the option useWebCrypto, which has no effect so far
+    // Exercise forceFallback with the same keys.
     const jsSender = await suite.createEncapsulator(pkR, {
-      useWebCrypto: false,
+      fallback: suite.encap,
+      forceFallback: true,
     });
     const jsRecipient = await suite.createDecapsulator(skR, {
-      useWebCrypto: false,
+      fallback: suite.decap,
+      forceFallback: true,
     });
     if (!compare(await jsRecipient.decap(ct), ssS)) {
-      throw new Error("The default ciphertext mismatches without native.");
+      throw new Error(
+        "The forced decapsulator returned a different shared secret.",
+      );
     }
     const [jsCt, jsSs] = await jsSender.encap();
     if (!compare(await recipient.decap(jsCt), jsSs)) {
-      throw new Error("The ciphertext without native mismatches.");
+      throw new Error(
+        "The forced encapsulator returned a different shared secret.",
+      );
     }
     jsRecipient.destroy();
 
     // a decapsulator with a key pair which it generated
-    const [gPkR, gRecipient] = await suite.generateDecapsulator();
-    const [gCt, gSs] = await (await suite.createEncapsulator(gPkR)).encap();
+    const [gPkR, gRecipient] = await suite.generateDecapsulator({
+      fallback: suite.decap,
+    });
+    const [gCt, gSs] =
+      await (await suite.createEncapsulator(gPkR, { fallback: suite.encap }))
+        .encap();
     if (!compare(await gRecipient.decap(gCt), gSs)) {
       throw new Error(
         "The shared secret by the generated decapsulator mismatches.",

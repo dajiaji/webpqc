@@ -59,22 +59,34 @@ deno add jsr:@webpqc/hqc
 
 ## Usage
 
+This package currently implements all operations in TypeScript. Supply the
+matching `fallback` for each factory call. Calls without one require native
+support and reject with `HqcError`. Set `forceFallback: true` alongside
+`fallback` to keep using TypeScript if native support becomes available.
+
+Use `hqc3KeyGen` for both key generation and derivation, `hqc3Encap` for
+encapsulation and `hqc3Decap` for both `createHqc3Decapsulator` and
+`generateHqc3Decapsulator`. Substitute `1` or `5` for the other parameter sets.
+
 ```ts
 import {
   createHqc3Decapsulator,
   createHqc3Encapsulator,
   generateHqc3KeyPair,
+  hqc3Decap,
+  hqc3Encap,
+  hqc3KeyGen,
 } from "@webpqc/hqc";
 
 // The recipient shares the public key with the sender.
-const [pkR, skR] = await generateHqc3KeyPair();
+const [pkR, skR] = await generateHqc3KeyPair({ fallback: hqc3KeyGen });
 
 // The sender shares only the ciphertext (ct) with the recipient.
-const sender = await createHqc3Encapsulator(pkR);
+const sender = await createHqc3Encapsulator(pkR, { fallback: hqc3Encap });
 const [ct, ssS] = await sender.encap();
 
 // The recipient recovers the shared secret.
-const recipient = await createHqc3Decapsulator(skR);
+const recipient = await createHqc3Decapsulator(skR, { fallback: hqc3Decap });
 const ssR = await recipient.decap(ct);
 recipient.destroy();
 

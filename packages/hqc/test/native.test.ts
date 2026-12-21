@@ -2,11 +2,7 @@ import { assertEquals, assertRejects } from "@std/assert";
 import { afterEach, describe, it } from "@std/testing/bdd";
 
 import { HqcError } from "../mod.ts";
-import type { WebCryptoOption } from "../mod.ts";
 import { HQC_PARAMS } from "./params.ts";
-
-// Nothing specifies HQC in the Web Cryptography API so far, so the option
-// has no effect: it is taken and validated, and this implementation runs.
 
 type Fn = (...args: unknown[]) => Promise<unknown>;
 const proto = Object.getPrototypeOf(globalThis.crypto.subtle) as Record<
@@ -38,7 +34,7 @@ function watch(): { calls: number } {
   return counter;
 }
 
-describe("useWebCrypto", () => {
+describe("forceFallback", () => {
   afterEach(() => {
     METHODS.forEach((method, i) => {
       if (originals[i] !== undefined) proto[method] = originals[i];
@@ -50,7 +46,7 @@ describe("useWebCrypto", () => {
       it("should reject an invalid option", async () => {
         const [pk, sk] = await params.generateKeyPair();
         for (const value of ["yes", "AUTO", "", 0, 1, {}]) {
-          const invalid = { useWebCrypto: value as unknown as boolean };
+          const invalid = { forceFallback: value as unknown as boolean };
           for (
             const f of [
               () => params.createEncapsulator(pk, invalid),
@@ -61,7 +57,7 @@ describe("useWebCrypto", () => {
             await assertRejects(
               f,
               HqcError,
-              'useWebCrypto must be a boolean or "auto"',
+              "forceFallback must be a boolean",
             );
           }
         }
@@ -73,17 +69,14 @@ describe("useWebCrypto", () => {
         const expected = await (await params.createEncapsulator(pk)).encap({
           seed,
         });
-        const options = [false, true, "auto", undefined, null] as (
-          | WebCryptoOption
-          | undefined
-        )[];
-        for (const useWebCrypto of options) {
-          const opts = { useWebCrypto };
+        const options = [false, true, undefined];
+        for (const forceFallback of options) {
+          const opts = { forceFallback };
           const sender = await params.createEncapsulator(pk, opts);
           assertEquals(
             await sender.encap({ seed }),
             expected,
-            `${useWebCrypto}`,
+            `${forceFallback}`,
           );
           const [ct, ss] = await sender.encap();
           const recipient = await params.createDecapsulator(sk, opts);
@@ -102,8 +95,8 @@ describe("useWebCrypto", () => {
       it("should not call the Web Cryptography API of the runtime", async () => {
         const counter = watch();
         const [pk, sk] = await params.generateKeyPair();
-        for (const useWebCrypto of [true, "auto"] as WebCryptoOption[]) {
-          const opts = { useWebCrypto };
+        for (const forceFallback of [true, false]) {
+          const opts = { forceFallback };
           const sender = await params.createEncapsulator(pk, opts);
           const [ct, ss] = await sender.encap();
           const recipient = await params.createDecapsulator(sk, opts);

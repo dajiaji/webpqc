@@ -2,6 +2,7 @@
  * The base error class of fndsa.
  */
 export class FnDsaError extends Error {
+  /** Wraps the reason an operation failed. */
   public constructor(e: unknown) {
     let message: string;
 
