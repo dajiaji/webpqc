@@ -1,13 +1,42 @@
 import type {
-  SlhDsaCreateOptions,
+  SlhDsaKeyGenFallback,
+  SlhDsaKeyGenOptions,
   SlhDsaSignerInterface,
+  SlhDsaSignerOptions,
+  SlhDsaSignFallback,
   SlhDsaVerifierInterface,
+  SlhDsaVerifierOptions,
+  SlhDsaVerifyFallback,
 } from "./interfaces.ts";
+import { createSigner, createVerifier, generate } from "./dsa.ts";
 import { SLH_DSA_SHAKE_192S } from "./params.ts";
 import { ShakeHash } from "./shakeHash.ts";
 import { deriveKeyPair, generateKeyPair } from "./slhDsaKeyGen.ts";
 import { createSignerHandle } from "./slhDsaSigner.ts";
 import { SlhDsaVerifier } from "./slhDsaVerifier.ts";
+
+/** TypeScript fallback for SLH-DSA-SHAKE-192s key generation. */
+export const slhDsaShake192sKeyGen: SlhDsaKeyGenFallback =
+  /* @__PURE__ */ Object.freeze<SlhDsaKeyGenFallback>({
+    alg: "SLH-DSA-SHAKE-192s",
+    _generateKeyPair: () => generateKeyPair(SLH_DSA_SHAKE_192S, ShakeHash),
+  });
+
+/** TypeScript fallback for SLH-DSA-SHAKE-192s signing. */
+export const slhDsaShake192sSign: SlhDsaSignFallback = /* @__PURE__ */ Object
+  .freeze<SlhDsaSignFallback>({
+    alg: "SLH-DSA-SHAKE-192s",
+    _signer: (sk) => createSignerHandle(SLH_DSA_SHAKE_192S, ShakeHash, sk),
+    _check: (pk) => SlhDsaVerifier._create(SLH_DSA_SHAKE_192S, ShakeHash, pk),
+  });
+
+/** TypeScript fallback for SLH-DSA-SHAKE-192s verification. */
+export const slhDsaShake192sVerify: SlhDsaVerifyFallback =
+  /* @__PURE__ */ Object.freeze<SlhDsaVerifyFallback>({
+    alg: "SLH-DSA-SHAKE-192s",
+    _verifier: (pk) =>
+      SlhDsaVerifier._create(SLH_DSA_SHAKE_192S, ShakeHash, pk),
+  });
 
 /**
  * Generates a key pair of SLH-DSA-SHAKE-192s (NIST security category 3,
@@ -16,10 +45,9 @@ import { SlhDsaVerifier } from "./slhDsaVerifier.ts";
  * The public key and the private key are 48 and 96 octets in length
  * respectively.
  *
- * The runtime's Web Cryptography API generates the key pair if it is
- * delegated to and has SLH-DSA, and this implementation otherwise.
+ * Uses Web Crypto only unless `slhDsaShake192sKeyGen` is supplied as `fallback`.
  *
- * @param opts Options: see {@link SlhDsaCreateOptions}.
+ * @param opts See {@link SlhDsaKeyGenOptions}.
  * @returns A promise that resolves to a key pair [publicKey, privateKey].
  *
  * @example
@@ -29,24 +57,27 @@ import { SlhDsaVerifier } from "./slhDsaVerifier.ts";
  *   createSlhDsaShake192sSigner,
  *   createSlhDsaShake192sVerifier,
  *   generateSlhDsaShake192sKeyPair,
+ *   slhDsaShake192sKeyGen,
+ *   slhDsaShake192sSign,
+ *   slhDsaShake192sVerify,
  * } from "@webpqc/slhdsa";
  *
- * const [pk, sk] = await generateSlhDsaShake192sKeyPair();
+ * const [pk, sk] = await generateSlhDsaShake192sKeyPair({ fallback: slhDsaShake192sKeyGen });
  *
- * const signer = await createSlhDsaShake192sSigner(sk);
+ * const signer = await createSlhDsaShake192sSigner(sk, { fallback: slhDsaShake192sSign });
  * const msg = new TextEncoder().encode("hello world");
  * const sig = await signer.sign(msg);
  * signer.destroy();
  *
- * const verifier = await createSlhDsaShake192sVerifier(pk);
+ * const verifier = await createSlhDsaShake192sVerifier(pk, { fallback: slhDsaShake192sVerify });
  * const ok = await verifier.verify(sig, msg);
  * // ok === true
  * ```
  */
 export function generateSlhDsaShake192sKeyPair(
-  opts?: SlhDsaCreateOptions,
+  opts?: SlhDsaKeyGenOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
-  return generateKeyPair(SLH_DSA_SHAKE_192S, ShakeHash, opts);
+  return generate(SLH_DSA_SHAKE_192S, opts);
 }
 
 /**
@@ -69,15 +100,18 @@ export function deriveSlhDsaShake192sKeyPair(
  * The signature is 16224 octets in length. Call `destroy()` of the signer
  * to erase the private key which it holds, when it is no longer needed.
  *
+ * Use `slhDsaShake192sSign` as `fallback` to allow signing in TypeScript.
+ * A supplied `seed` or `deterministic: true` requires it.
+ *
  * @param sk A private key (96 octets).
- * @param opts Options: see {@link SlhDsaCreateOptions}.
+ * @param opts See {@link SlhDsaSignerOptions}.
  * @returns A promise that resolves to an {@link SlhDsaSignerInterface} instance.
  */
 export function createSlhDsaShake192sSigner(
   sk: Uint8Array,
-  opts?: SlhDsaCreateOptions,
+  opts?: SlhDsaSignerOptions,
 ): Promise<SlhDsaSignerInterface> {
-  return createSignerHandle(SLH_DSA_SHAKE_192S, ShakeHash, sk, opts);
+  return createSigner(SLH_DSA_SHAKE_192S, sk, opts);
 }
 
 /**
@@ -87,24 +121,29 @@ export function createSlhDsaShake192sSigner(
  * An application which uses only this does not bundle the code for key
  * generation and signing.
  *
+ * Uses Web Crypto only unless `slhDsaShake192sVerify` is supplied as `fallback`.
+ *
  * @param pk A public key (48 octets).
- * @param opts Options: see {@link SlhDsaCreateOptions}.
+ * @param opts See {@link SlhDsaVerifierOptions}.
  * @returns A promise that resolves to an {@link SlhDsaVerifierInterface} instance.
  *
  * @example
  *
  * ```ts
- * import { createSlhDsaShake192sVerifier } from "@webpqc/slhdsa";
+ * import {
+ *   createSlhDsaShake192sVerifier,
+ *   slhDsaShake192sVerify,
+ * } from "@webpqc/slhdsa";
  *
  * async function verify(pk: Uint8Array, sig: Uint8Array, msg: Uint8Array) {
- *   const verifier = await createSlhDsaShake192sVerifier(pk);
+ *   const verifier = await createSlhDsaShake192sVerifier(pk, { fallback: slhDsaShake192sVerify });
  *   return await verifier.verify(sig, msg);
  * }
  * ```
  */
 export function createSlhDsaShake192sVerifier(
   pk: Uint8Array,
-  opts?: SlhDsaCreateOptions,
+  opts?: SlhDsaVerifierOptions,
 ): Promise<SlhDsaVerifierInterface> {
-  return SlhDsaVerifier._create(SLH_DSA_SHAKE_192S, ShakeHash, pk, opts);
+  return createVerifier(SLH_DSA_SHAKE_192S, pk, opts);
 }

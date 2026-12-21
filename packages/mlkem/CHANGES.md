@@ -20,12 +20,13 @@
   encapsulates with ML-KEM-768 is 3.4 KB, where it was 16.2 KB, and 17.5 KB with
   the fallback.
 - **Breaking change:** the option `useWebCrypto` is removed, with the types
-  `MlKemCreateOptions` and `WebCryptoOption`: it is ignored if given. The new
-  option `forceFallback: true` is what `useWebCrypto: false` was, and needs
-  `fallback`. What `"auto"` did is done wherever `fallback` is given: the Web
-  Cryptography API is not used where Node.js prints an `ExperimentalWarning` for
-  it. It is used there without `fallback`, as with `useWebCrypto: true`. The
-  options are `MlKemKeyGenOptions`, `MlKemEncapsulatorOptions` and
+  `MlKemCreateOptions` and `WebCryptoOption`. Calls with a `useWebCrypto` option
+  now reject even if its value is `undefined`. The new option
+  `forceFallback: true` is what `useWebCrypto: false` was, and needs `fallback`.
+  What `"auto"` did is done wherever `fallback` is given: the Web Cryptography
+  API is not used where Node.js prints an `ExperimentalWarning` for it. It is
+  used there without `fallback`, as with `useWebCrypto: true`. The options are
+  `MlKemKeyGenOptions`, `MlKemEncapsulatorOptions` and
   `MlKemDecapsulatorOptions`, and the fallbacks `MlKemKeyGenFallback`,
   `MlKemEncapFallback` and `MlKemDecapFallback`. A fallback of another parameter
   set or of another operation is rejected.

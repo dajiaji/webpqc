@@ -169,3 +169,20 @@ export const SLH_DSA_SHA2_256F: SlhDsaParams = {
   k: 35,
   m: 49,
 };
+
+/** len_2 (FIPS 205, Equation 5.3), which is 3 for all the parameter sets. */
+export const WOTS_LEN2 = 3;
+
+export function pkSize(p: SlhDsaParams): number {
+  return 2 * p.n;
+}
+
+export function skSize(p: SlhDsaParams): number {
+  return 4 * p.n;
+}
+
+export function sigSize(p: SlhDsaParams): number {
+  const fors = p.k * (1 + p.a);
+  const xmss = 2 * p.n + WOTS_LEN2 + p.hPrime;
+  return p.n * (1 + fors + p.d * xmss);
+}

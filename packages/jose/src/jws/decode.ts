@@ -35,7 +35,10 @@ import type { JwsDecodeOptions } from "./types.ts";
  *
  * ```ts
  * import { decodeJwsHeader, verifyJws } from "@webpqc/jose";
- * import { createMlDsa65Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Verifier,
+ *   mlDsa65Verify,
+ * } from "@webpqc/mldsa";
  *
  * async function verify(keys: Map<string, Uint8Array>, jws: string) {
  *   const { kid } = decodeJwsHeader(jws);
@@ -43,7 +46,7 @@ import type { JwsDecodeOptions } from "./types.ts";
  *   if (pk === undefined) {
  *     throw new Error("unknown key");
  *   }
- *   const verifier = await createMlDsa65Verifier(pk);
+ *   const verifier = await createMlDsa65Verifier(pk, { fallback: mlDsa65Verify });
  *   return await verifyJws(verifier, jws);
  * }
  * ```

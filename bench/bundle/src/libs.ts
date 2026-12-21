@@ -57,35 +57,57 @@ const webpqc: Lib = {
   entry(suite, role) {
     const [pkg, ...names] = suite.webpqc(role);
     const [create, expand] = names;
+    // Keep these applications portable, including signing and decapsulation
+    // with the expanded private keys supplied by the interoperability tests.
+    let options = "";
+    if (
+      pkg === "@webpqc/mlkem" || pkg === "@webpqc/mldsa" ||
+      (pkg === "@webpqc/slhdsa" && role !== "keygen")
+    ) {
+      const prefix = create.slice(6).replace(
+        /(KeyPair|Encapsulator|Decapsulator|Signer|Verifier)$/,
+        "",
+      );
+      const suffix = {
+        keygen: "KeyGen",
+        encap: "Encap",
+        decap: "Decap",
+        sign: "Sign",
+        verify: "Verify",
+      }[role];
+      const fallback = prefix[0].toLowerCase() + prefix.slice(1) + suffix;
+      names.push(fallback);
+      options = `, { fallback: ${fallback} }`;
+    }
     // What holds a key is created by an async function, and its operations
     // are async: an encapsulator and a verifier hold a public key, and a
     // decapsulator and a signer a private key.
     const body: Record<Role, string> = {
       keygen: expand === undefined
         ? `export async function keygen(seed) {
-  const [pk, sk] = await ${create}(seed);
+  const [pk, sk] = await ${create}(seed${options});
   return { pk, sk };
 }`
         : `export async function keygen(seed) {
-  const [pk] = await ${create}(seed);
+  const [pk] = await ${create}(seed${options});
   const sk = await ${expand}(seed);
   return { pk, sk };
 }`,
       encap: `export async function encap(pk) {
-  const encapsulator = await ${create}(pk);
+  const encapsulator = await ${create}(pk${options});
   const [ct, ss] = await encapsulator.encap();
   return { ct, ss };
 }`,
       decap: `export async function decap(ct, sk) {
-  const decapsulator = await ${create}(sk);
+  const decapsulator = await ${create}(sk${options});
   return await decapsulator.decap(ct);
 }`,
       sign: `export async function sign(sk, msg) {
-  const signer = await ${create}(sk);
+  const signer = await ${create}(sk${options});
   return await signer.sign(msg);
 }`,
       verify: `export async function verify(pk, sig, msg) {
-  const verifier = await ${create}(pk);
+  const verifier = await ${create}(pk${options});
   return await verifier.verify(sig, msg);
 }`,
     };

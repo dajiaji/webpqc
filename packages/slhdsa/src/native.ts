@@ -4,9 +4,6 @@
  * the key, as unsupported runtimes throw various errors.
  */
 
-/** See `SlhDsaCreateOptions.useWebCrypto`. */
-export type WebCryptoOption = boolean | "auto";
-
 /** A key in the Web Cryptography API. */
 export interface NativeKey {
   subtle: SubtleCrypto;
@@ -28,8 +25,8 @@ function globals(): Globals {
 }
 
 /**
- * Whether `"auto"` delegates: not on Node.js, which has no SLH-DSA so far,
- * and printed a warning for ML-DSA at first.
+ * Whether to try native operations when a fallback is supplied. Skip Node.js
+ * while it lacks SLH-DSA support.
  * @internal
  */
 export function nativeByDefault(g: Globals = globals()): boolean {
@@ -44,13 +41,9 @@ export function nativeByDefault(g: Globals = globals()): boolean {
 
 /** @internal */
 export function nativeSubtle(
-  option: WebCryptoOption | undefined,
+  quiet: boolean,
 ): SubtleCrypto | undefined {
-  if (option === false) return undefined;
-  if (option !== true && (option ?? "auto") !== "auto") {
-    throw new Error('useWebCrypto must be a boolean or "auto"');
-  }
-  if (option !== true && !nativeByDefault()) return undefined;
+  if (quiet && !nativeByDefault()) return undefined;
   // Not `globalThis` by itself, which dnt replaces with a proxy of its own
   // in the package for npm.
   return globalThis.crypto?.subtle;
@@ -66,6 +59,7 @@ export async function importNativeKey(
   key: Uint8Array,
   name: string,
   usage: "sign" | "verify",
+  reportInvalidKey = false,
 ): Promise<NativeKey | undefined> {
   if (subtle === undefined) return undefined;
   try {
@@ -80,7 +74,12 @@ export async function importNativeKey(
         [usage],
       ),
     };
-  } catch {
+  } catch (e) {
+    if (reportInvalidKey && (e as Error)?.name === "DataError") {
+      throw new Error(
+        usage === "sign" ? "invalid private key" : "invalid public key",
+      );
+    }
     return undefined;
   }
 }

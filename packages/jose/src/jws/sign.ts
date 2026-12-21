@@ -39,11 +39,14 @@ import type { JwsSigner, JwsSignOptions } from "./types.ts";
  *
  * ```ts
  * import { ML_DSA_65, importPrivateJwk, signJws } from "@webpqc/jose";
- * import { createMlDsa65Signer } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Signer,
+ *   mlDsa65Sign,
+ * } from "@webpqc/mldsa";
  *
  * async function sign(jwk: unknown, kid: string, payload: Uint8Array) {
  *   const sk = importPrivateJwk(ML_DSA_65, jwk);
- *   const signer = await createMlDsa65Signer(sk);
+ *   const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
  *   sk.fill(0);
  *   const jws = await signJws(signer, payload, { header: { kid } });
  *   signer.destroy();

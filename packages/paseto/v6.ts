@@ -24,21 +24,24 @@
  *   createMlDsa44Verifier,
  *   deriveMlDsa44KeyPair,
  *   generateMlDsa44KeyPair,
+ *   mlDsa44KeyGen,
+ *   mlDsa44Sign,
+ *   mlDsa44Verify,
  * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa44KeyPair();
+ * const [pk, sk] = await generateMlDsa44KeyPair({ fallback: mlDsa44KeyGen });
  *
  * const signer = await createV6Signer(
  *   encodeV6SecretKey(sk), // "k6.secret...."
- *   deriveMlDsa44KeyPair,
- *   createMlDsa44Signer,
+ *   (seed) => deriveMlDsa44KeyPair(seed, { fallback: mlDsa44KeyGen }),
+ *   (sk) => createMlDsa44Signer(sk, { fallback: mlDsa44Sign }),
  * );
  * const token = await signer.sign(new TextEncoder().encode("hello"));
  * signer.destroy();
  *
  * const verifier = await createV6Verifier(
  *   encodeV6PublicKey(pk), // "k6.public...."
- *   createMlDsa44Verifier,
+ *   (pk) => createMlDsa44Verifier(pk, { fallback: mlDsa44Verify }),
  * );
  * const { payload } = await verifier.verify(token);
  * ```

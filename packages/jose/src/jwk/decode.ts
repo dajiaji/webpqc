@@ -69,11 +69,15 @@ function decodeKey(
  *
  * ```ts
  * import { ML_DSA_65, importPublicJwk } from "@webpqc/jose";
- * import { createMlDsa65Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Verifier,
+ *   mlDsa65Verify,
+ * } from "@webpqc/mldsa";
  *
  * async function verify(jwk: unknown, sig: Uint8Array, msg: Uint8Array) {
  *   const verifier = await createMlDsa65Verifier(
  *     importPublicJwk(ML_DSA_65, jwk),
+ *     { fallback: mlDsa65Verify },
  *   );
  *   return await verifier.verify(sig, msg);
  * }
@@ -117,11 +121,14 @@ export function importPublicJwk(
  *
  * ```ts
  * import { ML_DSA_65, importPrivateJwk } from "@webpqc/jose";
- * import { createMlDsa65Signer } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Signer,
+ *   mlDsa65Sign,
+ * } from "@webpqc/mldsa";
  *
  * async function sign(jwk: unknown, msg: Uint8Array) {
  *   const sk = importPrivateJwk(ML_DSA_65, jwk);
- *   const signer = await createMlDsa65Signer(sk);
+ *   const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
  *   sk.fill(0);
  *   const sig = await signer.sign(msg);
  *   signer.destroy();

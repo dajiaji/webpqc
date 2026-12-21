@@ -86,10 +86,13 @@ function checkClaim(
  *
  * ```ts
  * import { verifyJwt } from "@webpqc/jose";
- * import { createMlDsa65Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa65Verifier,
+ *   mlDsa65Verify,
+ * } from "@webpqc/mldsa";
  *
  * async function verify(pk: Uint8Array, jwt: string) {
- *   const verifier = await createMlDsa65Verifier(pk);
+ *   const verifier = await createMlDsa65Verifier(pk, { fallback: mlDsa65Verify });
  *   const { claims } = await verifyJwt(verifier, jwt, {
  *     typ: "JWT",
  *     issuer: "https://issuer.example",

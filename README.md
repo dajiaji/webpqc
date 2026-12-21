@@ -34,39 +34,36 @@ See the README of each package for installation and usage.
 
 ## Design Direction
 
-The algorithms are implemented in TypeScript. ML-KEM, ML-DSA and SLH-DSA also
-support the native implementations defined by
-[Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/)
-and fall back to TypeScript when the runtime lacks support.
+ML-KEM, ML-DSA, SLH-DSA and the hybrid KEMs support native implementations
+defined by
+[Modern Algorithms in the Web Cryptography API](https://wicg.github.io/webcrypto-modern-algos/).
+Each operation can also use a fallback supplied by the application.
 
 ### Web Cryptography API
 
-Set `useWebCrypto` when generating a key pair or creating a signer, verifier,
-encapsulator or decapsulator. Each call has its own setting.
+| Options                                          | Behavior                                                          |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| Omitted                                          | Require native support. Reject when the operation is unavailable. |
+| `{ fallback: mlDsa65Sign }`                      | Prefer Web Crypto and allow TypeScript for ML-DSA-65 signing.     |
+| `{ fallback: mlDsa65Sign, forceFallback: true }` | Always sign in TypeScript.                                        |
 
-| `useWebCrypto`     | Behavior                                                                      |
-| ------------------ | ----------------------------------------------------------------------------- |
-| `"auto"` (default) | Use native support when available, avoiding experimental warnings on Node.js. |
-| `true`             | Prefer native support even if Node.js warns. Fall back when unavailable.      |
-| `false`            | Use only TypeScript implementations.                                          |
+Use the fallback for the operation and parameter set you call. For example, pass
+`mlDsa65KeyGen` to `generateMlDsa65KeyPair` and `mlDsa65Verify` to
+`createMlDsa65Verifier`. Omit `fallback` to require native execution, including
+on Node.js versions where the package would otherwise avoid experimental
+warnings. These four packages reject the old `useWebCrypto` option.
 
-For example, `await createMlDsa65Signer(sk, { useWebCrypto: false })` selects
-TypeScript for signing.
-
-ML-DSA and SLH-DSA always use TypeScript to derive key pairs from seeds and to
-sign with an explicit `seed`. Signing and verification also fall back to
-TypeScript when the runtime lacks support for a nonempty `context`, as with
-ML-DSA on Deno 2.9.8.
-
-- ML-DSA uses TypeScript to expand private keys and to sign with expanded keys.
-- SLH-DSA uses TypeScript for deterministic signing and, with `"auto"`, for all
-  operations on Node.js.
-- HQC and FN-DSA currently use TypeScript regardless of the setting.
-
-[`@webpqc/hybridkem`](./packages/hybridkem/) applies the setting to both the
-hybrid KEM and its components. With `false`, X-Wing requires the package's
-`x25519` function as an option. The P-256 and P-384 variants require Web Crypto
-ECDH and reject `false`.
+- ML-DSA and ML-KEM can derive a public key natively with `getPublicKey`.
+  Expanding a private key always runs in TypeScript. A signer or decapsulator
+  needs a fallback to use an expanded key.
+- ML-DSA and SLH-DSA require a signing fallback for a supplied `seed`. SLH-DSA
+  also needs one for deterministic signing. Its key derivation always uses
+  TypeScript. Supply a verification fallback for runtimes without support for
+  non-empty contexts.
+- [Hybrid KEMs](./packages/hybridkem/) take a fallback composed of two
+  operations. Each component has its own options. X25519 can use the `x25519`
+  fallback. P-256 and P-384 require Web Crypto ECDH.
+- HQC and FN-DSA retain their existing API.
 
 ## State of PQC in Web Runtimes
 

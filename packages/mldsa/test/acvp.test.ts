@@ -166,11 +166,11 @@ describe("ACVP", () => {
             // This implementation by itself gives the same: where the
             // runtime has the native ML-DSA, the one above is delegated to
             // it, and what it accepts is not verified here.
-            const js = await suite.createVerifier(pk, { useWebCrypto: false });
+            const js = await suite.createVerifier(pk, { forceFallback: true });
             assertEquals(
               await js.verify(sig, msg, { context }),
               t.testPassed,
-              `${label} (useWebCrypto: false)`,
+              `${label} (forceFallback: true)`,
             );
           } else if (group.externalMu) {
             actual = verifyMu(verifier, sig, hexToBytes(t.mu as string));

@@ -2,6 +2,7 @@
  * The base error class of slhdsa.
  */
 export class SlhDsaError extends Error {
+  /** Wrap the reason an operation failed. */
   public constructor(e: unknown) {
     let message: string;
 

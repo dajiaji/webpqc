@@ -6,7 +6,6 @@
 import { D, N, Q } from "./consts.ts";
 import { MlDsaError } from "./errors.ts";
 import type {
-  MlDsaCreateOptions,
   MlDsaVerifierInterface,
   MlDsaVerifyOptions,
 } from "./interfaces.ts";
@@ -18,7 +17,6 @@ import {
   T1_POLY_SIZE,
   TR_SIZE,
 } from "./mlDsaBase.ts";
-import { importNativeKey, nativeParams, nativeSubtle } from "./native.ts";
 import type { MlDsaParams } from "./params.ts";
 import {
   bitUnpack,
@@ -34,7 +32,13 @@ import {
   simpleBitUnpack,
   useHint,
 } from "./poly.ts";
-import { assertBytes, byteLengthOf, copyBytes, ownOption } from "./utils.ts";
+import {
+  assertBytes,
+  byteLengthOf,
+  checkContext,
+  copyBytes,
+  ownOption,
+} from "./utils.ts";
 
 /**
  * Verification of ML-DSA.
@@ -52,15 +56,9 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
   protected _a: Poly[][] = [];
   protected _tr: Uint8Array = new Uint8Array(TR_SIZE);
   protected _t1: Poly[] = [];
-  // The public key as it was given, as long as it is not decoded: see
-  // _decodeKey().
-  protected _pk: Uint8Array | undefined;
-  // The key in the Web Cryptography API, if delegated to.
-  protected _native: { subtle: SubtleCrypto; key: CryptoKey } | undefined;
-  // Set once a non-empty context has failed natively (e.g. Deno 2.9).
-  protected _nativeNoContext = false;
 
   /** Verifies a signature: resolves to true if the signature is valid. */
+  // deno-lint-ignore require-await
   async verify(
     sig: Uint8Array,
     msg: Uint8Array,
@@ -75,7 +73,7 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
       const context = ownOption(opts, "context");
       assertBytes(sig, "sig");
       assertBytes(msg, "msg");
-      const ctx = this._checkContext(context);
+      const ctx = checkContext(context);
       // FIPS 204, Section 3.6.2: a signature of an incorrect length is
       // rejected, before hashing the message.
       if (byteLengthOf(sig) !== this._sigSize) {
@@ -84,28 +82,8 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
       // The signature is decoded from a copy, which has the length validated
       // above and does not change meanwhile: see copyBytes().
       const copy = copyBytes(sig);
-      // A native false is checked again: Deno 2.9 rejects every signature
-      // with a non-empty context.
-      let native: boolean | undefined;
-      if (
-        this._native !== undefined &&
-        !(ctx.byteLength > 0 && this._nativeNoContext)
-      ) {
-        // Copied before await, for the fallback.
-        msg = copyBytes(msg);
-        native = await this._nativeVerify(this._native, copy, msg, ctx);
-        if (native === true) return true;
-      }
-      this._decodeKey();
       this._computeMu(mu, this._tr, msg, ctx);
       const result = this._verifyMu(mu, copy);
-      if (native === false && result) {
-        if (ctx.byteLength > 0) {
-          this._nativeNoContext = true;
-        } else {
-          this._native = undefined;
-        }
-      }
       return result;
     } catch (e: unknown) {
       throw new MlDsaError(e);
@@ -116,39 +94,14 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
     }
   }
 
-  /** Returns undefined on failure. */
-  private async _nativeVerify(
-    native: { subtle: SubtleCrypto; key: CryptoKey },
-    sig: Uint8Array,
-    msg: Uint8Array,
-    ctx: Uint8Array,
-  ): Promise<boolean | undefined> {
-    try {
-      return await native.subtle.verify(
-        nativeParams(this._name, ctx),
-        native.key,
-        sig as Uint8Array<ArrayBuffer>,
-        msg as Uint8Array<ArrayBuffer>,
-      );
-    } catch {
-      if (ctx.byteLength > 0) {
-        this._nativeNoContext = true;
-      } else {
-        this._native = undefined;
-      }
-      return undefined;
-    }
-  }
-
   /**
    * Creates a verifier which holds a public key.
    * @internal
    */
-  static async _create(
+  static _create(
     params: MlDsaParams,
     pk: Uint8Array,
-    opts?: MlDsaCreateOptions,
-  ): Promise<MlDsaVerifier> {
+  ): MlDsaVerifier {
     const verifier = new MlDsaVerifier(params);
     try {
       assertBytes(pk, "pk");
@@ -161,51 +114,13 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
       if (key.byteLength !== verifier._pkSize) {
         throw new Error("invalid public key");
       }
-      const subtle = nativeSubtle(ownOption(opts, "useWebCrypto"));
-      const native = await importNativeKey(
-        subtle,
-        "raw-public",
-        key,
-        params.name,
-        "verify",
-      );
-      if (subtle !== undefined && native !== undefined) {
-        // The verifier holds the copy of the key, and not what it decodes
-        // to, which a verification of the native one does not need: see
-        // _decodeKey().
-        verifier._native = { subtle, key: native };
-        verifier._pk = key;
-      } else {
-        verifier._importKey(key);
-      }
+      verifier._importKey(key);
       return verifier;
     } catch (e: unknown) {
       throw new MlDsaError(e);
     } finally {
       verifier._zeroHashes();
     }
-  }
-
-  /**
-   * Decodes the public key, if the instance holds it undecoded still.
-   *
-   * A verifier which delegates to the Web Cryptography API is created with
-   * the octets of the key alone. Decoding them, with the matrix A which is
-   * expanded from them, is nearly all of what creating a verifier takes here,
-   * and a verifier whose signatures the native one accepts needs none of it.
-   * It is done when the verifier first verifies by itself: a signature which
-   * the native one rejects, or where the native one fails.
-   *
-   * Every key of the length which was validated decodes, so that nothing is
-   * found invalid here which creating the verifier would have rejected. The
-   * caller must call _zeroHashes() afterwards.
-   * @internal
-   */
-  protected _decodeKey(): void {
-    const pk = this._pk;
-    if (pk === undefined) return;
-    this._importKey(pk);
-    this._pk = undefined;
   }
 
   // pkDecode (FIPS 204, Algorithm 23). The caller must have validated the
@@ -275,8 +190,6 @@ export class MlDsaVerifier extends MlDsaBase implements MlDsaVerifierInterface {
       }
     }
 
-    // not decoded yet if verify() did not call it: see _decodeKey()
-    this._decodeKey();
     const a = this._a;
     const t1 = this._t1;
     const c = new Int32Array(N);
@@ -346,10 +259,9 @@ class MlDsaVerifierHandle implements MlDsaVerifierInterface {
 /**
  * Creates a verifier which holds a public key, for a factory function.
  */
-export async function createVerifierHandle(
+export function createVerifierHandle(
   params: MlDsaParams,
   pk: Uint8Array,
-  opts?: MlDsaCreateOptions,
-): Promise<MlDsaVerifierInterface> {
-  return new MlDsaVerifierHandle(await MlDsaVerifier._create(params, pk, opts));
+): MlDsaVerifierInterface {
+  return new MlDsaVerifierHandle(MlDsaVerifier._create(params, pk));
 }

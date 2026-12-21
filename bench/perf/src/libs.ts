@@ -129,6 +129,8 @@ export interface JoseAdapter {
 export type AlgAdapter = KemAdapter | DsaAdapter;
 
 export type Adapter = (AlgAdapter | JoseAdapter) & {
+  /** Native ML-KEM and ML-DSA cannot import expanded private keys. */
+  requiresSeed?: boolean;
   /** Why the runtime cannot do the operation of the adapter, if it cannot. */
   unavailable?: (op: Op) => string | undefined;
   /** The number of operations done by the runtime so far, if delegated. */
@@ -152,7 +154,7 @@ export interface Lib {
 }
 
 /**
- * The library falls back silently, so delegation is checked: up front
+ * Check native support up front
  * (unavailable: each of the two operations by itself, with what the
  * TypeScript implementation gives for the other one), and per iteration
  * (nativeCalls).
@@ -190,9 +192,8 @@ export function dispose() {
   Object.assign(subtle, originals);
 }
 const failures = await (async () => {
-  const JS = { useWebCrypto: false };
-  const [pk, seed] = await ${w.generateKeyPair}();
-  const [ct, ss] = await (await ${w.createEncapsulator}(pk, JS)).encap();
+  const [pk, seed] = await ${w.generateKeyPair}(KEYGEN);
+  const [ct, ss] = await (await ${w.createEncapsulator}(pk, PUBLIC)).encap();
   ctSize = ct.byteLength;
   const same = (a, b) =>
     a.length === 32 && b.length === 32 && a.every((v, i) => v === b[i]);
@@ -212,7 +213,7 @@ const failures = await (async () => {
       if (ciphertext.byteLength !== ctSize) {
         return "encapsulateBits() returns a ciphertext of another size";
       }
-      const recipient = await ${w.createDecapsulator}(seed, JS);
+      const recipient = await ${w.createDecapsulator}(seed, PRIVATE);
       const expected = await recipient.decap(new Uint8Array(ciphertext));
       return same(new Uint8Array(sharedKey), expected)
         ? undefined
@@ -239,9 +240,9 @@ export const unavailable = (op) => failures[NATIVE[op]];
 }
 
 /**
- * The library falls back silently, so delegation is checked: up front
+ * Check native support up front
  * (unavailable), and per iteration (nativeCalls counts a resolved sign()
- * and a verify() which returns true; false is re-verified in JS).
+ * and a verify() which returns true).
  */
 function nativeDsaCheck(w: WebpqcSpec): string {
   return `const NAME = "${w.native}";
@@ -267,7 +268,7 @@ export function dispose() {
 const failure = await (async () => {
   // The private key of ML-DSA is the seed, and that of SLH-DSA the whole
   // key: the package imports either as it is.
-  const [pk, priv] = await ${w.generateKeyPair}();
+  const [pk, priv] = await ${w.generateKeyPair}(KEYGEN);
   const msg = new Uint8Array(32);
   try {
     const sk = await crypto.subtle.importKey(
@@ -289,7 +290,7 @@ export const unavailable = () => failure;
 
 /**
  * `@webpqc/jose` with a signer and a verifier of the package of the
- * algorithm, which `native` sets `useWebCrypto` of. A key is a JWK, whose
+ * algorithm, using native-only or forced TypeScript. A key is a JWK, whose
  * octets the package of the algorithm takes.
  */
 function webpqcJoseEntry(
@@ -312,20 +313,24 @@ function webpqcJoseEntry(
   verifyJwt,
 } from "@webpqc/jose";
 import { ${w.createSigner}, ${w.createVerifier}, ${w.generateKeyPair} } from "${w.pkg}";
-const OPTS = { useWebCrypto: ${native} };
+${fallbackOptions(w, false)}
 export async function generateKeyPair() {
-  const [pk, sk] = await ${w.generateKeyPair}();
+  const [pk, sk] = await ${w.generateKeyPair}(KEYGEN);
   return { pk: exportPublicJwk(${c}, pk), sk: exportPrivateJwk(${c}, pk, sk) };
 }
 export async function importPrivateKey(jwk) {
-  const signer = await ${w.createSigner}(importPrivateJwk(${c}, jwk), OPTS);
+  const signer = await ${w.createSigner}(importPrivateJwk(${c}, jwk)${
+      native ? "" : ", PRIVATE"
+    });
   return {
     signJws: (payload) => signJws(signer, payload),
     signJwt: (claims) => signJwt(signer, claims, { header: { typ: "JWT" } }),
   };
 }
 export async function importPublicKey(jwk) {
-  const verifier = await ${w.createVerifier}(importPublicJwk(${c}, jwk), OPTS);
+  const verifier = await ${w.createVerifier}(importPublicJwk(${c}, jwk)${
+      native ? "" : ", PUBLIC"
+    });
   return {
     verifyJws: async (jws) => (await verifyJws(verifier, jws)).payload,
     verifyJwt: async (jwt, { issuer, audience }) =>
@@ -342,7 +347,21 @@ export async function thumbprinter(jwk) {
   return lines.join("");
 }
 
-/** `native` sets `useWebCrypto`, for the packages which have it. */
+// Reference keys are generated in TypeScript even when the operation
+// being measured requires native support. This also lets a native probe
+// report an unavailable algorithm before the measurement starts.
+function fallbackOptions(w: WebpqcSpec, kem: boolean): string {
+  if (w.native === undefined) return "const KEYGEN = undefined;";
+  const name = w.generateKeyPair.slice("generate".length, -"KeyPair".length);
+  const id = name[0].toLowerCase() + name.slice(1);
+  const pub = id + (kem ? "Encap" : "Verify");
+  const priv = id + (kem ? "Decap" : "Sign");
+  return `import {${id}KeyGen,${pub},${priv}} from "${w.pkg}";
+const KEYGEN = {fallback:${id}KeyGen,forceFallback:true};
+const PUBLIC = {fallback:${pub},forceFallback:true};
+const PRIVATE = {fallback:${priv},forceFallback:true};`;
+}
+
 function webpqcEntry(suite: Suite, native: boolean): string {
   const w = suite.webpqc;
   if (suite.jose !== undefined) return webpqcJoseEntry(w, suite.jose, native);
@@ -357,27 +376,27 @@ function webpqcEntry(suite: Suite, native: boolean): string {
   const forPrivateKey = kem ? w.createDecapsulator : w.createSigner;
   const names = [w.generateKeyPair, forPublicKey, forPrivateKey];
   if (expand !== undefined) names.push(expand);
-  const option = w.native === undefined ? "" : `{ useWebCrypto: ${native} }`;
-  const opts = option && `, ${option}`;
-  // Key generation as well: by default, it is delegated where it can be.
+  const force = !native && w.native !== undefined;
   const lines = [
     `import { ${names.join(", ")} } from "${w.pkg}";
-export const keygen = () => ${w.generateKeyPair}(${option});
+${fallbackOptions(w, kem)}
+export const requiresSeed = ${native && expand !== undefined};
+export const keygen = () => ${w.generateKeyPair}(KEYGEN);
 export async function generateKeyPair() {
 ${
       expand === undefined
-        ? `  const [pk, sk] = await ${w.generateKeyPair}();
+        ? `  const [pk, sk] = await ${w.generateKeyPair}(KEYGEN);
   return { pk, sk };`
-        : `  const [pk, seed] = await ${w.generateKeyPair}();
+        : `  const [pk, seed] = await ${w.generateKeyPair}(KEYGEN);
   return { pk, sk: await ${expand}(seed), seed };`
     }
 }
 export const importPrivateKey = (keys) =>
-  ${forPrivateKey}(keys.seed ?? keys.sk${opts});
+  ${forPrivateKey}(keys.seed ?? keys.sk${force ? ", PRIVATE" : ""});
 `,
     kem
       ? `export async function importPublicKey(pk) {
-  const encapsulator = await ${forPublicKey}(pk${opts});
+  const encapsulator = await ${forPublicKey}(pk${force ? ", PUBLIC" : ""});
   return {
     encap: async () => {
       const [ct, ss] = await encapsulator.encap();
@@ -386,7 +405,9 @@ export const importPrivateKey = (keys) =>
   };
 }
 `
-      : `export const importPublicKey = (pk) => ${forPublicKey}(pk${opts});
+      : `export const importPublicKey = (pk) => ${forPublicKey}(pk${
+        force ? ", PUBLIC" : ""
+      });
 `,
   ];
   if (native) lines.push(kem ? nativeKemCheck(w) : nativeDsaCheck(w));

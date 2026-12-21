@@ -1,3 +1,11 @@
+import { D, N } from "./consts.ts";
+
+export const SEED_SIZE = 32; // xi, rho, K and rnd
+export const TR_SIZE = 64;
+export const T1_BITS = 10;
+export const T1_POLY_SIZE: number = N * T1_BITS / 8;
+export const T0_POLY_SIZE: number = N * D / 8;
+
 // The parameter sets are plain literals, with no expression to evaluate, so
 // that a bundler drops the ones which an application does not use.
 
@@ -63,3 +71,19 @@ export const ML_DSA_87: MlDsaParams = {
   omega: 75,
   cTildeSize: 64,
 };
+
+// Encoded sizes shared by the native and software implementations.
+export function pkSize(p: MlDsaParams): number {
+  return SEED_SIZE + p.k * T1_POLY_SIZE;
+}
+
+export function skSize(p: MlDsaParams): number {
+  const etaPolySize = N * (p.eta === 2 ? 3 : 4) / 8;
+  return 2 * SEED_SIZE + TR_SIZE + (p.l + p.k) * etaPolySize +
+    p.k * T0_POLY_SIZE;
+}
+
+export function sigSize(p: MlDsaParams): number {
+  const zPolySize = N * (p.gamma1Bits + 1) / 8;
+  return p.cTildeSize + p.l * zPolySize + p.omega + p.k;
+}

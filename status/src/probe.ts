@@ -9,7 +9,7 @@
  * and LLRT.
  */
 
-export const PROBE_VERSION = 13;
+export const PROBE_VERSION = 14;
 
 /**
  * The first version of the probe which watches key generation. An earlier
@@ -174,10 +174,23 @@ export interface ProbeResult {
 }
 
 /**
- * A package of webpqc. Its functions are called by name, per parameter set.
+ * A package of webpqc. Functions and fallback objects are looked up by name.
  */
 // deno-lint-ignore no-explicit-any
-export type Lib = Record<string, (...args: any[]) => Promise<any>>;
+export type Lib = Record<string, any>;
+
+/** Select the fallback of this operation, forcing it for reference data. */
+function options(
+  lib: Lib,
+  prefix: string,
+  operation: string,
+  forceFallback = false,
+) {
+  const id = prefix[0].toLowerCase() + prefix.slice(1);
+  const fallback = lib[id + operation];
+  if (!fallback) throw new Error(`Missing ${id}${operation}`);
+  return { fallback, forceFallback };
+}
 
 export interface Libs {
   mlkem?: Lib;
@@ -669,9 +682,9 @@ function probeMlKem(
     return probeKem(subtle, name, 64, undefined, undefined);
   }
   const n = name.slice("ML-KEM-".length);
-  const opts = { useWebCrypto: false };
+  const prefix = `MlKem${n}`;
   const derive = (seed: Uint8Array): Promise<RawKeyPair> =>
-    lib[`deriveMlKem${n}KeyPair`](seed);
+    lib[`derive${prefix}KeyPair`](seed, options(lib, prefix, "KeyGen", true));
   return probeKem(
     subtle,
     name,
@@ -679,9 +692,15 @@ function probeMlKem(
     {
       keyPair: () => derive(crypto.getRandomValues(new Uint8Array(64))),
       encap: async (pk) =>
-        await (await lib[`createMlKem${n}Encapsulator`](pk, opts)).encap(),
+        await (await lib[`create${prefix}Encapsulator`](
+          pk,
+          options(lib, prefix, "Encap", true),
+        )).encap(),
       decap: async (sk, ct) =>
-        await (await lib[`createMlKem${n}Decapsulator`](sk, opts)).decap(ct),
+        await (await lib[`create${prefix}Decapsulator`](
+          sk,
+          options(lib, prefix, "Decap", true),
+        )).decap(ct),
     },
     async (seed) => (await derive(seed))[0],
   );
@@ -699,32 +718,9 @@ const HYBRID_COMPONENTS: Record<string, [pq: string, t: string]> = {
 };
 
 /**
- * A function of a traditional component which uses the ECDH of the Web
- * Cryptography API whatever `useWebCrypto` it is given: `@webpqc/hybridkem`
- * has no ECDH in TypeScript. It is still a component of the hybrid KEM, which
- * it tells with a `hybrid` of its own.
- */
-// deno-lint-ignore no-explicit-any
-function withEcdh(fn: (...args: any[]) => Promise<any>) {
-  // deno-lint-ignore no-explicit-any
-  const component = (arg: Uint8Array, _opts?: unknown): Promise<any> =>
-    fn(arg, { useWebCrypto: true });
-  Object.defineProperty(component, "hybrid", {
-    value: (fn as unknown as { hybrid: unknown }).hybrid,
-  });
-  return component;
-}
-
-/**
- * The functions of a hybrid KEM of `@webpqc/hybridkem` with the ML-KEM of
- * `@webpqc/mlkem`, and the options which they are given.
- *
- * With `reference`, they are those which a runtime is checked against: the
- * hybrid KEM and ML-KEM in TypeScript, and so X25519, and ECDH of the Web
- * Cryptography API (see withEcdh()). Otherwise, they are those of an
- * application with the default options. The X25519 of the package in
- * TypeScript is given to both: it is used only where the Web Cryptography API
- * has no X25519. `onX25519` is called whenever it is.
+ * Force the hybrid and component fallbacks for reference data. P-256
+ * and P-384 always use Web Crypto ECDH. For application probes every
+ * layer may independently choose a native implementation.
  */
 function hybridKemOf(
   mlkem: Lib,
@@ -734,44 +730,37 @@ function hybridKemOf(
   onX25519?: () => void,
 ) {
   const [n, t] = HYBRID_COMPONENTS[name];
-  const ecdh = t !== "X25519";
-  const traditional = (fn: string) => {
-    const f = hybridkem[fn];
-    return reference && ecdh ? withEcdh(f) : f;
+  const pq = `MlKem${n}`;
+  const prefix = pq + t;
+  const traditional = t !== "X25519" ? undefined : {
+    fallback: (k: Uint8Array, u: Uint8Array) => {
+      onX25519?.();
+      return hybridkem.x25519(k, u);
+    },
+    forceFallback: reference,
   };
-  // deno-lint-ignore no-explicit-any
-  const opts: Record<string, any> = {
-    ...(reference ? { useWebCrypto: false } : {}),
-    ...(ecdh ? {} : {
-      x25519: (k: Uint8Array, u: Uint8Array) => {
-        onX25519?.();
-        return hybridkem.x25519(k, u);
-      },
-    }),
-  };
-  const deriveT = traditional(`derive${t}KeyPair`);
-  const derivePq = mlkem[`deriveMlKem${n}KeyPair`];
+  function route(op: string, fn: string, role: string) {
+    return {
+      forceFallback: reference,
+      fallback: hybridkem[`hybridKem${op}`](
+        mlkem[fn + pq + role],
+        hybridkem[fn + t + role],
+        { pq: options(mlkem, pq, op, reference), t: traditional },
+      ),
+    };
+  }
+  const keys = route("KeyGen", "derive", "KeyPair");
+  const encap = route("Encap", "create", "Encapsulator");
+  const decap = route("Decap", "create", "Decapsulator");
   return {
     derive: (seed: Uint8Array): Promise<RawKeyPair> =>
-      hybridkem.deriveHybridKemKeyPair(seed, derivePq, deriveT, opts),
+      hybridkem[`derive${prefix}KeyPair`](seed, keys),
     generate: (): Promise<RawKeyPair> =>
-      hybridkem.generateHybridKemKeyPair(derivePq, deriveT, opts),
-    // deno-lint-ignore no-explicit-any
-    encapsulator: (pk: Uint8Array): Promise<any> =>
-      hybridkem.createHybridKemEncapsulator(
-        pk,
-        mlkem[`createMlKem${n}Encapsulator`],
-        traditional(`create${t}Encapsulator`),
-        opts,
-      ),
-    // deno-lint-ignore no-explicit-any
-    decapsulator: (sk: Uint8Array): Promise<any> =>
-      hybridkem.createHybridKemDecapsulator(
-        sk,
-        mlkem[`createMlKem${n}Decapsulator`],
-        traditional(`create${t}Decapsulator`),
-        opts,
-      ),
+      hybridkem[`generate${prefix}KeyPair`](keys),
+    encapsulator: (pk: Uint8Array) =>
+      hybridkem[`create${prefix}Encapsulator`](pk, encap),
+    decapsulator: (sk: Uint8Array) =>
+      hybridkem[`create${prefix}Decapsulator`](sk, decap),
   };
 }
 
@@ -935,9 +924,9 @@ function probeMlDsa(
     return probeSignature(subtle, name, "raw-seed", 32, undefined, undefined);
   }
   const n = name.slice("ML-DSA-".length);
-  const opts = { useWebCrypto: false };
+  const prefix = `MlDsa${n}`;
   const derive = (seed: Uint8Array): Promise<RawKeyPair> =>
-    lib[`deriveMlDsa${n}KeyPair`](seed);
+    lib[`derive${prefix}KeyPair`](seed, options(lib, prefix, "KeyGen", true));
   return probeSignature(
     subtle,
     name,
@@ -946,12 +935,18 @@ function probeMlDsa(
     {
       keyPair: () => derive(crypto.getRandomValues(new Uint8Array(32))),
       sign: async (sk, context) =>
-        await (await lib[`createMlDsa${n}Signer`](sk, opts)).sign(
+        await (await lib[`create${prefix}Signer`](
+          sk,
+          options(lib, prefix, "Sign", true),
+        )).sign(
           MSG,
           context === undefined ? undefined : { context },
         ),
       verify: async (pk, sig) =>
-        await (await lib[`createMlDsa${n}Verifier`](pk, opts)).verify(sig, MSG),
+        await (await lib[`create${prefix}Verifier`](
+          pk,
+          options(lib, prefix, "Verify", true),
+        )).verify(sig, MSG),
     },
     async (seed) => (await derive(seed))[0],
   );
@@ -975,9 +970,10 @@ function probeSlhDsa(
     lib === undefined ? undefined : {
       keyPair: () => slhDsaKeyPair(lib, hash, set),
       verify: async (pk, sig) =>
-        await (await lib[`create${slhDsaId(hash, set)}Verifier`](pk, {
-          useWebCrypto: false,
-        })).verify(sig, MSG),
+        await (await lib[`create${slhDsaId(hash, set)}Verifier`](
+          pk,
+          options(lib, slhDsaId(hash, set), "Verify", true),
+        )).verify(sig, MSG),
     },
     // The private key ends with the public key: PK.seed || PK.root.
     (sk) => Promise.resolve(sk.slice(sk.length / 2)),
@@ -1095,7 +1091,9 @@ async function probeMethods(
 function algorithmNameOf(algorithm: unknown): string | undefined {
   return typeof algorithm === "string"
     ? algorithm
-    : (algorithm as { name?: string } | null | undefined)?.name;
+    : (algorithm as { name?: string } | null | undefined)?.name ??
+      (algorithm as { algorithm?: { name?: string } } | null | undefined)
+        ?.algorithm?.name;
 }
 
 /**
@@ -1137,6 +1135,8 @@ function takenOfKeygen(subtle: Subtle): Taken {
 function takenOfKem(subtle: Subtle, name: string): Record<string, Taken> {
   return {
     generateKey: takenOfKeygen(subtle),
+    getPublicKey: async (key) =>
+      new Uint8Array(await subtle.exportKey("raw-public", key)),
     encapsulateBits: (value) => {
       const ct = new Uint8Array(value.ciphertext);
       return new Uint8Array(value.sharedKey).length === 32 &&
@@ -1363,7 +1363,9 @@ function slhDsaKeyPair(
 ): Promise<[Uint8Array, Uint8Array]> {
   return set.endsWith("s")
     ? Promise.resolve(slhDsaTestKeyPair(hash, set))
-    : lib[`generate${slhDsaId(hash, set)}KeyPair`]({ useWebCrypto: false });
+    : lib[`generate${slhDsaId(hash, set)}KeyPair`](
+      options(lib, slhDsaId(hash, set), "KeyGen", true),
+    );
 }
 
 /**
@@ -1403,10 +1405,12 @@ interface KemFunctions {
 
 /** The functions of a KEM of webpqc which are named after the prefix. */
 function kemFunctionsOf(lib: Lib, prefix: string): KemFunctions {
+  const opts = (op: string) =>
+    prefix.startsWith("MlKem") ? options(lib, prefix, op) : undefined;
   return {
-    generate: () => lib[`generate${prefix}KeyPair`](),
-    encapsulator: (pk) => lib[`create${prefix}Encapsulator`](pk),
-    decapsulator: (sk) => lib[`create${prefix}Decapsulator`](sk),
+    generate: () => lib[`generate${prefix}KeyPair`](opts("KeyGen")),
+    encapsulator: (pk) => lib[`create${prefix}Encapsulator`](pk, opts("Encap")),
+    decapsulator: (sk) => lib[`create${prefix}Decapsulator`](sk, opts("Decap")),
   };
 }
 
@@ -1472,20 +1476,21 @@ function signatureOperations(
   // deno-lint-ignore no-explicit-any
   let verifier: any;
   let sig: Uint8Array;
+  const opts = (op: string) => taken ? options(lib, prefix, op) : undefined;
   const sign = taken && "sign";
   const verify = taken && "verify";
   const operations: Operation[] = [
     ["keygen", taken && "generateKey", taken?.generateKey, async () => {
-      [pk, sk] = await lib[`generate${prefix}KeyPair`]();
+      [pk, sk] = await lib[`generate${prefix}KeyPair`](opts("KeyGen"));
       return pk;
     }],
     ["sign", sign, taken?.sign, async () => {
-      signer = await lib[`create${prefix}Signer`](sk);
+      signer = await lib[`create${prefix}Signer`](sk, opts("Sign"));
       sig = await signer.sign(MSG);
       return sig;
     }],
     ["verify", verify, taken?.verify, async () => {
-      verifier = await lib[`create${prefix}Verifier`](pk);
+      verifier = await lib[`create${prefix}Verifier`](pk, opts("Verify"));
       if (!(await verifier.verify(sig, MSG))) {
         throw new Error("The signature was rejected.");
       }
@@ -1515,8 +1520,7 @@ function signatureOperations(
  *
  * - ML-KEM: as for ML-KEM (see takenOfKem()), where its ciphertext is the
  *   one in the ciphertext of the hybrid KEM. `deriveMlKem*KeyPair()` of
- *   `@webpqc/mlkem`, which derives the key pair from the seed, has nothing
- *   to delegate.
+ *   `@webpqc/mlkem` can use `getPublicKey` for the ML-KEM public key prefix.
  * - X25519: unless the X25519 of `@webpqc/hybridkem` in TypeScript, which it
  *   is given, was called.
  * - ECDH: always, which `@webpqc/hybridkem` has only in the API.
@@ -1545,7 +1549,13 @@ function hybridKemOperations(
     watch: { name: pq, method, taken: taken[method], isIn },
   });
   const components: Record<string, () => Component[]> = {
-    keygen: () => [{ name: pq, done: () => false }, traditional()],
+    keygen: () => [
+      watch(
+        "getPublicKey",
+        (pk, output) => equal(pk, output.subarray(0, pk.length)),
+      ),
+      traditional(),
+    ],
     // ct = ct_PQ || ct_T
     encap: () => [
       watch(

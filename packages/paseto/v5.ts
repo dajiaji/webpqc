@@ -24,21 +24,24 @@
  *   createMlDsa87Verifier,
  *   deriveMlDsa87KeyPair,
  *   generateMlDsa87KeyPair,
+ *   mlDsa87KeyGen,
+ *   mlDsa87Sign,
+ *   mlDsa87Verify,
  * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa87KeyPair();
+ * const [pk, sk] = await generateMlDsa87KeyPair({ fallback: mlDsa87KeyGen });
  *
  * const signer = await createV5Signer(
  *   encodeV5SecretKey(sk), // "k5.secret...."
- *   deriveMlDsa87KeyPair,
- *   createMlDsa87Signer,
+ *   (seed) => deriveMlDsa87KeyPair(seed, { fallback: mlDsa87KeyGen }),
+ *   (sk) => createMlDsa87Signer(sk, { fallback: mlDsa87Sign }),
  * );
  * const token = await signer.sign(new TextEncoder().encode("hello"));
  * signer.destroy();
  *
  * const verifier = await createV5Verifier(
  *   encodeV5PublicKey(pk), // "k5.public...."
- *   createMlDsa87Verifier,
+ *   (pk) => createMlDsa87Verifier(pk, { fallback: mlDsa87Verify }),
  * );
  * const { payload } = await verifier.verify(token);
  * ```

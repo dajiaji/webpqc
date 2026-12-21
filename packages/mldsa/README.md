@@ -59,23 +59,72 @@ deno add jsr:@webpqc/mldsa
 
 ## Usage
 
+This example uses Web Crypto where available and supplies a TypeScript fallback
+for each operation.
+
 ```ts
 import {
   createMlDsa65Signer,
   createMlDsa65Verifier,
   generateMlDsa65KeyPair,
+  mlDsa65KeyGen,
+  mlDsa65Sign,
+  mlDsa65Verify,
 } from "@webpqc/mldsa";
 
-const [pk, sk] = await generateMlDsa65KeyPair();
+const [pk, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
 
-const signer = await createMlDsa65Signer(sk);
+const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
 const msg = new TextEncoder().encode("hello world");
 const sig = await signer.sign(msg);
 signer.destroy();
 
-const verifier = await createMlDsa65Verifier(pk);
+const verifier = await createMlDsa65Verifier(pk, { fallback: mlDsa65Verify });
 const ok = await verifier.verify(sig, msg); // true
 ```
+
+### Choosing an implementation
+
+To require native execution, omit `fallback`. With a fallback, the runtime
+policy below applies even when `forceFallback` is false. The removed
+`useWebCrypto` option now causes an error.
+
+- Omit the options to use only Web Crypto. If the operation is unavailable, the
+  promise rejects with an `MlDsaError`. A bundler can drop the TypeScript
+  implementation.
+- Pass `{ fallback: mlDsa65Sign }` to allow the signer to use TypeScript. Use
+  the matching `KeyGen` and `Verify` exports for the other operations. A
+  fallback for a different operation or parameter set is rejected.
+- Pass `{ fallback: mlDsa65Sign, forceFallback: true }` to always use
+  TypeScript. `forceFallback: true` requires a fallback.
+
+`deriveMlDsa*KeyPair(seed, opts)` uses Web Crypto's `getPublicKey` and takes the
+same fallback as key generation. `expandMlDsa*PrivateKey(seed)` always runs in
+TypeScript. Signing with an expanded private key or with a supplied `seed`
+requires a signing fallback.
+
+When a fallback is supplied, Node.js versions before 24.23 and 26.12 that print
+an experimental warning use TypeScript.
+
+With a fallback, a native signer retains a private key copy until the TypeScript
+signer is created or `destroy()` is called. A verifier can check a native
+rejection again in TypeScript, including on runtimes with incomplete context
+support. Call `destroy()` when finished with a signer.
+
+On every Deno version, signing and verification with a non-empty `context` use
+the TypeScript fallback. Without the corresponding fallback, the operation
+rejects with `MlDsaError`. An empty or omitted context can still use Web Crypto.
+
+### Bundle size
+
+Each row measures an ES module that re-exports one ML-DSA-65 function from the
+npm build, alone or with its matching fallback, minified with esbuild.
+
+| Operation      | Native only | With fallback |
+| -------------- | ----------: | ------------: |
+| Key generation |     2,129 B |      15,282 B |
+| Signing        |     4,416 B |      20,099 B |
+| Verification   |     3,965 B |      16,599 B |
 
 ## Contributing
 

@@ -50,9 +50,12 @@ export function encodeV5LocalKey(key: Uint8Array): string {
  *
  * ```ts
  * import { encodeV5PublicKey, encodeV5SecretKey } from "@webpqc/paseto";
- * import { generateMlDsa87KeyPair } from "@webpqc/mldsa";
+ * import {
+ *   generateMlDsa87KeyPair,
+ *   mlDsa87KeyGen,
+ * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa87KeyPair();
+ * const [pk, sk] = await generateMlDsa87KeyPair({ fallback: mlDsa87KeyGen });
  * const secretKey = encodeV5SecretKey(sk); // "k5.secret...."
  * const publicKey = encodeV5PublicKey(pk); // "k5.public...."
  * ```
@@ -75,7 +78,10 @@ export function encodeV5SecretKey(seed: Uint8Array): string {
  *
  * ```ts
  * import { createV5Verifier, encodeV5PublicKey } from "@webpqc/paseto";
- * import { createMlDsa87Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa87Verifier,
+ *   mlDsa87Verify,
+ * } from "@webpqc/mldsa";
  *
  * async function verifierOf(pk: Uint8Array) {
  *   // "k5.public...."

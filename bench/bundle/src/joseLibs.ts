@@ -59,6 +59,10 @@ const webpqc: JoseLib = {
   packages: (suite) => ["@webpqc/jose", suite.pkg],
   entry(suite, role) {
     const c = suite.constant;
+    const prefix = "mlDsa" + suite.alg.slice("ML-DSA-".length);
+    const keyGen = prefix + "KeyGen";
+    const sign = prefix + "Sign";
+    const verify = prefix + "Verify";
     // The keys are octets in the package of the algorithm, which `@webpqc/jose`
     // encodes to JWKs and decodes from them. A signer holds a private key,
     // and a verifier a public key.
@@ -66,9 +70,9 @@ const webpqc: JoseLib = {
       {
         keygen: [
           ["exportPrivateJwk", "exportPublicJwk"],
-          [suite.deriveKeyPair],
+          [suite.deriveKeyPair, keyGen],
           `export async function keygen(seed) {
-  const [pk, sk] = await ${suite.deriveKeyPair}(seed);
+  const [pk, sk] = await ${suite.deriveKeyPair}(seed, { fallback: ${keyGen} });
   return {
     publicJwk: exportPublicJwk(${c}, pk),
     privateJwk: exportPrivateJwk(${c}, pk, sk),
@@ -84,33 +88,33 @@ const webpqc: JoseLib = {
         ],
         "jws-sign": [
           ["importPrivateJwk", "signJws"],
-          [suite.createSigner],
+          [suite.createSigner, sign],
           `export async function jwsSign(privateJwk, payload) {
-  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk));
+  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk), { fallback: ${sign} });
   return await signJws(signer, payload);
 }`,
         ],
         "jws-verify": [
           ["importPublicJwk", "verifyJws"],
-          [suite.createVerifier],
+          [suite.createVerifier, verify],
           `export async function jwsVerify(publicJwk, jws) {
-  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk));
+  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk), { fallback: ${verify} });
   return (await verifyJws(verifier, jws)).payload;
 }`,
         ],
         "jwt-sign": [
           ["importPrivateJwk", "signJwt"],
-          [suite.createSigner],
+          [suite.createSigner, sign],
           `export async function jwtSign(privateJwk, claims) {
-  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk));
+  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk), { fallback: ${sign} });
   return await signJwt(signer, claims, { header: { typ: "JWT" } });
 }`,
         ],
         "jwt-verify": [
           ["importPublicJwk", "verifyJwt"],
-          [suite.createVerifier],
+          [suite.createVerifier, verify],
           `export async function jwtVerify(publicJwk, jwt, { issuer, audience }) {
-  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk));
+  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk), { fallback: ${verify} });
   return (await verifyJwt(verifier, jwt, { typ: "JWT", issuer, audience })).claims;
 }`,
         ],

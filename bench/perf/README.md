@@ -11,15 +11,15 @@ Chrome with two other implementations, using the same parameter sets as
   [liboqs](https://github.com/open-quantum-safe/liboqs) compiled to WebAssembly.
 
 `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` are measured as two
-libraries: `webpqc (JS)` (`useWebCrypto: false`) and `webpqc (WebCrypto)`
-(`useWebCrypto: true`, delegating to the Web Cryptography API of the runtime;
-`keygen` is not measured for it). As a package silently falls back to
-TypeScript, the tool checks before and during the run that the Web Cryptography
-API really did each operation, and leaves out (with a message) what it did not.
+libraries: `webpqc (JS)` (`forceFallback: true`) and `webpqc (WebCrypto)` (no
+fallback, delegating to the Web Cryptography API of the runtime; `keygen` is not
+measured for it). The tool checks before and during the run that the Web
+Cryptography API really did each operation, and leaves out (with a message) what
+it did not.
 
 `@webpqc/*` packages are built from the repository sources. esbuild bundles an
-adapter for each library and suite ([`src/libs.ts`](./src/libs.ts)), so that
-all libraries go through the same measurement loop. Before measuring, the tool
+adapter for each library and suite ([`src/libs.ts`](./src/libs.ts)), so that all
+libraries go through the same measurement loop. Before measuring, the tool
 checks that the libraries interoperate.
 
 HQC is measured for `@webpqc/hqc` only, as neither of the other two implements
@@ -93,8 +93,8 @@ while the other two libraries decode the key on every call. `encap`, `decap`,
 time the same calls. A private key of `@webpqc/mlkem` and `@webpqc/mldsa` is
 imported from the seed, which includes the key expansion.
 
-The message is 64 bytes by default (`--message`), the context is empty, and
-each library signs in its default way (hedged for `@webpqc` and
+The message is 64 bytes by default (`--message`), the context is empty, and each
+library signs in its default way (hedged for `@webpqc` and
 `@noble/post-quantum`).
 
 ## JOSE
@@ -105,8 +105,8 @@ with keys as JWKs of the key type "AKP". `--filter mldsa` selects them too.
 
 | Library              | Measured                                                             |
 | -------------------- | -------------------------------------------------------------------- |
-| `webpqc (JS)`        | `@webpqc/jose` with `@webpqc/mldsa`, `useWebCrypto: false`           |
-| `webpqc (WebCrypto)` | `@webpqc/jose` with `@webpqc/mldsa`, `useWebCrypto: true`            |
+| `webpqc (JS)`        | `@webpqc/jose` with `@webpqc/mldsa`, `forceFallback: true`           |
+| `webpqc (WebCrypto)` | `@webpqc/jose` with `@webpqc/mldsa`, no fallback                     |
 | `panva/jose`         | `jose`, which signs and verifies with the Web Cryptography API alone |
 
 `webpqc (WebCrypto)` and `panva/jose` both leave ML-DSA to the runtime, so the

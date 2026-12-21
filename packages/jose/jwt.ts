@@ -12,16 +12,19 @@
  *   createMlDsa65Signer,
  *   createMlDsa65Verifier,
  *   generateMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ *   mlDsa65Sign,
+ *   mlDsa65Verify,
  * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa65KeyPair();
+ * const [pk, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
  * const now = Math.floor(Date.now() / 1000);
  *
- * const signer = await createMlDsa65Signer(sk);
+ * const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
  * const jwt = await signJwt(signer, { sub: "alice", iat: now, exp: now + 60 });
  * signer.destroy();
  *
- * const verifier = await createMlDsa65Verifier(pk);
+ * const verifier = await createMlDsa65Verifier(pk, { fallback: mlDsa65Verify });
  * const { claims } = await verifyJwt(verifier, jwt, {
  *   requiredClaims: ["exp"],
  * });

@@ -111,14 +111,17 @@ import {
   createMlDsa44Verifier,
   deriveMlDsa44KeyPair,
   generateMlDsa44KeyPair,
+  mlDsa44KeyGen,
+  mlDsa44Sign,
+  mlDsa44Verify,
 } from "@webpqc/mldsa";
 
-const [pk, sk] = await generateMlDsa44KeyPair();
+const [pk, sk] = await generateMlDsa44KeyPair({ fallback: mlDsa44KeyGen });
 
 const signer = await createV6Signer(
   encodeV6SecretKey(sk),
-  deriveMlDsa44KeyPair,
-  createMlDsa44Signer,
+  (seed) => deriveMlDsa44KeyPair(seed, { fallback: mlDsa44KeyGen }),
+  (sk) => createMlDsa44Signer(sk, { fallback: mlDsa44Sign }),
 );
 const token = await signClaims(
   signer,
@@ -133,7 +136,7 @@ signer.destroy();
 
 const verifier = await createV6Verifier(
   encodeV6PublicKey(pk),
-  createMlDsa44Verifier,
+  (pk) => createMlDsa44Verifier(pk, { fallback: mlDsa44Verify }),
 );
 const { claims } = await verifyClaims(verifier, token, {
   issuer: "https://issuer.example",

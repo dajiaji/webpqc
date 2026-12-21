@@ -7,6 +7,8 @@ import {
 import { describe, it } from "@std/testing/bdd";
 
 import {
+  createX25519Encapsulator,
+  generateMlKem768X25519KeyPair,
   hybridKemEncap,
   HybridKemError,
   hybridKemKeyGen,
@@ -328,4 +330,22 @@ describe("prototype pollution", () => {
       assertNotEquals(calls, 0);
     });
   });
+});
+
+it("rejects the removed option without reading its value", async () => {
+  const opts = {
+    get useWebCrypto(): never {
+      throw new Error("unexpected getter");
+    },
+  } as never;
+  await assertRejects(
+    () => generateMlKem768X25519KeyPair(opts),
+    HybridKemError,
+    "useWebCrypto was removed",
+  );
+  await assertRejects(
+    () => createX25519Encapsulator(new Uint8Array(32), opts),
+    HybridKemError,
+    "useWebCrypto was removed",
+  );
 });

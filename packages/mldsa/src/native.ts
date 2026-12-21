@@ -5,8 +5,11 @@
  * unsupported runtimes throw various errors.
  */
 
-/** See `MlDsaCreateOptions.useWebCrypto`. */
-export type WebCryptoOption = boolean | "auto";
+/** A key in the Web Cryptography API. */
+export interface NativeKey {
+  subtle: SubtleCrypto;
+  key: CryptoKey;
+}
 
 interface Globals {
   process?: { versions?: { node?: string; llrt?: string } };
@@ -23,7 +26,16 @@ function globals(): Globals {
 }
 
 /**
- * Whether `"auto"` delegates: not on Node.js versions which warn.
+ * Deno can return false for valid signatures with a non-empty context.
+ * Require a fallback on every Deno version, including future releases.
+ * @internal
+ */
+export function useNativeContext(g: Globals = globals()): boolean {
+  return g.Deno === undefined;
+}
+
+/**
+ * Skip Node.js versions that issue a warning when a fallback is available.
  * @internal
  */
 export function nativeByDefault(g: Globals = globals()): boolean {
@@ -47,13 +59,9 @@ export function nativeByDefault(g: Globals = globals()): boolean {
 
 /** @internal */
 export function nativeSubtle(
-  option: WebCryptoOption | undefined,
+  quiet: boolean,
 ): SubtleCrypto | undefined {
-  if (option === false) return undefined;
-  if (option !== true && (option ?? "auto") !== "auto") {
-    throw new Error('useWebCrypto must be a boolean or "auto"');
-  }
-  if (option !== true && !nativeByDefault()) return undefined;
+  if (quiet && !nativeByDefault()) return undefined;
   // Not `globalThis` by itself, which dnt replaces with a proxy of its own
   // in the package for npm.
   return globalThis.crypto?.subtle;
@@ -69,18 +77,27 @@ export async function importNativeKey(
   key: Uint8Array,
   name: string,
   usage: "sign" | "verify",
-): Promise<CryptoKey | undefined> {
+  reportInvalidKey = false,
+): Promise<NativeKey | undefined> {
   if (subtle === undefined) return undefined;
   try {
-    return await subtle.importKey(
-      // not in the type definitions of TypeScript yet
-      format as "raw",
-      key as Uint8Array<ArrayBuffer>,
-      { name },
-      false,
-      [usage],
-    );
-  } catch {
+    return {
+      subtle,
+      key: await subtle.importKey(
+        // not in the type definitions of TypeScript yet
+        format as "raw",
+        key as Uint8Array<ArrayBuffer>,
+        { name },
+        false,
+        [usage],
+      ),
+    };
+  } catch (e) {
+    if (reportInvalidKey && (e as Error)?.name === "DataError") {
+      throw new Error(
+        usage === "sign" ? "invalid private key" : "invalid public key",
+      );
+    }
     return undefined;
   }
 }
@@ -140,4 +157,30 @@ export function nativeParams(
   context: Uint8Array,
 ): Algorithm {
   return { __proto__: null, name, context } as unknown as Algorithm;
+}
+
+/** Derive a public key from a seed on runtimes supporting getPublicKey. */
+export async function deriveNativePublicKey(
+  subtle:
+    | (SubtleCrypto & {
+      getPublicKey?(key: CryptoKey, usages: KeyUsage[]): Promise<CryptoKey>;
+    })
+    | undefined,
+  name: string,
+  seed: Uint8Array,
+  size: number,
+): Promise<Uint8Array | undefined> {
+  if (typeof subtle?.getPublicKey !== "function") return undefined;
+  const native = await importNativeKey(subtle, "raw-seed", seed, name, "sign");
+  if (!native) return undefined;
+  try {
+    const key = await subtle.getPublicKey(native.key, ["verify"]);
+    const pk = new Uint8Array(
+      await subtle.exportKey("raw-public" as "raw", key),
+    );
+    if (pk.byteLength === size) return pk;
+  } catch {
+    // The runtime may support import but not derivation or export.
+  }
+  return undefined;
 }

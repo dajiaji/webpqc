@@ -5,7 +5,6 @@
  */
 import { D, N, Q } from "./consts.ts";
 import { MlDsaError } from "./errors.ts";
-import type { MlDsaCreateOptions } from "./interfaces.ts";
 import {
   MlDsaBase,
   RHO_PRIME_SIZE,
@@ -16,7 +15,6 @@ import {
   T1_POLY_SIZE,
   TR_SIZE,
 } from "./mlDsaBase.ts";
-import { generateNativeKeyPair, nativeSubtle } from "./native.ts";
 import type { MlDsaParams } from "./params.ts";
 import {
   bitPack,
@@ -29,13 +27,7 @@ import {
   simpleBitPack,
   zeroPolyVec,
 } from "./poly.ts";
-import {
-  assertBytes,
-  byteLengthOf,
-  copyBytes,
-  getCrypto,
-  ownOption,
-} from "./utils.ts";
+import { copySeed, getCrypto } from "./utils.ts";
 
 /**
  * A private key as a signer holds it: what skDecode (FIPS 204, Algorithm 25)
@@ -287,24 +279,15 @@ export function signingKeyOf(params: MlDsaParams, xi: Uint8Array): SigningKey {
 }
 
 /**
- * Generates a keypair [publicKey, privateKey], whose private key is a
- * 32-octet seed: in the Web Cryptography API if it is delegated to and can,
- * and here otherwise.
+ * Generates a key pair in TypeScript.
  * @internal
  */
+// deno-lint-ignore require-await
 export async function generateKeyPair(
   params: MlDsaParams,
-  opts?: MlDsaCreateOptions,
 ): Promise<[Uint8Array, Uint8Array]> {
   let xi: Uint8Array | undefined;
   try {
-    const native = await generateNativeKeyPair(
-      nativeSubtle(ownOption(opts, "useWebCrypto")),
-      params.name,
-      SEED_SIZE + params.k * T1_POLY_SIZE,
-      SEED_SIZE,
-    );
-    if (native !== undefined) return native;
     xi = new Uint8Array(SEED_SIZE);
     getCrypto().getRandomValues(xi);
     const [pk, expanded] = keyGenInternal(params, xi);
@@ -360,21 +343,4 @@ export async function expandPrivateKey(
   } finally {
     xi?.fill(0);
   }
-}
-
-// A copy of a seed given by the caller, after validating its type and
-// length.
-function copySeed(seed: Uint8Array): Uint8Array {
-  assertBytes(seed, "seed");
-  // before copying, so that nothing is allocated for an input of another
-  // size
-  if (byteLengthOf(seed) !== SEED_SIZE) {
-    throw new Error("seed must be 32 bytes in length");
-  }
-  const xi = copyBytes(seed);
-  if (xi.byteLength !== SEED_SIZE) {
-    xi.fill(0);
-    throw new Error("seed must be 32 bytes in length");
-  }
-  return xi;
 }

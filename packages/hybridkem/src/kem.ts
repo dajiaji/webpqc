@@ -46,6 +46,11 @@ function routeOf<F extends { readonly alg: string }>(
   opts: { fallback?: F; forceFallback?: boolean } | undefined,
   member: keyof F,
 ): Route<F> {
+  if (opts != null && Object.getOwnPropertyDescriptor(opts, "useWebCrypto")) {
+    throw new Error(
+      "useWebCrypto was removed: use fallback and forceFallback instead",
+    );
+  }
   const fallback = ownOption(opts, "fallback");
   if (
     fallback !== undefined &&

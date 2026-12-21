@@ -2,7 +2,7 @@ import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
 import { MlDsaError } from "../mod.ts";
-import type { MlDsaCreateOptions, MlDsaSignOptions } from "../mod.ts";
+import type { MlDsaSignOptions } from "../mod.ts";
 import { PARAMETER_SETS, SUITES } from "./utils.ts";
 
 // What something else has put in Object.prototype, e.g. with a merge of
@@ -10,7 +10,7 @@ import { PARAMETER_SETS, SUITES } from "./utils.ts";
 // option of a call.
 
 const PARAMS = PARAMETER_SETS.map((name) => SUITES[name]);
-const JS: MlDsaCreateOptions = { useWebCrypto: false };
+const JS: { forceFallback?: boolean } = { forceFallback: true };
 
 const msg = new TextEncoder().encode("hello prototype");
 const context = new TextEncoder().encode("ctx");
@@ -216,7 +216,7 @@ describe("prototype pollution", () => {
         // The runtime's own ML-DSA, where it has one: it reads the context
         // of the parameters of sign and verify as a property, which an
         // object inherits from Object.prototype.
-        const native: MlDsaCreateOptions = { useWebCrypto: true };
+        const native: { forceFallback?: boolean } = { forceFallback: false };
         const [pk, sk] = await p.generateKeyPair();
         const signer = await p.createSigner(sk, native);
         const verifier = await p.createVerifier(pk, native);
@@ -273,14 +273,14 @@ describe("prototype pollution", () => {
         reference.destroy();
       });
 
-      it("ignores a useWebCrypto which the options inherit", async () => {
+      it("ignores a forceFallback which the options inherit", async () => {
         // An invalid one, which would be rejected if it were taken for an
         // option.
         await assertRejects(
-          () => p.generateKeyPair({ useWebCrypto: "yes" as never }),
+          () => p.generateKeyPair({ forceFallback: "yes" as never }),
           MlDsaError,
         );
-        const run = async (opts: MlDsaCreateOptions) => {
+        const run = async (opts: { forceFallback?: boolean }) => {
           const [pk, sk] = await p.generateKeyPair(opts);
           const signer = await p.createSigner(sk, opts);
           const verifier = await p.createVerifier(pk, opts);
@@ -296,7 +296,7 @@ describe("prototype pollution", () => {
           // from Object.prototype
           assertEquals(
             await delegations(() =>
-              polluted({ useWebCrypto: option }, () => run({}))
+              polluted({ forceFallback: option }, () => run({}))
             ),
             expected,
             `${option}`,
@@ -304,7 +304,7 @@ describe("prototype pollution", () => {
           // from a prototype of the options
           assertEquals(
             await delegations(() =>
-              run(Object.create({ useWebCrypto: option }))
+              run(Object.create({ forceFallback: option }))
             ),
             expected,
             `${option}`,

@@ -1,3 +1,5 @@
+import { SEED_SIZE } from "./params.ts";
+
 /**
  * The getter of %TypedArray%.prototype[Symbol.toStringTag], which returns the
  * built-in type name of a typed array and undefined for anything else. Unlike
@@ -101,4 +103,41 @@ export function getCrypto(): Crypto {
     throw new Error("Web Crypto API is not available");
   }
   return globalThis.crypto;
+}
+
+const MAX_CONTEXT_SIZE = 255;
+/** Validate and snapshot the context before delegation. */
+export function checkContext(ctx?: Uint8Array): Uint8Array {
+  if (ctx === undefined) {
+    return new Uint8Array(0);
+  }
+  assertBytes(ctx, "context");
+  if (byteLengthOf(ctx) > MAX_CONTEXT_SIZE) {
+    throw new Error("context must be at most 255 bytes in length");
+  }
+  // A copy as a plain Uint8Array, so that the length which is encoded
+  // before the context is the number of the octets which are hashed,
+  // whatever `length` or `byteLength` a subclass of Uint8Array reports.
+  const copy = new Uint8Array(ctx);
+  if (copy.byteLength > MAX_CONTEXT_SIZE) {
+    throw new Error("context must be at most 255 bytes in length");
+  }
+  return copy;
+}
+
+// A copy of a seed given by the caller, after validating its type and
+// length.
+export function copySeed(seed: Uint8Array): Uint8Array {
+  assertBytes(seed, "seed");
+  // before copying, so that nothing is allocated for an input of another
+  // size
+  if (byteLengthOf(seed) !== SEED_SIZE) {
+    throw new Error("seed must be 32 bytes in length");
+  }
+  const xi = copyBytes(seed);
+  if (xi.byteLength !== SEED_SIZE) {
+    xi.fill(0);
+    throw new Error("seed must be 32 bytes in length");
+  }
+  return xi;
 }

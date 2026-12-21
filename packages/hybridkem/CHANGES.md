@@ -24,21 +24,21 @@
   `@webpqc/mlkem`. With a fallback which has the TypeScript implementation of
   ML-KEM-768, it is 31.8 KB.
 - **Breaking change:** the option `useWebCrypto` is removed, with the types
-  `KemCreateOptions`, `X25519CreateOptions` and `WebCryptoOption`: it is ignored
-  if given. The new option `forceFallback: true` is what `useWebCrypto: false`
-  was for the function which it is given to, and needs `fallback`. It is not
-  passed on to the components: each takes its own options, as `pq` and `t` of
-  the third argument of `hybridKemKeyGen()`, `hybridKemEncap()` and
-  `hybridKemDecap()`, e.g. `{ pq: { fallback: mlKem768Encap } }` for
-  `@webpqc/mlkem` 4.0.0 or later. The options of the hybrid KEM itself were
-  passed on to both of them. What `"auto"` did is done wherever `fallback` is
-  given: the hybrid KEM of the Web Cryptography API is not used where Node.js
-  prints an `ExperimentalWarning` for it. It is used there without `fallback`,
-  as with `useWebCrypto: true`. The options are `HybridKemKeyGenOptions`,
-  `HybridKemEncapsulatorOptions` and `HybridKemDecapsulatorOptions`, the
-  fallbacks `HybridKemKeyGenFallback`, `HybridKemEncapFallback` and
-  `HybridKemDecapFallback`, and the options of the components
-  `HybridKemComponentOptions`.
+  `KemCreateOptions`, `X25519CreateOptions` and `WebCryptoOption`. Calls with a
+  `useWebCrypto` option now reject even if its value is `undefined`. The new
+  option `forceFallback: true` is what `useWebCrypto: false` was for the
+  function which it is given to, and needs `fallback`. It is not passed on to
+  the components: each takes its own options, as `pq` and `t` of the third
+  argument of `hybridKemKeyGen()`, `hybridKemEncap()` and `hybridKemDecap()`,
+  e.g. `{ pq: { fallback: mlKem768Encap } }` for `@webpqc/mlkem` 4.0.0 or later.
+  The options of the hybrid KEM itself were passed on to both of them. What
+  `"auto"` did is done wherever `fallback` is given: the hybrid KEM of the Web
+  Cryptography API is not used where Node.js prints an `ExperimentalWarning` for
+  it. It is used there without `fallback`, as with `useWebCrypto: true`. The
+  options are `HybridKemKeyGenOptions`, `HybridKemEncapsulatorOptions` and
+  `HybridKemDecapsulatorOptions`, the fallbacks `HybridKemKeyGenFallback`,
+  `HybridKemEncapFallback` and `HybridKemDecapFallback`, and the options of the
+  components `HybridKemComponentOptions`.
 - **Breaking change:** the option `x25519` of the functions of X25519 is renamed
   to `fallback`, and their option `useWebCrypto` is replaced by `forceFallback`
   as above. The type of the options is `X25519Options`. A `fallback` which is

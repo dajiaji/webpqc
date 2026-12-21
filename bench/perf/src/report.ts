@@ -148,11 +148,11 @@ export function toMarkdown(
   const lines = [
     "# Performance benchmark",
     "",
-    `- webpqc (JS): \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`; ML-KEM, ML-DSA and SLH-DSA with \`useWebCrypto: false\``,
-    "- webpqc (WebCrypto): `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` with `useWebCrypto: true`, which delegate encapsulation and decapsulation, and signing and verification, to the Web Cryptography API of the runtime; ML-KEM, ML-DSA and SLH-DSA only, and not `keygen`",
+    `- webpqc (JS): \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`; ML-KEM, ML-DSA and SLH-DSA with \`forceFallback: true\``,
+    "- webpqc (WebCrypto): `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` with no fallback, which delegate encapsulation and decapsulation, and signing and verification, to the Web Cryptography API of the runtime; ML-KEM, ML-DSA and SLH-DSA only, and not `keygen`",
     `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
     `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
-    "- JOSE suites (`jws-*`, `jwt-*`, `import+jwt-*` and `thumbprint`): webpqc (JS) and webpqc (WebCrypto) are `@webpqc/jose` with the signers and the verifiers of `@webpqc/mldsa`, with `useWebCrypto: false` and `true`; a key is a JWK",
+    "- JOSE suites (`jws-*`, `jwt-*`, `import+jwt-*` and `thumbprint`): webpqc (JS) and webpqc (WebCrypto) are `@webpqc/jose` with the signers and the verifiers of `@webpqc/mldsa`, with `forceFallback: true` and no fallback; a key is a JWK",
     `- panva/jose: \`jose@${meta.panvaVersion}\`, which signs and verifies with the Web Cryptography API of the runtime; the JOSE suites only`,
     `- Runtime: ${meta.runtime.name} ${meta.runtime.version} (${meta.platform}), ${meta.cpu}, ${meta.cores} logical cores, ${
       (meta.memory / 2 ** 30).toFixed(1)

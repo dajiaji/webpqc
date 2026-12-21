@@ -4,141 +4,20 @@
   </head>
   <body>
     <script type="module">
-    import {
-      createMlDsa44Signer,
-      createMlDsa44Verifier,
-      createMlDsa65Signer,
-      createMlDsa65Verifier,
-      createMlDsa87Signer,
-      createMlDsa87Verifier,
-      deriveMlDsa44KeyPair,
-      deriveMlDsa65KeyPair,
-      deriveMlDsa87KeyPair,
-      expandMlDsa44PrivateKey,
-      expandMlDsa65PrivateKey,
-      expandMlDsa87PrivateKey,
-      generateMlDsa44KeyPair,
-      generateMlDsa65KeyPair,
-      generateMlDsa87KeyPair,
-    } from "./src/mldsa.js";
-
-    function isEqual(x, y) {
-      if (x.length !== y.length) {
-        return false;
-      }
-      for (let i = 0; i < x.length; i++) {
-        if (x[i] !== y[i]) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    async function doMlDsa(suite) {
-      try {
-        // generateKeyPair/sign/verify
-        const [pk, sk] = await suite.generateKeyPair();
-        const signer = await suite.createSigner(sk);
-        const msg = new TextEncoder().encode("hello world");
-        const sig = await signer.sign(msg);
-        const verifier = await suite.createVerifier(pk);
-        if (!(await verifier.verify(sig, msg))) {
-          return false;
-        }
-        if (await verifier.verify(sig, new TextEncoder().encode("hello world!"))) {
-          return false;
-        }
-
-        // sign/verify with a context string
-        const context = new TextEncoder().encode("context");
-        const ctxSig = await signer.sign(msg, { context });
-        if (!(await verifier.verify(ctxSig, msg, { context }))) {
-          return false;
-        }
-        if (await verifier.verify(ctxSig, msg)) {
-          return false;
-        }
-
-        // deriveKeyPair
-        const seed = new Uint8Array(32);
-        globalThis.crypto.getRandomValues(seed);
-        const [dPk, dSk] = await suite.deriveKeyPair(seed);
-        const [dPk2, dSk2] = await suite.deriveKeyPair(seed);
-        if (!isEqual(dPk, dPk2) || !isEqual(dSk, dSk2) || !isEqual(dSk, seed)) {
-          return false;
-        }
-
-        // a signer created from a private key in the expanded form
-        const expanded = await suite.expandPrivateKey(dSk);
-        const dSigner = await suite.createSigner(expanded);
-        const dVerifier = await suite.createVerifier(dPk);
-        if (!(await dVerifier.verify(await dSigner.sign(msg), msg))) {
-          return false;
-        }
-
-        // native (default) and useWebCrypto: false interoperate
-        const jsSigner = await suite.createSigner(sk, { useWebCrypto: false });
-        const jsVerifier = await suite.createVerifier(pk, { useWebCrypto: false });
-        for (const opts of [{}, { context }]) {
-          if (!(await jsVerifier.verify(await signer.sign(msg, opts), msg, opts))) {
-            return false;
-          }
-          if (!(await verifier.verify(await jsSigner.sign(msg, opts), msg, opts))) {
-            return false;
-          }
-        }
-        jsSigner.destroy();
-
-        // destroy
-        signer.destroy();
-        let destroyed = false;
-        try {
-          await signer.sign(msg);
-        } catch (_e) {
-          destroyed = true;
-        }
-        if (!destroyed) {
-          return false;
-        }
-        return true;
-      } catch (e) {
-        console.error(e);
-        return false;
-      }
-    }
+    import * as m from "./src/mldsa.js";
+    import { check, suitesOf } from "./check.js";
 
     globalThis.run = async () => {
       let pass = 0;
       let fail = 0;
-
-      for (
-        const suite of [
-          {
-            generateKeyPair: generateMlDsa44KeyPair,
-            deriveKeyPair: deriveMlDsa44KeyPair,
-            expandPrivateKey: expandMlDsa44PrivateKey,
-            createSigner: createMlDsa44Signer,
-            createVerifier: createMlDsa44Verifier,
-          },
-          {
-            generateKeyPair: generateMlDsa65KeyPair,
-            deriveKeyPair: deriveMlDsa65KeyPair,
-            expandPrivateKey: expandMlDsa65PrivateKey,
-            createSigner: createMlDsa65Signer,
-            createVerifier: createMlDsa65Verifier,
-          },
-          {
-            generateKeyPair: generateMlDsa87KeyPair,
-            deriveKeyPair: deriveMlDsa87KeyPair,
-            expandPrivateKey: expandMlDsa87PrivateKey,
-            createSigner: createMlDsa87Signer,
-            createVerifier: createMlDsa87Verifier,
-          },
-        ]
-      ) {
-        if (await doMlDsa(suite)) {
+      document.getElementById("pass").innerHTML = "running...";
+      document.getElementById("fail").innerHTML = "running...";
+      for (const suite of Object.values(suitesOf(m))) {
+        try {
+          await check(suite);
           pass++;
-        } else {
+        } catch (e) {
+          console.error(suite.signing.alg, e);
           fail++;
         }
       }

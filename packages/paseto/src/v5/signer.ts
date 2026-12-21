@@ -46,13 +46,15 @@ import type {
  *   createMlDsa87Signer,
  *   deriveMlDsa87KeyPair,
  *   generateMlDsa87KeyPair,
+ *   mlDsa87KeyGen,
+ *   mlDsa87Sign,
  * } from "@webpqc/mldsa";
  *
- * const [_pk, sk] = await generateMlDsa87KeyPair();
+ * const [_pk, sk] = await generateMlDsa87KeyPair({ fallback: mlDsa87KeyGen });
  * const signer = await createV5Signer(
  *   encodeV5SecretKey(sk), // "k5.secret...."
- *   deriveMlDsa87KeyPair,
- *   createMlDsa87Signer,
+ *   (seed) => deriveMlDsa87KeyPair(seed, { fallback: mlDsa87KeyGen }),
+ *   (sk) => createMlDsa87Signer(sk, { fallback: mlDsa87Sign }),
  * );
  * const token = await signer.sign(new TextEncoder().encode("hello"));
  * signer.destroy();

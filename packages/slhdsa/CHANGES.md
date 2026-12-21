@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Reject the removed `useWebCrypto` option. Report invalid keys and failed
+  signature operations separately from unavailable native support.
+- Breaking change. Key generation, signing and verification now use only Web
+  Crypto by default. Replace `useWebCrypto`, `SlhDsaCreateOptions` and
+  `WebCryptoOption` with the per-operation `fallback` and `forceFallback`
+  options. Each parameter set exports three independent fallbacks, e.g.
+  `slhDsaShake128fKeyGen`, `slhDsaShake128fSign` and `slhDsaShake128fVerify`.
+  Applications that omit them can bundle just the native operations.
+- `deriveSlhDsa*KeyPair(seed)` always runs in TypeScript. Its 3n-byte seed does
+  not contain the public root required by Web Crypto's 4n-byte private key
+  format. Signing with `seed` or `deterministic: true` requires a signing
+  fallback. The signer checks the first native signature against the public key
+  embedded in the private key. Without a fallback the runtime must also support
+  verification for that check.
 - Add the six parameter sets with SHA2: `SLH-DSA-SHA2-128s`,
   `SLH-DSA-SHA2-128f`, `SLH-DSA-SHA2-192s`, `SLH-DSA-SHA2-192f`,
   `SLH-DSA-SHA2-256s` and `SLH-DSA-SHA2-256f`. Each has the four functions which
@@ -14,19 +28,9 @@
   bundles them only if it uses a parameter set with SHA2, and SHA-512 only for
   the security categories 3 and 5. Nothing changes in the parameter sets with
   SHAKE.
-- The npm package is compiled to ES2022, which the sources are written in, not
-  to ES2021, and no longer replaces `globalThis` with a proxy of the build tool.
-  A bundle of it is now as small as one of the sources: for an application which
-  only verifies with `SLH-DSA-SHAKE-128f`, 14.3 KB minified with esbuild, where
-  it was 20.2 KB. Each field of a class had become a call of
-  `Object.defineProperty()`, and the private members of the signer were code
-  which a bundler kept in an application which only verifies or only generates
-  key pairs. The package needs a runtime which has the fields and the private
-  methods of classes, as every runtime in its `engines` and every runtime which
-  it is tested on does.
-- The npm package says `"sideEffects": false` also in `esm/package.json`, where
-  a bundler such as esbuild reads it: an application which imports the package
-  and uses nothing of it bundles nothing of it, where it bundled 2 KB.
+- The npm build targets ES2022, preserves native private fields, and declares
+  `sideEffects: false` in `esm/package.json`. For SLH-DSA-SHAKE-128f, esbuild
+  minifies the verifier to 3,851 bytes alone or 16,000 bytes with its fallback.
 
 ## Version 0.3.0
 

@@ -1,5 +1,5 @@
+import * as mod from "../mod.ts";
 import type {
-  SlhDsaCreateOptions,
   SlhDsaSignerInterface,
   SlhDsaSignOptions,
   SlhDsaVerifierInterface,
@@ -56,10 +56,13 @@ export interface SlhDsaFunctions<
   S extends SlhDsaSignerInterface = SlhDsaSignerInterface,
   V extends SlhDsaVerifierInterface = SlhDsaVerifierInterface,
 > {
-  generateKeyPair(opts?: SlhDsaCreateOptions): Promise<KeyPair>;
+  generateKeyPair(opts?: { forceFallback?: boolean }): Promise<KeyPair>;
   deriveKeyPair(seed: Uint8Array): Promise<KeyPair>;
-  createSigner(sk: Uint8Array, opts?: SlhDsaCreateOptions): Promise<S>;
-  createVerifier(pk: Uint8Array, opts?: SlhDsaCreateOptions): Promise<V>;
+  createSigner(sk: Uint8Array, opts?: { forceFallback?: boolean }): Promise<S>;
+  createVerifier(
+    pk: Uint8Array,
+    opts?: { forceFallback?: boolean },
+  ): Promise<V>;
 }
 
 /**
@@ -252,8 +255,7 @@ export function createTestableSlhDsa(name: string): TestableSlhDsa {
   return {
     ...createSuite({
       // by this implementation, which the suite is for
-      generateKeyPair: () =>
-        generateKeyPair(params, Hash, { useWebCrypto: false }),
+      generateKeyPair: () => generateKeyPair(params, Hash),
       deriveKeyPair: (seed) => deriveKeyPair(params, Hash, seed),
       // deno-lint-ignore require-await
       createSigner: async (sk) => TestableSigner.create(params, Hash, sk),
@@ -332,8 +334,39 @@ export async function createRecorded<T>(
 export function createInternalSigner(
   set: string,
   sk: Uint8Array,
-  opts?: SlhDsaCreateOptions,
 ): Promise<SlhDsaSigner> {
   const [params, Hash] = paramsOf(`SLH-DSA-${set}`);
-  return SlhDsaSigner._create(params, Hash, sk, opts);
+  return Promise.resolve(SlhDsaSigner._create(params, Hash, sk));
+}
+
+/** Pair each exported function with its fallback for cross-runtime tests. */
+export function functionsOf(name: string) {
+  const prefix = name[0].toLowerCase() + name.slice(1);
+  const generate =
+    mod[`generate${name}KeyPair` as "generateSlhDsaShake128fKeyPair"];
+  const derive = mod[`derive${name}KeyPair` as "deriveSlhDsaShake128fKeyPair"];
+  const sign = mod[`create${name}Signer` as "createSlhDsaShake128fSigner"];
+  const verify =
+    mod[`create${name}Verifier` as "createSlhDsaShake128fVerifier"];
+  const keyGen = mod[`${prefix}KeyGen` as "slhDsaShake128fKeyGen"];
+  const signing = mod[`${prefix}Sign` as "slhDsaShake128fSign"];
+  const verification = mod[`${prefix}Verify` as "slhDsaShake128fVerify"];
+  const fns: SlhDsaFunctions = {
+    generateKeyPair: (opts) => generate(withFallback(opts, keyGen)),
+    deriveKeyPair: derive,
+    createSigner: (sk, opts) => sign(sk, withFallback(opts, signing)),
+    createVerifier: (pk, opts) => verify(pk, withFallback(opts, verification)),
+  };
+  return { ...fns, sign, verify, signing, verification };
+}
+
+// Keep the caller's prototype so inherited options reach the package under test.
+function withFallback<F>(
+  opts: { forceFallback?: boolean } | undefined,
+  fallback: F,
+) {
+  return Object.setPrototypeOf(
+    { fallback, ...opts },
+    Object.getPrototypeOf(opts ?? {}),
+  ) as { fallback: F; forceFallback?: boolean };
 }

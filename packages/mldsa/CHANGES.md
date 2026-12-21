@@ -2,35 +2,29 @@
 
 ## Unreleased
 
-- A signer and a verifier which delegate to the Web Cryptography API no longer
-  decode the key in TypeScript when they are created. Expanding a seed and
-  decoding the result, or decoding a public key with its matrix, was most of
-  what `createMlDsa*Signer()` and `createMlDsa*Verifier()` took, and a signer or
-  a verifier whose operations the runtime does needs none of it: on Node.js 26,
-  `createMlDsa65Verifier()` takes about 20 µs instead of 340 µs, and
-  `createMlDsa65Signer()` about 150 µs instead of 1 ms. The key is decoded when
-  the signer or the verifier first does an operation by itself, i.e. the first
-  signature with a `seed`, the first signature which the runtime rejects, or the
-  first call which the runtime fails, which takes that much longer. Until then,
-  and until `destroy()`, a signer holds the seed and not the key which it
-  expands to. Nothing changes where the runtime has no ML-DSA, with
-  `useWebCrypto: false`, or for a private key in the expanded form.
-- `createMlDsa*Signer()` of a seed, where the TypeScript implementation holds
-  the key, no longer encodes the private key which the seed expands to only to
-  decode it, which expanded the matrix A twice: on Node.js 26,
-  `createMlDsa65Signer()` with `useWebCrypto: false` takes about 520 µs instead
-  of 870 µs. The signatures are the same.
-- The npm package is compiled to ES2022, which the sources are written in, not
-  to ES2021, no longer replaces `globalThis` with a proxy of the build tool, and
-  says `"sideEffects": false` also in `esm/package.json`, where a bundler such
-  as esbuild reads it. A bundle of it is now as small as one of the sources:
-  minified with esbuild, the whole package is 23.6 KB, where it was 30.0 KB, and
-  an application which imports the package and uses nothing of it bundles
-  nothing, where it bundled 18.0 KB. Each field of a class had become a call of
-  `Object.defineProperty()`, and the private members of the classes were code
-  which a bundler kept whatever the application used. The package needs a
-  runtime which has the fields and the private methods of classes, as every
-  runtime in its `engines` and every runtime which it is tested on does.
+- Reject the removed `useWebCrypto` option. Report invalid keys and failed
+  signature operations separately from unavailable native support.
+- On all Deno versions, signing and verification with a non-empty `context`
+  require the corresponding TypeScript fallback. Empty and omitted contexts can
+  still use Web Crypto.
+- Breaking change. Key generation, signing and verification now use only Web
+  Crypto by default. Replace `useWebCrypto`, `MlDsaCreateOptions` and
+  `WebCryptoOption` with the per-operation `fallback` and `forceFallback`
+  options. Each parameter set exports three independent fallbacks, e.g.
+  `mlDsa65KeyGen`, `mlDsa65Sign` and `mlDsa65Verify`. Applications that omit
+  them can bundle just the native operations.
+- `deriveMlDsa*KeyPair(seed, opts)` uses Web Crypto's `getPublicKey` and takes
+  the same fallback as key generation. `expandMlDsa*PrivateKey(seed)` always
+  runs in TypeScript. Signing with an expanded private key or with a supplied
+  `seed` requires a signing fallback.
+- A native signer or verifier with a fallback delays decoding the key in
+  TypeScript until the first operation that needs it. A native signer without a
+  fallback releases the JavaScript seed copy after import.
+- The TypeScript signer expands a seed directly into its working key. This
+  avoids encoding and decoding the expanded key and computing the matrix twice.
+- The npm build targets ES2022, preserves native private fields, and declares
+  `sideEffects: false` in `esm/package.json`. For ML-DSA-65, esbuild minifies
+  the signer to 4,416 bytes alone or 20,099 bytes with its fallback.
 
 ## Version 0.3.0
 

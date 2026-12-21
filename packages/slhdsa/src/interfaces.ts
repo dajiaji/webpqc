@@ -1,23 +1,51 @@
-import type { WebCryptoOption } from "./native.ts";
+/** TypeScript fallback for key generation with one parameter set. */
+export interface SlhDsaKeyGenFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _generateKeyPair: () => Promise<[Uint8Array, Uint8Array]>;
+}
 
-/**
- * Options for key generation and for the factory functions of a signer and a
- * verifier, such as {@link generateSlhDsaShake128sKeyPair},
- * {@link createSlhDsaShake128sSigner} and
- * {@link createSlhDsaShake128sVerifier}.
- */
-export interface SlhDsaCreateOptions {
-  /**
-   * Whether to delegate key generation, signing and verification to the
-   * runtime's Web Cryptography API, falling back to this implementation where
-   * it cannot:
-   *
-   * - `"auto"` (default): if available, except on Node.js, which has no
-   *   SLH-DSA so far.
-   * - `true`: if available.
-   * - `false`: never.
-   */
-  useWebCrypto?: WebCryptoOption;
+/** Selects the implementation. Without a fallback only Web Crypto is used. */
+export interface SlhDsaKeyGenOptions {
+  /** Use this implementation when the runtime cannot perform the operation. */
+  fallback?: SlhDsaKeyGenFallback;
+  /** Always use the supplied fallback. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for signing with one parameter set. */
+export interface SlhDsaSignFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _signer: (key: Uint8Array) => SlhDsaSignerInterface;
+  /** Checks the first native signature against the embedded public key. @internal */
+  readonly _check: (pk: Uint8Array) => SlhDsaVerifierInterface;
+}
+
+/** Selects the implementation. Without a fallback only Web Crypto is used. */
+export interface SlhDsaSignerOptions {
+  /** Use this implementation when the runtime cannot perform the operation. */
+  fallback?: SlhDsaSignFallback;
+  /** Always use the supplied fallback. */
+  forceFallback?: boolean;
+}
+
+/** TypeScript fallback for verification with one parameter set. */
+export interface SlhDsaVerifyFallback {
+  /** Name of the parameter set. */
+  readonly alg: string;
+  /** @internal */
+  readonly _verifier: (key: Uint8Array) => SlhDsaVerifierInterface;
+}
+
+/** Selects the implementation. Without a fallback only Web Crypto is used. */
+export interface SlhDsaVerifierOptions {
+  /** Use this implementation when the runtime cannot perform the operation. */
+  fallback?: SlhDsaVerifyFallback;
+  /** Always use the supplied fallback. */
+  forceFallback?: boolean;
 }
 
 /**
@@ -30,13 +58,12 @@ export interface SlhDsaSignOptions {
    * An optional n-octet value (`addrnd` in FIPS 205) for the signature
    * generation, where n is 16, 24 or 32 for the parameter sets of the
    * security category 1, 3 or 5. If omitted, a fresh random value is used
-   * (the hedged variant). Not delegated to the Web Cryptography API.
+   * (the hedged variant). Requires a signing fallback.
    */
   seed?: Uint8Array;
   /**
    * If true, no randomness is used: the deterministic variant of FIPS 205.
-   * It cannot be combined with `seed`. Not delegated to the Web Cryptography
-   * API.
+   * It cannot be combined with `seed`. Requires a signing fallback.
    */
   deterministic?: boolean;
 }

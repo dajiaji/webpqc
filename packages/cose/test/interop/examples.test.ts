@@ -28,21 +28,30 @@ for (
   const [i, [alg, derive, createSigner, createVerifier]] of ([
     [
       ML_DSA_44,
-      ml.deriveMlDsa44KeyPair,
-      ml.createMlDsa44Signer,
-      ml.createMlDsa44Verifier,
+      (seed: Uint8Array) =>
+        ml.deriveMlDsa44KeyPair(seed, { fallback: ml.mlDsa44KeyGen }),
+      (sk: Uint8Array) =>
+        ml.createMlDsa44Signer(sk, { fallback: ml.mlDsa44Sign }),
+      (pk: Uint8Array) =>
+        ml.createMlDsa44Verifier(pk, { fallback: ml.mlDsa44Verify }),
     ],
     [
       ML_DSA_65,
-      ml.deriveMlDsa65KeyPair,
-      ml.createMlDsa65Signer,
-      ml.createMlDsa65Verifier,
+      (seed: Uint8Array) =>
+        ml.deriveMlDsa65KeyPair(seed, { fallback: ml.mlDsa65KeyGen }),
+      (sk: Uint8Array) =>
+        ml.createMlDsa65Signer(sk, { fallback: ml.mlDsa65Sign }),
+      (pk: Uint8Array) =>
+        ml.createMlDsa65Verifier(pk, { fallback: ml.mlDsa65Verify }),
     ],
     [
       ML_DSA_87,
-      ml.deriveMlDsa87KeyPair,
-      ml.createMlDsa87Signer,
-      ml.createMlDsa87Verifier,
+      (seed: Uint8Array) =>
+        ml.deriveMlDsa87KeyPair(seed, { fallback: ml.mlDsa87KeyGen }),
+      (sk: Uint8Array) =>
+        ml.createMlDsa87Signer(sk, { fallback: ml.mlDsa87Sign }),
+      (pk: Uint8Array) =>
+        ml.createMlDsa87Verifier(pk, { fallback: ml.mlDsa87Verify }),
     ],
   ] as const).entries()
 ) {
@@ -93,8 +102,14 @@ for (
   const [i, [alg, createSigner, createVerifier]] of ([
     [
       SLH_DSA_SHAKE_128S,
-      slh.createSlhDsaShake128sSigner,
-      slh.createSlhDsaShake128sVerifier,
+      (sk: Uint8Array) =>
+        slh.createSlhDsaShake128sSigner(sk, {
+          fallback: slh.slhDsaShake128sSign,
+        }),
+      (pk: Uint8Array) =>
+        slh.createSlhDsaShake128sVerifier(pk, {
+          fallback: slh.slhDsaShake128sVerify,
+        }),
     ],
     [FN_DSA_512, fn.createFnDsa512Signer, fn.createFnDsa512Verifier],
     [FN_DSA_1024, fn.createFnDsa1024Signer, fn.createFnDsa1024Verifier],

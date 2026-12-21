@@ -14,7 +14,15 @@ import {
   generateMlDsa44KeyPair,
   generateMlDsa65KeyPair,
   generateMlDsa87KeyPair,
-  type MlDsaCreateOptions,
+  mlDsa44KeyGen,
+  mlDsa44Sign,
+  mlDsa44Verify,
+  mlDsa65KeyGen,
+  mlDsa65Sign,
+  mlDsa65Verify,
+  mlDsa87KeyGen,
+  mlDsa87Sign,
+  mlDsa87Verify,
   type MlDsaSignerInterface,
   type MlDsaVerifierInterface,
 } from "../mod.ts";
@@ -24,7 +32,7 @@ import { MlDsaVerifier } from "../src/mlDsaVerifier.ts";
 import { ML_DSA_44, ML_DSA_65, ML_DSA_87 } from "../src/params.ts";
 
 declare const Deno: undefined;
-const isDeno = () => typeof Deno !== "undefined";
+export const isDeno = () => typeof Deno !== "undefined";
 
 export function testVectorPath(): string {
   if (isDeno()) {
@@ -61,13 +69,13 @@ export interface MlDsaSuite {
   readonly sk: number;
   readonly sig: number;
   generateKeyPair(
-    opts?: MlDsaCreateOptions,
+    opts?: { forceFallback?: boolean },
   ): Promise<[Uint8Array, Uint8Array]>;
   deriveKeyPair(seed: Uint8Array): Promise<[Uint8Array, Uint8Array]>;
   expandPrivateKey(seed: Uint8Array): Promise<Uint8Array>;
   createSigner(
     sk: Uint8Array,
-    opts?: MlDsaCreateOptions,
+    opts?: { forceFallback?: boolean },
   ): Promise<MlDsaSignerInterface>;
   /**
    * Creates the implementation of a signer, which createSigner() hides:
@@ -76,11 +84,10 @@ export interface MlDsaSuite {
    */
   createInternalSigner(
     sk: Uint8Array,
-    opts?: MlDsaCreateOptions,
   ): Promise<MlDsaSignerInterface>;
   createVerifier(
     pk: Uint8Array,
-    opts?: MlDsaCreateOptions,
+    opts?: { forceFallback?: boolean },
   ): Promise<MlDsaVerifierInterface>;
   /**
    * Creates the implementation of a verifier, which createVerifier() hides
@@ -88,7 +95,6 @@ export interface MlDsaSuite {
    */
   createInternalVerifier(
     pk: Uint8Array,
-    opts?: MlDsaCreateOptions,
   ): Promise<MlDsaVerifierInterface>;
 }
 
@@ -98,45 +104,66 @@ export const SUITES: Record<ParameterSet, MlDsaSuite> = {
     pk: 1312,
     sk: 2560,
     sig: 2420,
-    generateKeyPair: generateMlDsa44KeyPair,
-    deriveKeyPair: deriveMlDsa44KeyPair,
+    generateKeyPair: (opts) =>
+      generateMlDsa44KeyPair(withFallback(opts, mlDsa44KeyGen)),
+    deriveKeyPair: (seed) =>
+      deriveMlDsa44KeyPair(seed, {
+        fallback: mlDsa44KeyGen,
+        forceFallback: true,
+      }),
     expandPrivateKey: expandMlDsa44PrivateKey,
-    createSigner: createMlDsa44Signer,
-    createInternalSigner: (sk, opts) =>
-      MlDsaSigner._create(ML_DSA_44, sk, opts),
-    createVerifier: createMlDsa44Verifier,
-    createInternalVerifier: (pk, opts) =>
-      MlDsaVerifier._create(ML_DSA_44, pk, opts),
+    createSigner: (sk, opts) =>
+      createMlDsa44Signer(sk, withFallback(opts, mlDsa44Sign)),
+    createInternalSigner: (sk) =>
+      Promise.resolve(MlDsaSigner._create(ML_DSA_44, sk)),
+    createVerifier: (pk, opts) =>
+      createMlDsa44Verifier(pk, withFallback(opts, mlDsa44Verify)),
+    createInternalVerifier: (pk) =>
+      Promise.resolve(MlDsaVerifier._create(ML_DSA_44, pk)),
   },
   "ML-DSA-65": {
     name: "ML-DSA-65",
     pk: 1952,
     sk: 4032,
     sig: 3309,
-    generateKeyPair: generateMlDsa65KeyPair,
-    deriveKeyPair: deriveMlDsa65KeyPair,
+    generateKeyPair: (opts) =>
+      generateMlDsa65KeyPair(withFallback(opts, mlDsa65KeyGen)),
+    deriveKeyPair: (seed) =>
+      deriveMlDsa65KeyPair(seed, {
+        fallback: mlDsa65KeyGen,
+        forceFallback: true,
+      }),
     expandPrivateKey: expandMlDsa65PrivateKey,
-    createSigner: createMlDsa65Signer,
-    createInternalSigner: (sk, opts) =>
-      MlDsaSigner._create(ML_DSA_65, sk, opts),
-    createVerifier: createMlDsa65Verifier,
-    createInternalVerifier: (pk, opts) =>
-      MlDsaVerifier._create(ML_DSA_65, pk, opts),
+    createSigner: (sk, opts) =>
+      createMlDsa65Signer(sk, withFallback(opts, mlDsa65Sign)),
+    createInternalSigner: (sk) =>
+      Promise.resolve(MlDsaSigner._create(ML_DSA_65, sk)),
+    createVerifier: (pk, opts) =>
+      createMlDsa65Verifier(pk, withFallback(opts, mlDsa65Verify)),
+    createInternalVerifier: (pk) =>
+      Promise.resolve(MlDsaVerifier._create(ML_DSA_65, pk)),
   },
   "ML-DSA-87": {
     name: "ML-DSA-87",
     pk: 2592,
     sk: 4896,
     sig: 4627,
-    generateKeyPair: generateMlDsa87KeyPair,
-    deriveKeyPair: deriveMlDsa87KeyPair,
+    generateKeyPair: (opts) =>
+      generateMlDsa87KeyPair(withFallback(opts, mlDsa87KeyGen)),
+    deriveKeyPair: (seed) =>
+      deriveMlDsa87KeyPair(seed, {
+        fallback: mlDsa87KeyGen,
+        forceFallback: true,
+      }),
     expandPrivateKey: expandMlDsa87PrivateKey,
-    createSigner: createMlDsa87Signer,
-    createInternalSigner: (sk, opts) =>
-      MlDsaSigner._create(ML_DSA_87, sk, opts),
-    createVerifier: createMlDsa87Verifier,
-    createInternalVerifier: (pk, opts) =>
-      MlDsaVerifier._create(ML_DSA_87, pk, opts),
+    createSigner: (sk, opts) =>
+      createMlDsa87Signer(sk, withFallback(opts, mlDsa87Sign)),
+    createInternalSigner: (sk) =>
+      Promise.resolve(MlDsaSigner._create(ML_DSA_87, sk)),
+    createVerifier: (pk, opts) =>
+      createMlDsa87Verifier(pk, withFallback(opts, mlDsa87Verify)),
+    createInternalVerifier: (pk) =>
+      Promise.resolve(MlDsaVerifier._create(ML_DSA_87, pk)),
   },
 };
 
@@ -211,6 +238,16 @@ export function verifyInternal(
 ): boolean {
   // A verifier which delegates to the Web Cryptography API has not decoded
   // the key, which tr is of, before it verifies by itself.
-  internals(verifier)._decodeKey();
   return verifyMu(verifier, sig, h64(internals(verifier)._tr, mPrime));
+}
+
+// Keep the caller's prototype so inherited options reach the package under test.
+function withFallback<F>(
+  opts: { forceFallback?: boolean } | undefined,
+  fallback: F,
+) {
+  return Object.setPrototypeOf(
+    { fallback, ...opts },
+    Object.getPrototypeOf(opts ?? {}),
+  ) as { fallback: F; forceFallback?: boolean };
 }

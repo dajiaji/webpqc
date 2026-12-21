@@ -123,6 +123,11 @@ interface Route {
 
 /** Reads the options, each once. */
 function routeOf(opts: X25519Options | undefined): Route {
+  if (opts != null && Object.getOwnPropertyDescriptor(opts, "useWebCrypto")) {
+    throw new Error(
+      "useWebCrypto was removed: use fallback and forceFallback instead",
+    );
+  }
   const fallback = ownOption(opts, "fallback");
   if (fallback !== undefined && typeof fallback !== "function") {
     throw new Error("fallback must be X25519 in TypeScript: a function");

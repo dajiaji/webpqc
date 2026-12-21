@@ -29,7 +29,10 @@ import type { CreateMlDsaVerifier, PasetoVerifier } from "../types.ts";
  *
  * ```ts
  * import { createV5Verifier } from "@webpqc/paseto";
- * import { createMlDsa87Verifier } from "@webpqc/mldsa";
+ * import {
+ *   createMlDsa87Verifier,
+ *   mlDsa87Verify,
+ * } from "@webpqc/mldsa";
  *
  * // The key: "k5.public...."
  * async function verify(key: string, token: string) {

@@ -16,13 +16,18 @@ export async function exercise(cose, mldsa) {
     decodeCwtHeader,
     CoseError,
   } = cose;
-  const [pk, sk] = await mldsa.generateMlDsa65KeyPair();
+  const [pk, sk] = await mldsa.generateMlDsa65KeyPair({
+    fallback: mldsa.mlDsa65KeyGen,
+  });
   const kid = await calculateCoseKeyThumbprint(ML_DSA_65, pk);
   const key = exportPublicCoseKey(ML_DSA_65, pk, { kid, keyOps: [2] });
   const verifier = await mldsa.createMlDsa65Verifier(
     importPublicCoseKey(ML_DSA_65, key),
+    { fallback: mldsa.mlDsa65Verify },
   );
-  const signer = await mldsa.createMlDsa65Signer(sk);
+  const signer = await mldsa.createMlDsa65Signer(sk, {
+    fallback: mldsa.mlDsa65Sign,
+  });
   try {
     const sub = "\ufeff利用者";
     const token = await signCwt(signer, { sub, exp: 10.25 }, {

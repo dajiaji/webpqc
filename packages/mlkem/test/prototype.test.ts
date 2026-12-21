@@ -1,7 +1,11 @@
-import { assertEquals, assertNotEquals } from "@std/assert";
+import { assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { describe, it } from "@std/testing/bdd";
 
-import type { MlKemEncapOptions } from "../mod.ts";
+import {
+  generateMlKem768KeyPair,
+  type MlKemEncapOptions,
+  MlKemError,
+} from "../mod.ts";
 import { JS, PARAMETER_SETS, SUITES } from "./utils.ts";
 
 // What something else has put in Object.prototype, e.g. with a merge of
@@ -117,4 +121,17 @@ describe("prototype pollution", () => {
       });
     });
   }
+});
+
+it("rejects the removed option without reading its value", async () => {
+  const opts = {
+    get useWebCrypto(): never {
+      throw new Error("unexpected getter");
+    },
+  } as never;
+  await assertRejects(
+    () => generateMlKem768KeyPair(opts),
+    MlKemError,
+    "useWebCrypto was removed",
+  );
 });

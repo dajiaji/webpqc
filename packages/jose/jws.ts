@@ -11,15 +11,18 @@
  *   createMlDsa65Signer,
  *   createMlDsa65Verifier,
  *   generateMlDsa65KeyPair,
+ *   mlDsa65KeyGen,
+ *   mlDsa65Sign,
+ *   mlDsa65Verify,
  * } from "@webpqc/mldsa";
  *
- * const [pk, sk] = await generateMlDsa65KeyPair();
+ * const [pk, sk] = await generateMlDsa65KeyPair({ fallback: mlDsa65KeyGen });
  *
- * const signer = await createMlDsa65Signer(sk);
+ * const signer = await createMlDsa65Signer(sk, { fallback: mlDsa65Sign });
  * const jws = await signJws(signer, new TextEncoder().encode("hello world"));
  * signer.destroy();
  *
- * const verifier = await createMlDsa65Verifier(pk);
+ * const verifier = await createMlDsa65Verifier(pk, { fallback: mlDsa65Verify });
  * const { payload } = await verifyJws(verifier, jws);
  * ```
  *
