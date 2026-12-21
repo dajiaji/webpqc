@@ -10,9 +10,14 @@
 
 import type { JoseSpec, Op, Suite, WebpqcSpec } from "./suites.ts";
 
+/**
+ * The two variants of `@webpqc/*` which an application chooses between, as in
+ * bench/bundle: `@webpqc` has the TypeScript fallbacks, and `@webpqc/native`
+ * ("native-only") passes none.
+ */
 export type LibId =
   | "@webpqc"
-  | "@webpqc/webcrypto"
+  | "@webpqc/native"
   | "@noble/post-quantum"
   | "@oqs/liboqs-js"
   | "jose";
@@ -155,9 +160,9 @@ export interface Lib {
 
 /**
  * Check native support up front
- * (unavailable: each of the two operations by itself, with what the
- * TypeScript implementation gives for the other one), and per iteration
- * (nativeCalls).
+ * (unavailable: key generation, and each of the two operations by itself,
+ * with what the TypeScript implementation gives for the other one), and per
+ * iteration (nativeCalls).
  */
 function nativeKemCheck(w: WebpqcSpec): string {
   // nativeCalls counts the results which the package takes: it falls back
@@ -171,6 +176,7 @@ const methods = {
   encapsulateBits: (r) =>
     r?.sharedKey?.byteLength === 32 && r.ciphertext?.byteLength === ctSize,
   decapsulateBits: (r) => r?.byteLength === 32,
+  generateKey: (r) => r?.publicKey !== undefined,
 };
 const originals = {};
 for (const [method, accepted] of Object.entries(methods)) {
@@ -205,6 +211,9 @@ const failures = await (async () => {
     }
   };
   return {
+    keygen: await check(async () => {
+      await ${w.generateKeyPair}();
+    }),
     encap: await check(async () => {
       const ek = await subtle.importKey(
         "raw-public", pk, { name: NAME }, false, ["encapsulateBits"]);
@@ -230,6 +239,7 @@ const failures = await (async () => {
   };
 })();
 const NATIVE = {
+  keygen: "keygen",
   encap: "encap",
   "import+encap": "encap",
   decap: "decap",
@@ -241,15 +251,23 @@ export const unavailable = (op) => failures[NATIVE[op]];
 
 /**
  * Check native support up front
- * (unavailable), and per iteration (nativeCalls counts a resolved sign()
- * and a verify() which returns true).
+ * (unavailable: key generation, and signing with verification), and per
+ * iteration (nativeCalls counts a resolved generateKey() and sign(), and a
+ * verify() which returns true). `keygen` is false for a JOSE suite, which
+ * does not measure it.
  */
-function nativeDsaCheck(w: WebpqcSpec): string {
+function nativeDsaCheck(w: WebpqcSpec, keygen = true): string {
   return `const NAME = "${w.native}";
 let calls = 0;
 const subtle = crypto.subtle;
+const generateKey = subtle.generateKey;
 const sign = subtle.sign;
 const verify = subtle.verify;
+subtle.generateKey = async function (alg, ...args) {
+  const pair = await generateKey.call(this, alg, ...args);
+  if (alg?.name === NAME) calls++;
+  return pair;
+};
 subtle.sign = async function (alg, ...args) {
   const sig = await sign.call(this, alg, ...args);
   if (alg?.name === NAME) calls++;
@@ -262,6 +280,7 @@ subtle.verify = async function (alg, ...args) {
 };
 export const nativeCalls = () => calls;
 export function dispose() {
+  subtle.generateKey = generateKey;
   subtle.sign = sign;
   subtle.verify = verify;
 }
@@ -284,7 +303,19 @@ const failure = await (async () => {
     return String(e);
   }
 })();
-export const unavailable = () => failure;
+const keygenFailure = ${
+    keygen
+      ? `await (async () => {
+  try {
+    await ${w.generateKeyPair}();
+    return undefined;
+  } catch (e) {
+    return String(e);
+  }
+})()`
+      : "undefined"
+  };
+export const unavailable = (op) => op === "keygen" ? keygenFailure : failure;
 `;
 }
 
@@ -343,13 +374,15 @@ export async function thumbprinter(jwk) {
 }
 `,
   ];
-  if (native) lines.push(nativeDsaCheck(w));
+  if (native) lines.push(nativeDsaCheck(w, false));
   return lines.join("");
 }
 
 // Reference keys are generated in TypeScript even when the operation
 // being measured requires native support. This also lets a native probe
-// report an unavailable algorithm before the measurement starts.
+// report an unavailable algorithm before the measurement starts. So the
+// adapter of the native-only variant imports the fallbacks as well, for its
+// harness alone: what is timed passes none.
 function fallbackOptions(w: WebpqcSpec, kem: boolean): string {
   const name = w.generateKeyPair.slice("generate".length, -"KeyPair".length);
   const id = name[0].toLowerCase() + name.slice(1);
@@ -379,7 +412,7 @@ function webpqcEntry(suite: Suite, native: boolean): string {
     `import { ${names.join(", ")} } from "${w.pkg}";
 ${fallbackOptions(w, kem)}
 export const requiresSeed = ${native && expand !== undefined};
-export const keygen = () => ${w.generateKeyPair}(KEYGEN);
+export const keygen = () => ${w.generateKeyPair}(${native ? "" : "KEYGEN"});
 export async function generateKeyPair() {
 ${
       expand === undefined
@@ -418,25 +451,31 @@ const webpqcPackages = (suite: Suite): string[] =>
     ? [suite.webpqc.pkg]
     : ["@webpqc/jose", suite.webpqc.pkg];
 
+/**
+ * `@webpqc/*` with the TypeScript fallbacks, and `forceFallback: true`: the
+ * TypeScript implementation on every runtime, which is what this variant
+ * does where the runtime does not have the algorithm.
+ */
 const webpqc: Lib = {
   id: "@webpqc",
-  name: "webpqc (JS)",
+  name: "webpqc (TS fallback)",
   supports: () => true,
   packages: webpqcPackages,
   entry: (suite) => webpqcEntry(suite, false),
 };
 
 /**
- * `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` delegating to the
- * Web Cryptography API; no keygen. For a JOSE suite, `@webpqc/jose` with such
- * a signer and such a verifier; no JWK Thumbprint, which neither of them
- * takes part in.
+ * `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` without a fallback
+ * ("native-only"), which the Web Cryptography API of the runtime does all
+ * of, key generation included. For a JOSE suite, `@webpqc/jose` with such a
+ * signer and such a verifier; no JWK Thumbprint, which neither of them takes
+ * part in.
  */
-const webpqcWebCrypto: Lib = {
-  id: "@webpqc/webcrypto",
-  name: "webpqc (WebCrypto)",
+const webpqcNative: Lib = {
+  id: "@webpqc/native",
+  name: "webpqc (native-only)",
   supports: (suite) => suite.webpqc.native !== undefined,
-  measures: (op) => op !== "keygen" && op !== "thumbprint",
+  measures: (op) => op !== "thumbprint",
   packages: webpqcPackages,
   entry: (suite) => webpqcEntry(suite, true),
 };
@@ -600,7 +639,7 @@ export const unavailable = (op) => op === "thumbprint" ? undefined : failure;
 
 export const LIBS: readonly Lib[] = [
   webpqc,
-  webpqcWebCrypto,
+  webpqcNative,
   noble,
   liboqs,
   panva,

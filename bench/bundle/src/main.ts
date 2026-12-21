@@ -5,7 +5,10 @@
  * For each parameter set, bundles a minimal "typical" application per
  * operation (key generation, encap / decap, sign / verify) with real-world
  * bundlers (esbuild, rollup + terser) and reports the minified / gzip /
- * brotli sizes. `@noble/post-quantum` and `@oqs/liboqs-js` (liboqs compiled
+ * brotli sizes. `@webpqc/*` is measured in the two variants which an
+ * application chooses between: with the TypeScript fallback of the
+ * operation, and native-only, without it, for the algorithms which the Web
+ * Cryptography API has. `@noble/post-quantum` and `@oqs/liboqs-js` (liboqs compiled
  * to WebAssembly, whose bundles include the WebAssembly binary) are measured
  * the same way for comparison, for the algorithms which they implement.
  * `sideEffects: false` is honored for every package.
@@ -97,6 +100,8 @@ interface Apps {
   readonly id: LibId;
   readonly packages: string[];
   readonly roles: readonly (Role | JoseRole)[];
+  /** Whether its bundles run on this runtime, and so are verified. */
+  readonly verified: boolean;
   /** Generates the ESM source of the application entry point. */
   entry(role: Role | JoseRole): string;
 }
@@ -117,6 +122,7 @@ function planOf(suite: Suite | JoseSuite): Plan {
         id: lib.id,
         packages: lib.packages(suite),
         roles: lib.roles,
+        verified: true,
         entry: (role) => lib.entry(suite, role as JoseRole),
       })),
       verify: (files) => verifyJose(suite, files),
@@ -129,6 +135,7 @@ function planOf(suite: Suite | JoseSuite): Plan {
       id: lib.id,
       packages: lib.packages(suite),
       roles,
+      verified: lib.verifies?.(suite) ?? true,
       entry: (role) => lib.entry(suite, role as Role),
     })),
     verify: (files) => verify(suite, files),
@@ -190,6 +197,9 @@ async function main(): Promise<void> {
       const packages = Object.fromEntries(
         apps.map((app) => [app.id, app.packages]),
       ) as ByLib<string[]>;
+      const unverified = opts.verify
+        ? apps.filter((app) => !app.verified).map((app) => app.id)
+        : [];
       const byRole = Object.fromEntries(
         roles.map((role) => [role, {}]),
       ) as Record<Role | JoseRole, Result["sizes"]>;
@@ -236,6 +246,7 @@ async function main(): Promise<void> {
           kind: suite.kind,
           role,
           packages,
+          ...(unverified.length > 0 ? { unverified } : {}),
           sizes: byRole[role],
         });
       }

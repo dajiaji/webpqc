@@ -62,8 +62,11 @@ export interface Meta {
   message: number;
 }
 
-/** The library which the others are compared with. */
-const [BASE]: readonly Lib[] = LIBS;
+/**
+ * The library which the others are compared with, and the native-only variant
+ * of it.
+ */
+const [BASE, NATIVE]: readonly Lib[] = LIBS;
 
 /**
  * The libraries which a report of the operation has a column for, and those
@@ -80,7 +83,7 @@ function columns(op: Op): { libs: readonly Lib[]; others: readonly Lib[] } {
  * the difference is that of the JOSE layers.
  */
 const PAIRS: readonly (readonly [LibId, LibId])[] = [
-  ["@webpqc/webcrypto", "jose"],
+  ["@webpqc/native", "jose"],
 ];
 
 /** The pairs of {@link PAIRS} which are among the libraries, as libraries. */
@@ -109,7 +112,10 @@ const pct = (v: number | null): string =>
 const pkgs = (list: string[] | undefined): string =>
   list === undefined ? NONE : list.map((p) => `\`${p}\``).join(" + ");
 
-/** `<base> ops/s / <lib> ops/s`, where `base` is webpqc (JS) by default. */
+/**
+ * `<base> ops/s / <lib> ops/s`, where `base` is webpqc (TS fallback) by
+ * default.
+ */
 export function ratio(r: Result, lib: LibId, base: LibId = BASE.id): string {
   const a = r.stats[base];
   const other = r.stats[lib];
@@ -148,11 +154,11 @@ export function toMarkdown(
   const lines = [
     "# Performance benchmark",
     "",
-    `- webpqc (JS): \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`, all with \`forceFallback: true\``,
-    "- webpqc (WebCrypto): `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` with no fallback, which delegate encapsulation and decapsulation, and signing and verification, to the Web Cryptography API of the runtime; ML-KEM, ML-DSA and SLH-DSA only, and not `keygen`",
+    `- ${BASE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`, with the TypeScript fallback of each operation and \`forceFallback: true\`: the TypeScript implementation, which is what an application that bundles the fallbacks runs where the runtime does not have the algorithm`,
+    `- ${NATIVE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\` and \`@webpqc/slhdsa\` with no fallback, which the Web Cryptography API of the runtime does all of: what an application that bundles none of the TypeScript implementation runs; ML-KEM, ML-DSA and SLH-DSA only`,
     `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
     `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
-    "- JOSE suites (`jws-*`, `jwt-*`, `import+jwt-*` and `thumbprint`): webpqc (JS) and webpqc (WebCrypto) are `@webpqc/jose` with the signers and the verifiers of `@webpqc/mldsa`, with `forceFallback: true` and no fallback; a key is a JWK",
+    `- JOSE suites (\`jws-*\`, \`jwt-*\`, \`import+jwt-*\` and \`thumbprint\`): ${BASE.name} and ${NATIVE.name} are \`@webpqc/jose\` with the signers and the verifiers of \`@webpqc/mldsa\`, with \`forceFallback: true\` and no fallback; a key is a JWK`,
     `- panva/jose: \`jose@${meta.panvaVersion}\`, which signs and verifies with the Web Cryptography API of the runtime; the JOSE suites only`,
     `- Runtime: ${meta.runtime.name} ${meta.runtime.version} (${meta.platform}), ${meta.cpu}, ${meta.cores} logical cores, ${
       (meta.memory / 2 ** 30).toFixed(1)
@@ -172,8 +178,8 @@ export function toMarkdown(
         1,
       )} ms, after ${meta.warmup} ms warm-up; a warm-up and a round have at least one iteration each; message ${meta.message} bytes`,
     "- ops/s = 1000 / mean, with the relative margin of error of the mean (95% confidence, Student's t); `±n/a` for a single sample",
-    "- vs = webpqc (JS) ops/s / the ops/s of the library (> 1: webpqc (JS) is faster)",
-    "- webpqc (WebCrypto) vs panva/jose = webpqc (WebCrypto) ops/s / panva/jose ops/s (> 1: webpqc (WebCrypto) is faster)",
+    `- vs = ${BASE.name} ops/s / the ops/s of the library (> 1: ${BASE.name} is faster)`,
+    `- ${NATIVE.name} vs panva/jose = ${NATIVE.name} ops/s / panva/jose ops/s (> 1: ${NATIVE.name} is faster)`,
     `- \`${NONE}\`: the library does not implement the algorithm or the operation, or the runtime does not implement what it delegates to`,
     "",
     "## Suites",

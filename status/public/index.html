@@ -1079,13 +1079,15 @@
       >
         <p data-l="en">
           The size of a minimal application doing one operation, bundled and
-          minified with esbuild: with webpqc, with the Web Cryptography API
-          alone, and with
+          minified with esbuild: with webpqc in its two variants,
+          <em>native-only</em> (no fallback: it needs a runtime whose Web
+          Cryptography API has the algorithm) and <em>with TS fallback</em>
+          (it runs on every runtime), and with
           <a href="https://github.com/open-quantum-safe/liboqs-js"
           ><code>@oqs/liboqs-js</code></a> (WebAssembly).
         </p>
         <p data-l="ja">
-          一つの操作だけを行う最小のアプリケーションを esbuild でバンドル・minify したサイズを、webpqc・Web Cryptography API のみ・<a href="https://github.com/open-quantum-safe/liboqs-js"
+          一つの操作だけを行う最小のアプリケーションを esbuild でバンドル・minify したサイズを、webpqc の 2 つの使い方（<em>native-only</em>: フォールバックなし。Web Cryptography API にそのアルゴリズムがあるランタイムが必要 / <em>TS フォールバック付き</em>: すべてのランタイムで動作）と <a href="https://github.com/open-quantum-safe/liboqs-js"
           ><code>@oqs/liboqs-js</code></a>（WebAssembly）で比べたものです。
         </p>
         <div class="switch" role="group" aria-label="Compression">
@@ -1111,14 +1113,16 @@
         hidden
       >
         <p data-l="en">
-          Operations per second of webpqc, in TypeScript and delegating to the
-          Web Cryptography API, and of
+          Operations per second of webpqc, <em>native-only</em> (the Web
+          Cryptography API of the runtime) and <em>with TS fallback</em> (its
+          TypeScript implementation, which it runs where the runtime does not
+          have the algorithm), and of
           <a href="https://github.com/open-quantum-safe/liboqs-js"
           ><code>@oqs/liboqs-js</code></a> (WebAssembly), on the runtime chosen
           below.
         </p>
         <p data-l="ja">
-          下で選んだランタイムでの、webpqc（TypeScript 実装と Web Cryptography API への委譲）と <a href="https://github.com/open-quantum-safe/liboqs-js"
+          下で選んだランタイムでの、webpqc（<em>native-only</em>: ランタイムの Web Cryptography API / <em>TS フォールバック付き</em>: ランタイムにアルゴリズムがない場合に動く TypeScript 実装）と <a href="https://github.com/open-quantum-safe/liboqs-js"
           ><code>@oqs/liboqs-js</code></a>（WebAssembly）の 1 秒あたりの処理回数です。
         </p>
         <div class="switch" role="group" aria-label="Runtime" data-perf-switch>

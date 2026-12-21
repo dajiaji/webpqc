@@ -10,13 +10,22 @@ Chrome with two other implementations, using the same parameter sets as
 - [`@oqs/liboqs-js`](https://github.com/open-quantum-safe/liboqs-js),
   [liboqs](https://github.com/open-quantum-safe/liboqs) compiled to WebAssembly.
 
-`@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` are measured as two
-libraries: `webpqc (JS)` (`forceFallback: true`) and `webpqc (WebCrypto)` (no
-fallback, delegating to the Web Cryptography API of the runtime; `keygen` is not
-measured for it). The tool checks before and during the run that the Web
+`@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` are measured in the two
+variants which an application chooses between, the same as in `bench/bundle`:
+
+| Library                | Application                                | Measures                                              |
+| ---------------------- | ------------------------------------------ | ----------------------------------------------------- |
+| `webpqc (TS fallback)` | Passes the TypeScript `fallback`: has it   | The TypeScript implementation (`forceFallback: true`) |
+| `webpqc (native-only)` | Passes no fallback: has no TypeScript code | The Web Cryptography API of the runtime               |
+
+An application with the fallbacks uses the Web Cryptography API where the
+runtime has the algorithm, and is then as fast as `webpqc (native-only)`:
+`forceFallback: true` makes it the TypeScript implementation on every runtime,
+which is what it runs elsewhere. `webpqc (native-only)` is measured for key
+generation as well. The tool checks before and during the run that the Web
 Cryptography API really did each operation, and leaves out (with a message) what
-it did not. FN-DSA and HQC use `forceFallback: true` and are measured only as
-`webpqc (JS)`.
+it did not. FN-DSA and HQC are not in the API, and are measured only as
+`webpqc (TS fallback)`.
 
 `@webpqc/*` packages are built from the repository sources. esbuild bundles an
 adapter for each library and suite ([`src/libs.ts`](./src/libs.ts)), so that all
@@ -104,16 +113,16 @@ The suites `josemldsa44`, `josemldsa65` and `josemldsa87` sign and verify JWSs
 and JWTs of ML-DSA ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html)),
 with keys as JWKs of the key type "AKP". `--filter mldsa` selects them too.
 
-| Library              | Measured                                                             |
-| -------------------- | -------------------------------------------------------------------- |
-| `webpqc (JS)`        | `@webpqc/jose` with `@webpqc/mldsa`, `forceFallback: true`           |
-| `webpqc (WebCrypto)` | `@webpqc/jose` with `@webpqc/mldsa`, no fallback                     |
-| `panva/jose`         | `jose`, which signs and verifies with the Web Cryptography API alone |
+| Library                | Measured                                                             |
+| ---------------------- | -------------------------------------------------------------------- |
+| `webpqc (TS fallback)` | `@webpqc/jose` with `@webpqc/mldsa`, `forceFallback: true`           |
+| `webpqc (native-only)` | `@webpqc/jose` with `@webpqc/mldsa`, no fallback                     |
+| `panva/jose`           | `jose`, which signs and verifies with the Web Cryptography API alone |
 
-`webpqc (WebCrypto)` and `panva/jose` both leave ML-DSA to the runtime, so the
-reports also have their ratio, `webpqc (WebCrypto) vs panva/jose`. On a runtime
-which does not have ML-DSA in its Web Cryptography API, only `webpqc (JS)` is
-measured, and the JWK Thumbprint of `panva/jose`.
+`webpqc (native-only)` and `panva/jose` both leave ML-DSA to the runtime, so the
+reports also have their ratio, `webpqc (native-only) vs panva/jose`. On a
+runtime which does not have ML-DSA in its Web Cryptography API, only
+`webpqc (TS fallback)` is measured, and the JWK Thumbprint of `panva/jose`.
 
 | Operation           | Timed                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------- |
@@ -128,14 +137,15 @@ measured, and the JWK Thumbprint of `panva/jose`.
 - The payload of the JWS is the message (`--message`). The JWT has "iss", "sub",
   "aud", "iat" and "exp", and its verification checks "typ", "iss", "aud" and
   the times.
-- Every library verifies the same JWS and JWT, which `webpqc (JS)` signed.
+- Every library verifies the same JWS and JWT, which `webpqc (TS fallback)`
+  signed.
 - A key is imported from a JWK: to a signer or a verifier of `@webpqc/mldsa`
   (`importPrivateJwk()` and `importPublicJwk()` of `@webpqc/jose` give it the
   octets), or to a `CryptoKey` by `importJWK()` of `jose`. The `import+*`
   operations import a copy of the JWK each time.
 - `thumbprint` takes the public key in the form which the library has it in: its
   octets for `@webpqc/jose`, and the JWK for `jose`. It is not measured for
-  `webpqc (WebCrypto)`, which is the same code as `webpqc (JS)`.
+  `webpqc (native-only)`, which is the same code as `webpqc (TS fallback)`.
 - Before measuring, the tool checks with a key pair of each library that all of
   them compute the same JWK Thumbprint, and that each verifies the JWS and the
   JWT of every library, and rejects the JWS with another payload and the JWT for
@@ -148,9 +158,9 @@ default 1000 ms per library) is split into `--rounds` rounds (default 4), with
 the library order alternating between rounds. The reports show ops/s, the mean
 time, and the 95% margin of error of the mean.
 
-`vs webpqc (WebCrypto)`, `vs noble`, `vs liboqs (wasm)` and `vs panva/jose` are
-`webpqc (JS) ops/s` divided by the ops/s of the library: above 1 means
-`webpqc (JS)` is faster.
+`vs webpqc (native-only)`, `vs noble`, `vs liboqs (wasm)` and `vs panva/jose`
+are `webpqc (TS fallback) ops/s` divided by the ops/s of the library: above 1
+means `webpqc (TS fallback)` is faster.
 
 Results depend on the machine, the runtime and its version, which the reports
 record, so compare runs only on the same environment. They are not comparable
@@ -161,12 +171,12 @@ with the benchmarks of the packages (`deno task bench`).
 Definitions are in [`src/suites.ts`](./src/suites.ts), kept in sync with
 `bench/bundle`.
 
-| Suites                              | `@webpqc` package | WebCrypto | `@noble/post-quantum` | `@oqs/liboqs-js` |
-| ----------------------------------- | ----------------- | --------- | --------------------- | ---------------- |
-| `mlkem512`, `mlkem768`, `mlkem1024` | `@webpqc/mlkem`   | ✓         | ✓                     | ✓                |
-| `mldsa44`, `mldsa65`, `mldsa87`     | `@webpqc/mldsa`   | ✓         | ✓                     | ✓                |
-| `hqc1`, `hqc3`, `hqc5`              | `@webpqc/hqc`     | -         | -                     | -                |
-| `slhdsashake{128,192,256}{s,f}`     | `@webpqc/slhdsa`  | ✓         | ✓                     | ✓                |
-| `fndsa512`, `fndsa1024`             | `@webpqc/fndsa`   | -         | ✓                     | ✓                |
+| Suites                              | `@webpqc` package | native-only | `@noble/post-quantum` | `@oqs/liboqs-js` |
+| ----------------------------------- | ----------------- | ----------- | --------------------- | ---------------- |
+| `mlkem512`, `mlkem768`, `mlkem1024` | `@webpqc/mlkem`   | ✓           | ✓                     | ✓                |
+| `mldsa44`, `mldsa65`, `mldsa87`     | `@webpqc/mldsa`   | ✓           | ✓                     | ✓                |
+| `hqc1`, `hqc3`, `hqc5`              | `@webpqc/hqc`     | -           | -                     | -                |
+| `slhdsashake{128,192,256}{s,f}`     | `@webpqc/slhdsa`  | ✓           | ✓                     | ✓                |
+| `fndsa512`, `fndsa1024`             | `@webpqc/fndsa`   | -           | ✓                     | ✓                |
 
 The JOSE suites are described [above](#jose).

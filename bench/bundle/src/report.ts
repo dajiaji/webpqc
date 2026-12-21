@@ -25,6 +25,11 @@ export interface Result {
   kind: Kind | "jose";
   role: Role | JoseRole;
   packages: ByLib<string[]>;
+  /**
+   * The libraries whose bundles were measured, but not verified with the
+   * others: the runtime which verifies cannot run them.
+   */
+  unverified?: LibId[];
   sizes: Partial<Record<BundlerId, ByLib<LibResult>>>;
 }
 
@@ -42,23 +47,30 @@ export interface Meta {
   node: string;
 }
 
+/** `@webpqc/*` without a fallback, which is compared with `@webpqc` first. */
+const NATIVE = { id: "@webpqc/native", name: "native-only" } as const;
+
 /** The libraries which `@webpqc` is compared with, and their report names. */
 const OTHERS = [
+  NATIVE,
   { id: "@noble/post-quantum", name: "noble" },
   { id: "@oqs/liboqs-js", name: "liboqs" },
   { id: "webcrypto", name: "Web Crypto" },
 ] as const satisfies readonly { id: LibId; name: string }[];
 
 /**
- * The libraries of the JOSE suites, and their report names: the first two
- * are compared with the last one.
+ * The libraries of the JOSE suites, and their report names: the others are
+ * compared with the last one.
  */
 const JOSE = [
   { id: "@webpqc", name: "@webpqc" },
+  { id: NATIVE.id, name: "@webpqc native-only" },
   { id: "@webpqc/jose", name: "@webpqc/jose only" },
   { id: "jose", name: "panva/jose" },
 ] as const satisfies readonly { id: LibId; name: string }[];
-const [WEBPQC, WEBPQC_JOSE, PANVA] = JOSE;
+const [WEBPQC, WEBPQC_NATIVE, WEBPQC_JOSE, PANVA] = JOSE;
+/** Those which are compared with `panva/jose`. */
+const JOSE_COMPARED = [WEBPQC, WEBPQC_NATIVE, WEBPQC_JOSE];
 
 /** Shown where a library does not implement the algorithm. */
 const NONE = "-";
@@ -113,7 +125,7 @@ export function printTable(all: Result[], bundlers: BundlerId[]): void {
             for (const lib of JOSE) {
               row[`${b} ${lib.name}`] = s[lib.id]?.[format] ?? NONE;
             }
-            for (const lib of [WEBPQC, WEBPQC_JOSE]) {
+            for (const lib of JOSE_COMPARED) {
               row[`${b} ${lib.name} vs ${PANVA.name}`] = joseRatio(
                 s,
                 lib.id,
@@ -157,6 +169,25 @@ export function printModules(
   }
 }
 
+/**
+ * What is said of the bundles which were measured, but not verified: a line
+ * for each library, with the algorithms.
+ */
+function unverifiedNotes(results: Result[], meta: Meta): string[] {
+  const labels = new Map<LibId, Set<string>>();
+  for (const r of results) {
+    for (const id of r.unverified ?? []) {
+      labels.set(id, (labels.get(id) ?? new Set()).add(r.label));
+    }
+  }
+  return [...labels].map(([id, set]) =>
+    `- **not verified**: the bundles of ${
+      OTHERS.find((o) => o.id === id)?.name ?? id
+    } for ${enumerate([...set])}, which Node.js ${meta.node} cannot run: ` +
+    "they are measured only"
+  );
+}
+
 export function toMarkdown(
   all: Result[],
   meta: Meta,
@@ -182,23 +213,33 @@ export function toMarkdown(
     "",
     `- @webpqc: ${
       enumerate(webpqcPackages)
-    }, repository sources @ \`${meta.revision}\``,
+    }, repository sources @ \`${meta.revision}\`, with the TypeScript ` +
+    "fallback of each operation, which the bundles include: they run on " +
+    "every runtime",
     ...(results.length > 0
       ? [
+        `- ${NATIVE.name}: the same packages without a fallback, for the ` +
+        "algorithms which the Web Cryptography API has (ML-KEM, ML-DSA and " +
+        "SLH-DSA): the bundles have nothing of the TypeScript " +
+        "implementation, and need a runtime which has the algorithm. " +
+        `\`vs ${NATIVE.name}\` is what the fallback multiplies the size by`,
         `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
         `- liboqs: \`@oqs/liboqs-js@${meta.liboqsVersion}\` (liboqs compiled to ` +
         "WebAssembly); its sizes include the WebAssembly binary, which the " +
         "module of each algorithm embeds",
         "- Web Crypto: no library, the Web Cryptography API of the runtime " +
-        "alone (ML-KEM and ML-DSA): what an application which needs no " +
-        "fallback bundles",
+        "alone (ML-KEM and ML-DSA): what an application which uses no " +
+        `library bundles, so its difference to ${NATIVE.name} is what the ` +
+        "API of @webpqc costs",
       ]
       : []),
     ...(jose.length > 0
       ? [
         "- JOSE: applications which take and give keys as JWKs. " +
         `${WEBPQC.name}: \`@webpqc/jose\` with the signers and the verifiers ` +
-        `of ${enumerate(josePackages)}, which the bundles include. ` +
+        `of ${enumerate(josePackages)} and their TypeScript fallbacks, ` +
+        `which the bundles include. ${WEBPQC_NATIVE.name}: the same without ` +
+        "the fallbacks, which needs a runtime that has the algorithm. " +
         `${WEBPQC_JOSE.name}: \`@webpqc/jose\` with a key of the Web ` +
         "Cryptography API in their place, which needs a runtime that has " +
         `the algorithm, as ${PANVA.name} does`,
@@ -217,6 +258,7 @@ export function toMarkdown(
             "keygen bundle generates one, which all the libraries must be able to use)",
           ]
           : []),
+        ...unverifiedNotes(results, meta),
         ...(jose.length > 0
           ? [
             "- JOSE bundles verified by cross-library JWK Thumbprints, and by " +
@@ -228,11 +270,13 @@ export function toMarkdown(
       : ["- **bundles NOT verified** (`--no-verify`)"]),
     "- sizes in bytes (min / gzip -9 / brotli -11)" +
     (results.length > 0
-      ? "; ratios (vs noble, vs liboqs, vs Web Crypto) = @webpqc / the other"
+      ? `; ratios (${
+        OTHERS.map((o) => `vs ${o.name}`).join(", ")
+      }) = @webpqc / the other`
       : "") +
     (jose.length > 0
-      ? `; JOSE ratios (vs ${PANVA.name}) = ${WEBPQC.name} or ` +
-        `${WEBPQC_JOSE.name} / ${PANVA.name}`
+      ? `; JOSE ratios (vs ${PANVA.name}) = ${WEBPQC.name}, ` +
+        `${WEBPQC_NATIVE.name} or ${WEBPQC_JOSE.name} / ${PANVA.name}`
       : ""),
     ...(missing.length > 0
       ? [
@@ -303,7 +347,7 @@ export function toMarkdown(
       }
     }
     for (const format of jose.length > 0 ? ["gzip", "brotli"] as const : []) {
-      const compared = [WEBPQC, WEBPQC_JOSE];
+      const compared = JOSE_COMPARED;
       const head = [
         "Algorithm",
         "Role",

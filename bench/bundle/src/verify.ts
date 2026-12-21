@@ -21,18 +21,20 @@
  * (sign) bundle is therefore run with the seed as well: it delegates to the
  * Web Cryptography API only then, where the runtime has the algorithm.
  *
- * The applications of the Web Cryptography API alone (`webcrypto`) take the
+ * The applications of `@webpqc` without a fallback (`@webpqc/native`) and of
+ * the Web Cryptography API alone (`webcrypto`) take the
  * seed as the private key, which is the form the API imports: their key pair
  * must have the public key which the others derive, and they decapsulate and
  * sign with the seed. They cannot use the private key of a key pair which
  * another library generated, so they only encapsulate to it and verify its
  * signatures. They need a runtime which has the algorithm in its Web
- * Cryptography API.
+ * Cryptography API: the bundles of a library which the runtime that verifies
+ * cannot run for the suite (`Lib.verifies`) are left out.
  */
 
 import { pathToFileURL } from "node:url";
 
-import { libsOf } from "./libs.ts";
+import { verifiedLibsOf } from "./libs.ts";
 import type { Lib, LibId, Role } from "./libs.ts";
 import type { JoseRole, Suite } from "./suites.ts";
 
@@ -82,7 +84,7 @@ const seedIsPrivateKey = (suite: Suite, lib: Lib): boolean =>
   suite.seedIsPrivateKey === true && lib.id === "@webpqc";
 
 export async function verify(suite: Suite, files: BundleFiles): Promise<void> {
-  const libs = libsOf(suite);
+  const libs = verifiedLibsOf(suite);
   const seed = crypto.getRandomValues(new Uint8Array(suite.seedSize));
 
   // The key pairs derived from the seed must agree. A library which cannot

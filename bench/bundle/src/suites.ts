@@ -7,7 +7,12 @@
  *   They have functions per role: the ones which derive a key pair, and the
  *   factory functions of what holds the key of the operation (an
  *   encapsulator and a verifier a public key, a decapsulator and a signer a
- *   private key).
+ *   private key). They are measured in two variants, which are the two an
+ *   application chooses between: with the TypeScript fallback of the
+ *   operation (`@webpqc`), which runs on every runtime, and without one
+ *   (`@webpqc/native`, "native-only"), which bundles nothing of the
+ *   TypeScript implementation and needs a runtime that has the algorithm in
+ *   its Web Cryptography API: see `Suite.nativeOnly`.
  * - `noble`: `@noble/post-quantum`, the pure JavaScript implementation which
  *   is most widely used.
  * - `liboqs`: `@oqs/liboqs-js`, liboqs compiled to WebAssembly, as in
@@ -15,8 +20,8 @@
  *   WebAssembly binary.
  * - `webcrypto`: no library, but the Web Cryptography API of the runtime
  *   only: the name of the algorithm in it. The applications show what an
- *   application which needs no fallback would bundle, so the difference to
- *   `@webpqc` is what its TypeScript implementation costs. Only ML-KEM and
+ *   application which uses no library would bundle, so the difference to
+ *   the native-only variant of `@webpqc` is what its API costs. Only ML-KEM and
  *   ML-DSA, which `@webpqc` delegates to it on Node.js, and which the runtime
  *   which verifies the bundles has to have. SLH-DSA is in the API as well,
  *   but not in Node.js.
@@ -67,6 +72,13 @@ export interface Suite {
   readonly seedIsPrivateKey?: boolean;
   /** The functions which the application of the role uses. */
   readonly webpqc: (role: Role) => Imports;
+  /**
+   * Present if `@webpqc` is measured without a fallback as well, which is
+   * for the algorithms that the Web Cryptography API has. `verified` if the
+   * runtime which verifies the bundles (Node.js) has the algorithm, so that
+   * those bundles run there; `unverified` if they are only measured.
+   */
+  readonly nativeOnly?: "verified" | "unverified";
   /** Absent if `@noble/post-quantum` does not implement the algorithm. */
   readonly noble?: Import;
   /** Absent if `@oqs/liboqs-js` does not implement the algorithm. */
@@ -168,6 +180,8 @@ const slhDsaSuite = (name: string, n: number): Suite => ({
   kind: "dsa",
   seedSize: 3 * n,
   webpqc: slhDsa(name),
+  // SLH-DSA is in the Web Cryptography API, but not in that of Node.js.
+  nativeOnly: "unverified",
   noble: [NOBLE_SLH_DSA, `slh_dsa_shake_${name}`],
   liboqs: [LIBOQS_SIG, `createSlhDsaShake${name}`],
 });
@@ -190,6 +204,7 @@ export const SUITES: readonly Suite[] = [
     seedSize: ML_KEM_SEED_SIZE,
     seedIsPrivateKey: true,
     webpqc: mlKem(512),
+    nativeOnly: "verified",
     noble: [NOBLE_ML_KEM, "ml_kem512"],
     liboqs: [LIBOQS_KEM, "createMLKEM512"],
     webcrypto: "ML-KEM-512",
@@ -201,6 +216,7 @@ export const SUITES: readonly Suite[] = [
     seedSize: ML_KEM_SEED_SIZE,
     seedIsPrivateKey: true,
     webpqc: mlKem(768),
+    nativeOnly: "verified",
     noble: [NOBLE_ML_KEM, "ml_kem768"],
     liboqs: [LIBOQS_KEM, "createMLKEM768"],
     webcrypto: "ML-KEM-768",
@@ -212,6 +228,7 @@ export const SUITES: readonly Suite[] = [
     seedSize: ML_KEM_SEED_SIZE,
     seedIsPrivateKey: true,
     webpqc: mlKem(1024),
+    nativeOnly: "verified",
     noble: [NOBLE_ML_KEM, "ml_kem1024"],
     liboqs: [LIBOQS_KEM, "createMLKEM1024"],
     webcrypto: "ML-KEM-1024",
@@ -223,6 +240,7 @@ export const SUITES: readonly Suite[] = [
     seedSize: ML_DSA_SEED_SIZE,
     seedIsPrivateKey: true,
     webpqc: mlDsa(44),
+    nativeOnly: "verified",
     noble: [NOBLE_ML_DSA, "ml_dsa44"],
     liboqs: [LIBOQS_SIG, "createMLDSA44"],
     webcrypto: "ML-DSA-44",
@@ -234,6 +252,7 @@ export const SUITES: readonly Suite[] = [
     seedSize: ML_DSA_SEED_SIZE,
     seedIsPrivateKey: true,
     webpqc: mlDsa(65),
+    nativeOnly: "verified",
     noble: [NOBLE_ML_DSA, "ml_dsa65"],
     liboqs: [LIBOQS_SIG, "createMLDSA65"],
     webcrypto: "ML-DSA-65",
@@ -245,6 +264,7 @@ export const SUITES: readonly Suite[] = [
     seedSize: ML_DSA_SEED_SIZE,
     seedIsPrivateKey: true,
     webpqc: mlDsa(87),
+    nativeOnly: "verified",
     noble: [NOBLE_ML_DSA, "ml_dsa87"],
     liboqs: [LIBOQS_SIG, "createMLDSA87"],
     webcrypto: "ML-DSA-87",

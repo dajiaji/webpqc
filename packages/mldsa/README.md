@@ -31,7 +31,7 @@ An ML-DSA (NIST FIPS 204) implementation written in TypeScript.<br>
   with ML-DSA-44, ML-DSA-65 and ML-DSA-87. The pre-hash variant (HashML-DSA) is
   unsupported.
 - ✅ Dependency-free TypeScript with native ML-DSA support via the
-  [Web Cryptography API](https://github.com/dajiaji/webpqc#web-cryptography-api).
+  [Web Cryptography API](https://github.com/dajiaji/webpqc#web-cryptography-api-with-typescript-fallback).
 - ✅ Hedged and deterministic signing with optional context strings.
 - ✅ Import key generation, signing and verification separately for smaller
   bundles.
