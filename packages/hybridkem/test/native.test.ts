@@ -513,11 +513,20 @@ SUITES.forEach((s) => {
           message,
         );
       };
+      // as the runtimes other than Node.js: they have the operations of a
+      // KEM and getPublicKey(), which not every Node.js has, and not the
+      // hybrid KEM
       const importKey = stub("importKey", isHybrid, notSupported);
       const generateKey = stub("generateKey", isHybrid, notSupported);
+      const encap = stub("encapsulateBits", isHybrid);
+      const decap = stub("decapsulateBits", isHybrid);
+      const getPublicKey = stub("getPublicKey", isHybrid);
       await rejects();
       assertEquals(importKey.calls, 3);
       assertEquals(generateKey.calls, 1);
+      assertEquals(encap.calls, 0);
+      assertEquals(decap.calls, 0);
+      assertEquals(getPublicKey.calls, 0);
       // as Firefox and WebKit, which have the Web Cryptography API
       for (const missing of ["encapsulateBits", "decapsulateBits"] as const) {
         restore();

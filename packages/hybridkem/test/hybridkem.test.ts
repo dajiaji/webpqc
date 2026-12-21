@@ -1097,7 +1097,9 @@ SUITES.forEach((s) => {
           ["pq", { pq: forced as never, t: tOptionsOf(s) }],
         ];
         if (s.tFallback) {
-          cases.push(["t", { pq: undefined, t: forced }]);
+          // The post-quantum one keeps its fallback: it runs first, and is
+          // not to fail where the runtime does not have it.
+          cases.push(["t", { t: forced }]);
         }
         for (const [what, components] of cases) {
           const opts = <F>(fallback: F) => ({
