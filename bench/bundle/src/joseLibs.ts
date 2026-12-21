@@ -20,6 +20,9 @@
  * - `@webpqc`: `@webpqc/jose` with the signers and the verifiers of the
  *   package of the algorithm (`@webpqc/mldsa`), which the bundles include,
  *   so that they run where the runtime does not have the algorithm.
+ * - `@webpqc/native`: the same without the fallbacks ("native-only"), which
+ *   bundles nothing of the TypeScript implementation of the algorithm, and
+ *   needs a runtime which has it.
  * - `@webpqc/jose`: `@webpqc/jose` alone, with a key of the Web Cryptography
  *   API as the signer and the verifier. Like `jose`, it needs a runtime
  *   which has the algorithm: this is what compares with it. It has no
@@ -52,82 +55,117 @@ export interface JoseLib {
 export const exportOf = (role: JoseRole): string =>
   role.replace(/-(.)/, (_, c: string) => c.toUpperCase());
 
-const webpqc: JoseLib = {
-  id: "@webpqc",
-  derivesKeys: true,
-  roles: JOSE_ROLES,
-  packages: (suite) => ["@webpqc/jose", suite.pkg],
-  entry(suite, role) {
-    const c = suite.constant;
-    const prefix = "mlDsa" + suite.alg.slice("ML-DSA-".length);
-    const keyGen = prefix + "KeyGen";
-    const sign = prefix + "Sign";
-    const verify = prefix + "Verify";
-    // The keys are octets in the package of the algorithm, which `@webpqc/jose`
-    // encodes to JWKs and decodes from them. A signer holds a private key,
-    // and a verifier a public key.
-    const app: Record<JoseRole, [jose: string[], alg: string[], body: string]> =
-      {
-        keygen: [
-          ["exportPrivateJwk", "exportPublicJwk"],
-          [suite.deriveKeyPair, keyGen],
-          `export async function keygen(seed) {
-  const [pk, sk] = await ${suite.deriveKeyPair}(seed, { fallback: ${keyGen} });
+/**
+ * The application of `@webpqc/jose` with the package of the algorithm: with
+ * the TypeScript fallback of the operation, or native-only, which passes
+ * none.
+ */
+function webpqcEntry(
+  suite: JoseSuite,
+  role: JoseRole,
+  native: boolean,
+): string {
+  const c = suite.constant;
+  const prefix = "mlDsa" + suite.alg.slice("ML-DSA-".length);
+  const keyGen = prefix + "KeyGen";
+  const sign = prefix + "Sign";
+  const verify = prefix + "Verify";
+  /** The fallback as the last argument, and what is imported for it. */
+  const opts = (fallback: string): string =>
+    native ? "" : `, { fallback: ${fallback} }`;
+  const names = (fn: string, fallback: string): string[] =>
+    native ? [fn] : [fn, fallback];
+  // The keys are octets in the package of the algorithm, which `@webpqc/jose`
+  // encodes to JWKs and decodes from them. A signer holds a private key,
+  // and a verifier a public key.
+  const app: Record<JoseRole, [jose: string[], alg: string[], body: string]> = {
+    keygen: [
+      ["exportPrivateJwk", "exportPublicJwk"],
+      names(suite.deriveKeyPair, keyGen),
+      `export async function keygen(seed) {
+  const [pk, sk] = await ${suite.deriveKeyPair}(seed${opts(keyGen)});
   return {
     publicJwk: exportPublicJwk(${c}, pk),
     privateJwk: exportPrivateJwk(${c}, pk, sk),
   };
 }`,
-        ],
-        thumbprint: [
-          ["calculateJwkThumbprint", "importPublicJwk"],
-          [],
-          `export async function thumbprint(publicJwk) {
+    ],
+    thumbprint: [
+      ["calculateJwkThumbprint", "importPublicJwk"],
+      [],
+      `export async function thumbprint(publicJwk) {
   return await calculateJwkThumbprint(${c}, importPublicJwk(${c}, publicJwk));
 }`,
-        ],
-        "jws-sign": [
-          ["importPrivateJwk", "signJws"],
-          [suite.createSigner, sign],
-          `export async function jwsSign(privateJwk, payload) {
-  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk), { fallback: ${sign} });
+    ],
+    "jws-sign": [
+      ["importPrivateJwk", "signJws"],
+      names(suite.createSigner, sign),
+      `export async function jwsSign(privateJwk, payload) {
+  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk)${
+        opts(sign)
+      });
   return await signJws(signer, payload);
 }`,
-        ],
-        "jws-verify": [
-          ["importPublicJwk", "verifyJws"],
-          [suite.createVerifier, verify],
-          `export async function jwsVerify(publicJwk, jws) {
-  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk), { fallback: ${verify} });
+    ],
+    "jws-verify": [
+      ["importPublicJwk", "verifyJws"],
+      names(suite.createVerifier, verify),
+      `export async function jwsVerify(publicJwk, jws) {
+  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk)${
+        opts(verify)
+      });
   return (await verifyJws(verifier, jws)).payload;
 }`,
-        ],
-        "jwt-sign": [
-          ["importPrivateJwk", "signJwt"],
-          [suite.createSigner, sign],
-          `export async function jwtSign(privateJwk, claims) {
-  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk), { fallback: ${sign} });
+    ],
+    "jwt-sign": [
+      ["importPrivateJwk", "signJwt"],
+      names(suite.createSigner, sign),
+      `export async function jwtSign(privateJwk, claims) {
+  const signer = await ${suite.createSigner}(importPrivateJwk(${c}, privateJwk)${
+        opts(sign)
+      });
   return await signJwt(signer, claims, { header: { typ: "JWT" } });
 }`,
-        ],
-        "jwt-verify": [
-          ["importPublicJwk", "verifyJwt"],
-          [suite.createVerifier, verify],
-          `export async function jwtVerify(publicJwk, jwt, { issuer, audience }) {
-  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk), { fallback: ${verify} });
+    ],
+    "jwt-verify": [
+      ["importPublicJwk", "verifyJwt"],
+      names(suite.createVerifier, verify),
+      `export async function jwtVerify(publicJwk, jwt, { issuer, audience }) {
+  const verifier = await ${suite.createVerifier}(importPublicJwk(${c}, publicJwk)${
+        opts(verify)
+      });
   return (await verifyJwt(verifier, jwt, { typ: "JWT", issuer, audience })).claims;
 }`,
-        ],
-      };
-    const [jose, alg, body] = app[role];
-    return `import { ${[...jose, c].join(", ")} } from "@webpqc/jose";
+    ],
+  };
+  const [jose, alg, body] = app[role];
+  return `import { ${[...jose, c].join(", ")} } from "@webpqc/jose";
 ${
-      alg.length > 0
-        ? `import { ${alg.join(", ")} } from "${suite.pkg}";\n`
-        : ""
-    }${body}
+    alg.length > 0
+      ? `import { ${alg.join(", ")} } from "${suite.pkg}";\n`
+      : ""
+  }${body}
 `;
-  },
+}
+
+const webpqc: JoseLib = {
+  id: "@webpqc",
+  derivesKeys: true,
+  roles: JOSE_ROLES,
+  packages: (suite) => ["@webpqc/jose", suite.pkg],
+  entry: (suite, role) => webpqcEntry(suite, role, false),
+};
+
+/**
+ * Native-only. Its `thumbprint` application is that of `@webpqc`, which
+ * neither signs nor verifies, and so has no fallback to leave out.
+ */
+const webpqcNative: JoseLib = {
+  id: "@webpqc/native",
+  derivesKeys: true,
+  roles: JOSE_ROLES,
+  packages: (suite) => ["@webpqc/jose", suite.pkg],
+  entry: (suite, role) => webpqcEntry(suite, role, true),
 };
 
 /**
@@ -259,4 +297,9 @@ ${body}
 };
 
 /** `@webpqc` first: the others are compared with it. */
-export const JOSE_LIBS: readonly JoseLib[] = [webpqc, webpqcJose, panva];
+export const JOSE_LIBS: readonly JoseLib[] = [
+  webpqc,
+  webpqcNative,
+  webpqcJose,
+  panva,
+];

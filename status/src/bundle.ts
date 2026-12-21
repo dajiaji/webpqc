@@ -1,8 +1,9 @@
 /**
  * The sizes of the bundles which the page shows, taken from the results of
- * the bundle size benchmark (bench/bundle): those of `@webpqc/*`, of an
- * application which only calls the Web Cryptography API, and of
- * `@oqs/liboqs-js` (liboqs compiled to WebAssembly), bundled with esbuild.
+ * the bundle size benchmark (bench/bundle): those of `@webpqc/*` with the
+ * TypeScript fallbacks and without them (native-only), of an application
+ * which only calls the Web Cryptography API, and of `@oqs/liboqs-js` (liboqs
+ * compiled to WebAssembly), bundled with esbuild.
  */
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -22,10 +23,22 @@ export interface BundleRow {
   label: string;
   /** keygen, encap, decap, sign or verify. */
   role: string;
+  /** `@webpqc/*` with the TypeScript fallback of the operation. */
   webpqc: Sizes;
   /**
-   * The application with the Web Cryptography API alone, which needs no
-   * fallback. Absent for an algorithm which the benchmark does not measure
+   * `@webpqc/*` without a fallback, which has nothing of the TypeScript
+   * implementation. Absent for an algorithm which the Web Cryptography API
+   * does not have, and in the results of an earlier benchmark.
+   */
+  nativeOnly?: Sizes;
+  /**
+   * Whether the bundle of `nativeOnly` was only measured: the runtime which
+   * verifies the bundles could not run it.
+   */
+  nativeOnlyUnverified?: true;
+  /**
+   * The application with the Web Cryptography API alone, without a library.
+   * Absent for an algorithm which the benchmark does not measure
    * with it.
    */
   native?: Sizes;
@@ -54,6 +67,7 @@ export interface BundleData {
 const BUNDLER = "esbuild";
 const WASM = "@oqs/liboqs-js";
 const NATIVE = "webcrypto";
+const NATIVE_ONLY = "@webpqc/native";
 
 /** The part of results.json of the benchmark which is read. */
 interface BenchResults {
@@ -68,6 +82,7 @@ interface BenchResults {
     id: string;
     label: string;
     role: string;
+    unverified?: string[];
     sizes: Record<string, Record<string, Sizes | undefined> | undefined>;
   }[];
 }
@@ -105,11 +120,16 @@ export async function writeBundleData(
     if (webpqc === undefined) continue;
     const wasm = bySize?.[WASM];
     const native = bySize?.[NATIVE];
+    const nativeOnly = bySize?.[NATIVE_ONLY];
     rows.push({
       id: result.id,
       label: result.label,
       role: result.role,
       webpqc: sizes(webpqc),
+      ...(nativeOnly ? { nativeOnly: sizes(nativeOnly) } : {}),
+      ...(nativeOnly && result.unverified?.includes(NATIVE_ONLY)
+        ? { nativeOnlyUnverified: true as const }
+        : {}),
       ...(native ? { native: sizes(native) } : {}),
       ...(wasm ? { wasm: sizes(wasm) } : {}),
     });

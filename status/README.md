@@ -23,8 +23,8 @@ per operation whether a package delegated to the native implementation or fell
 back to TypeScript, and why. Key generation counts like the other operations: it
 is native only if the public key which the package returned is the one of the
 key pair which `generateKey` gave. A package is "all via Web Crypto" only if
-every operation, key generation included, was native. `@webpqc/hybridkem` is
-run with the ML-KEM of `@webpqc/mlkem`, and with its TypeScript X25519 for the
+every operation, key generation included, was native. `@webpqc/hybridkem` is run
+with the ML-KEM of `@webpqc/mlkem`, and with its TypeScript X25519 for the
 runtimes which have none. Where a hybrid KEM is not delegated as a whole, the
 probe tells which of its components the Web Cryptography API did: ML-KEM by the
 same rule as above (its ciphertext is the one in the hybrid ciphertext; its key
@@ -55,14 +55,17 @@ The probe runs on Node.js, Deno, Bun, [LLRT](https://github.com/awslabs/llrt),
 [Fastly Compute](https://www.fastly.com/products/edge-compute)
 ([@fastly/js-compute](https://github.com/fastly/js-compute-runtime), run by
 [Viceroy](https://github.com/fastly/Viceroy)), Chromium, Firefox, WebKit, Chrome
-and Edge (with [Playwright](https://playwright.dev/)), [Servo](https://servo.org/),
-[Ladybird](https://ladybird.org/), Safari (on macOS, with `safaridriver`), and
-the browser which opens the page. A runtime which is not installed is skipped.
+and Edge (with [Playwright](https://playwright.dev/)),
+[Servo](https://servo.org/), [Ladybird](https://ladybird.org/), Safari (on
+macOS, with `safaridriver`), and the browser which opens the page. A runtime
+which is not installed is skipped.
 
 The page also shows bundle sizes and performance, taken from the results of the
 [bundle size benchmark](../bench/bundle/) (esbuild) and the
-[performance benchmark](../bench/perf/) (Chrome, Node.js, Deno and Bun). Without
-those results, the page leaves them out.
+[performance benchmark](../bench/perf/) (Chrome, Node.js, Deno and Bun). Both
+are shown for the two variants of `@webpqc/*` which an application chooses
+between: _native-only_, which passes no fallback, and _with TS fallback_.
+Without those results, the page leaves them out.
 
 ## Usage
 
@@ -114,8 +117,8 @@ runtime (the page keeps its last result), and with 1 on any other failure. Use
 type-check the tool.
 
 The same can be done with `deno task` from the root of the repository:
-`status:install`, `status:collect`, `status:build`, `status:serve`, and
-`status` (build and serve, without probing).
+`status:install`, `status:collect`, `status:build`, `status:serve`, and `status`
+(build and serve, without probing).
 
 Each run first syncs the copies of [packages/sha3](../packages/sha3/) into the
 packages with Deno (`scripts/sync_sha3.ts`). esbuild then bundles the probe and

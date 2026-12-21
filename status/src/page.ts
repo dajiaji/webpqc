@@ -143,9 +143,15 @@ const TEXT = {
     parameterSet: "Parameter set",
     operation: "Operation",
     wasm: "liboqs (WASM)",
-    ratio: "webpqc / WASM",
-    nativeOnly: "Web Crypto only",
-    added: "webpqc − Web Crypto",
+    nativeOnly: "native-only",
+    withFallback: "with TS fallback",
+    apiCost: (api: number, raw: number) =>
+      `${api.toLocaleString("en-US")} bytes more than an application ` +
+      `which calls the Web Cryptography API without a library (${
+        raw.toLocaleString("en-US")
+      } bytes)`,
+    unverified: "Measured only: Node.js, which checks the bundles, does " +
+      "not have the algorithm in its Web Cryptography API",
     bytes: "bytes",
     roles: {
       keygen: "key generation",
@@ -155,23 +161,18 @@ const TEXT = {
       verify: "verification",
     } as Record<string, string>,
     notInWasm: "Not compared: liboqs implements an earlier version of HQC",
-    notNative: "Not measured: not in the Web Cryptography API of Node.js, " +
-      "which checks the bundles",
     notInApi: "Not in the Web Cryptography API",
     notInResults: "Not measured in these results",
     noBundle:
       "No sizes: the bundle size benchmark has not been run for this page.",
-    ts: "webpqc (TypeScript)",
-    webCrypto: "Web Crypto (native)",
     opsPerSec: "ops/s",
-    tsVsNative: "TypeScript / Web Crypto",
-    tsVsWasm: "TypeScript / WASM",
+    nativeVsWasm: "native-only / WASM",
+    tsVsWasm: "TS / WASM",
     speedTitle: (s: Speed) =>
       `${s.mean.toPrecision(3)} ms per operation` +
       (s.rme === null ? "" : `, ±${s.rme.toFixed(1)}%`),
-    keygenNotNative:
-      "Not measured: the benchmark does not measure native key generation",
-    notDelegated: "Not measured: webpqc did not delegate it in this run",
+    notDelegated: "Not measured: the Web Cryptography API of this runtime " +
+      "did not do it in this run",
     noPerf:
       "No performance: the performance benchmark has not been run for this page.",
   },
@@ -237,9 +238,14 @@ const TEXT = {
     parameterSet: "パラメータセット",
     operation: "操作",
     wasm: "liboqs (WASM)",
-    ratio: "webpqc / WASM",
-    nativeOnly: "Web Crypto のみ",
-    added: "webpqc − Web Crypto",
+    nativeOnly: "native-only",
+    withFallback: "TS フォールバック付き",
+    apiCost: (api: number, raw: number) =>
+      `ライブラリなしで Web Cryptography API を呼ぶアプリケーション（${
+        raw.toLocaleString("en-US")
+      } bytes）より ${api.toLocaleString("en-US")} bytes 多い`,
+    unverified:
+      "測定のみ: バンドルを検証する Node.js の Web Cryptography API にこのアルゴリズムがないため",
     bytes: "bytes",
     roles: {
       keygen: "鍵生成",
@@ -249,23 +255,18 @@ const TEXT = {
       verify: "検証",
     } as Record<string, string>,
     notInWasm: "比較なし: liboqs が実装しているのは HQC の以前の版のため",
-    notNative:
-      "測定なし: バンドルを検証する Node.js の Web Cryptography API にないため",
     notInApi: "Web Cryptography API にありません",
     notInResults: "この結果では未測定",
     noBundle:
       "サイズなし: このページのためにバンドルサイズのベンチマークが実行されていません。",
-    ts: "webpqc (TypeScript)",
-    webCrypto: "Web Crypto (ネイティブ)",
     opsPerSec: "ops/s",
-    tsVsNative: "TypeScript / Web Crypto",
-    tsVsWasm: "TypeScript / WASM",
+    nativeVsWasm: "native-only / WASM",
+    tsVsWasm: "TS / WASM",
     speedTitle: (s: Speed) =>
       `1 回あたり ${s.mean.toPrecision(3)} ms` +
       (s.rme === null ? "" : `、±${s.rme.toFixed(1)}%`),
-    keygenNotNative:
-      "測定なし: ベンチマークがネイティブの鍵生成を測定していないため",
-    notDelegated: "測定なし: この実行では webpqc が委譲しませんでした",
+    notDelegated:
+      "測定なし: この実行ではこのランタイムの Web Cryptography API が処理しませんでした",
     noPerf:
       "測定なし: このページのためにパフォーマンスのベンチマークが実行されていません。",
   },
@@ -898,19 +899,13 @@ function renderBundle(data: BundleData | undefined, by: Compression): void {
         el(
           "th",
           { scope: "col", class: "num" },
-          "webpqc",
-          el("small", {}, t().bytes),
-        ),
-        el(
-          "th",
-          { scope: "col", class: "num first" },
           t().nativeOnly,
           el("small", {}, t().bytes),
         ),
         el(
           "th",
           { scope: "col", class: "num" },
-          t().added,
+          t().withFallback,
           el("small", {}, t().bytes),
         ),
         el(
@@ -919,7 +914,13 @@ function renderBundle(data: BundleData | undefined, by: Compression): void {
           t().wasm,
           el("small", {}, t().bytes),
         ),
-        el("th", { scope: "col", class: "num" }, t().ratio, blankUnit()),
+        el(
+          "th",
+          { scope: "col", class: "num first" },
+          t().nativeVsWasm,
+          blankUnit(),
+        ),
+        el("th", { scope: "col", class: "num" }, t().tsVsWasm, blankUnit()),
       ),
     ),
   );
@@ -947,28 +948,45 @@ function renderBundle(data: BundleData | undefined, by: Compression): void {
         }
         const webpqc = row.webpqc[by];
         const wasm = row.wasm?.[by];
-        const native = row.native?.[by];
-        // SLH-DSA is in the API, but not in Node.js. ML-KEM and ML-DSA are
-        // measured, but not in the results of an earlier benchmark.
-        const notNative = prefix === "slhdsa"
-          ? t().notNative
-          : prefix === "mlkem" || prefix === "mldsa"
-          ? t().notInResults
-          : t().notInApi;
+        const nativeOnly = row.nativeOnly?.[by];
+        // The application without a library, which tells what of the
+        // native-only one is the API of webpqc.
+        const raw = row.native?.[by];
+        // FN-DSA and HQC are not in the API. The others are measured, but
+        // not in the results of an earlier benchmark.
+        const notNative = prefix === "fndsa" || prefix === "hqc"
+          ? t().notInApi
+          : t().notInResults;
         const none = (title: string, first = false) =>
           el("td", { class: `num muted${first ? " first" : ""}`, title }, "—");
+        const nativeTitle = nativeOnly === undefined
+          ? undefined
+          : row.nativeOnlyUnverified
+          ? t().unverified
+          : raw === undefined
+          ? undefined
+          : t().apiCost(nativeOnly - raw, raw);
         tr.append(
           el("td", { class: "first role" }, t().roles[row.role] ?? row.role),
+          nativeOnly === undefined ? none(notNative) : el(
+            "td",
+            { class: "num", title: nativeTitle },
+            bytes(nativeOnly),
+            row.nativeOnlyUnverified ? "*" : "",
+          ),
           el("td", { class: "num strong" }, bytes(webpqc)),
-          native === undefined
-            ? none(notNative, true)
-            : el("td", { class: "num first" }, bytes(native)),
-          native === undefined
-            ? none(notNative)
-            : el("td", { class: "num added" }, `+${bytes(webpqc - native)}`),
           wasm === undefined
             ? none(t().notInWasm, true)
             : el("td", { class: "num first" }, bytes(wasm)),
+          wasm === undefined
+            ? none(t().notInWasm, true)
+            : nativeOnly === undefined
+            ? none(notNative, true)
+            : el(
+              "td",
+              { class: "num first" },
+              `${(nativeOnly / wasm).toFixed(2)}×`,
+            ),
           wasm === undefined
             ? none(t().notInWasm)
             : el("td", { class: "num" }, `${(webpqc / wasm).toFixed(2)}×`),
@@ -1066,18 +1084,18 @@ function renderPerf(data: PerfData | undefined): void {
         {},
         head(t().parameterSet),
         head(t().operation, "first role"),
-        head(t().ts, "num", t().opsPerSec),
-        head(t().webCrypto, "num first", t().opsPerSec),
-        head(t().tsVsNative, "num"),
+        head(t().nativeOnly, "num", t().opsPerSec),
+        head(t().withFallback, "num", t().opsPerSec),
         head(t().wasm, "num first", t().opsPerSec),
+        head(t().nativeVsWasm, "num first"),
         head(t().tsVsWasm, "num"),
       ),
     ),
   );
   const speed = (s: Speed, cls: string) =>
     el("td", { class: cls, title: t().speedTitle(s) }, opsPerSec(s.hz));
-  const ratio = (a: Speed, b: Speed) =>
-    el("td", { class: "num" }, `${(a.hz / b.hz).toFixed(2)}×`);
+  const ratio = (a: Speed, b: Speed, cls = "num") =>
+    el("td", { class: cls }, `${(a.hz / b.hz).toFixed(2)}×`);
   const none = (title: string, first = false) =>
     el("td", { class: `num muted${first ? " first" : ""}`, title }, "—");
   const body = el("tbody");
@@ -1101,30 +1119,29 @@ function renderPerf(data: PerfData | undefined): void {
             ),
           );
         }
-        // Why there is no native number: the benchmark does not measure the
-        // native key generation, and webpqc delegates ML-KEM, ML-DSA and
-        // SLH-DSA only, where the runtime has them.
-        const notNative = row.op === "keygen"
-          ? t().keygenNotNative
-          : prefix === "mlkem" || prefix === "mldsa" || prefix === "slhdsa"
-          ? t().notDelegated
-          : t().notInApi;
+        // Why there is no native number: the API has ML-KEM, ML-DSA and
+        // SLH-DSA only, and not every runtime has them. An earlier benchmark
+        // did not measure the native key generation.
+        const notNative =
+          prefix === "mlkem" || prefix === "mldsa" || prefix === "slhdsa"
+            ? t().notDelegated
+            : t().notInApi;
         tr.append(
           el(
             "td",
             { class: "first role" },
             PERF_OPS[row.op] ?? row.op,
           ),
+          row.native === undefined ? none(notNative) : speed(row.native, "num"),
           speed(row.ts, "num strong"),
-          row.native === undefined
-            ? none(notNative, true)
-            : speed(row.native, "num first"),
-          row.native === undefined
-            ? none(notNative)
-            : ratio(row.ts, row.native),
           row.wasm === undefined
             ? none(t().notInWasm, true)
             : speed(row.wasm, "num first"),
+          row.wasm === undefined
+            ? none(t().notInWasm, true)
+            : row.native === undefined
+            ? none(notNative, true)
+            : ratio(row.native, row.wasm, "num first"),
           row.wasm === undefined
             ? none(t().notInWasm)
             : ratio(row.ts, row.wasm),

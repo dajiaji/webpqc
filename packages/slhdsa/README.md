@@ -33,7 +33,7 @@ An SLH-DSA (NIST FIPS 205) implementation written in TypeScript.<br>
   for faster signing and key generation. The pre-hash variant (HashSLH-DSA) is
   unsupported.
 - ✅ Dependency-free TypeScript with native SLH-DSA support via the
-  [Web Cryptography API](https://github.com/dajiaji/webpqc#web-cryptography-api).
+  [Web Cryptography API](https://github.com/dajiaji/webpqc#web-cryptography-api-with-typescript-fallback).
 - ✅ Hedged and deterministic signing with optional context strings.
 - ✅ Import key generation, signing and verification separately for smaller
   bundles.

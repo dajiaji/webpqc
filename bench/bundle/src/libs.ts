@@ -19,9 +19,14 @@ import type { Role, Suite } from "./suites.ts";
 export { ROLES };
 export type { Role };
 
-/** The last two are of the JOSE suites only: see joseLibs.ts. */
+/**
+ * `@webpqc` is `@webpqc/*` with the TypeScript fallbacks, and
+ * `@webpqc/native` without them. The last two are of the JOSE suites only:
+ * see joseLibs.ts.
+ */
 export type LibId =
   | "@webpqc"
+  | "@webpqc/native"
   | "@noble/post-quantum"
   | "@oqs/liboqs-js"
   | "webcrypto"
@@ -43,76 +48,125 @@ export interface Lib {
   readonly privateKeyIsSeed?: boolean;
   /** Whether the library implements the algorithm of the suite. */
   supports(suite: Suite): boolean;
+  /**
+   * Whether the bundles of the suite run on the runtime which verifies them;
+   * default: they do. The others are measured, but not verified.
+   */
+  verifies?(suite: Suite): boolean;
   /** Generates the ESM source of the application entry point. */
   entry(suite: Suite, role: Role): string;
   /** Packages the application depends on for the suite. */
   packages(suite: Suite): string[];
 }
 
+/**
+ * The application of `@webpqc/*` for the role: with the TypeScript fallback
+ * of the operation, or native-only, which passes none and so bundles nothing
+ * of the TypeScript implementation.
+ */
+function webpqcEntry(suite: Suite, role: Role, native: boolean): string {
+  const [pkg, ...names] = suite.webpqc(role);
+  const [create, expand] = names;
+  if (native && role === "keygen") {
+    // The Web Cryptography API derives a key pair from a seed only where the
+    // seed is the private key (ML-KEM, ML-DSA): it is returned as it is, as
+    // only the TypeScript implementation expands it. Elsewhere (SLH-DSA)
+    // deriving is TypeScript on every runtime, so a key pair is generated.
+    if (suite.seedIsPrivateKey) {
+      return `import { ${create} } from "${pkg}";
+export async function keygen(seed) {
+  const [pk, sk] = await ${create}(seed);
+  return { pk, sk };
+}
+`;
+    }
+    const generate = create.replace(/^derive/, "generate");
+    return `import { ${generate} } from "${pkg}";
+export async function keygen() {
+  const [pk, sk] = await ${generate}();
+  return { pk, sk };
+}
+`;
+  }
+  // Keep these applications portable, including signing and decapsulation
+  // with the expanded private keys supplied by the interoperability tests.
+  let options = "";
+  // Only SLH-DSA derives directly in TypeScript without an option.
+  if (!native && (pkg !== "@webpqc/slhdsa" || role !== "keygen")) {
+    const prefix = create.slice(6).replace(
+      /(KeyPair|Encapsulator|Decapsulator|Signer|Verifier)$/,
+      "",
+    );
+    const suffix = {
+      keygen: "KeyGen",
+      encap: "Encap",
+      decap: "Decap",
+      sign: "Sign",
+      verify: "Verify",
+    }[role];
+    const fallback = prefix[0].toLowerCase() + prefix.slice(1) + suffix;
+    names.push(fallback);
+    options = `, { fallback: ${fallback} }`;
+  }
+  // What holds a key is created by an async function, and its operations
+  // are async: an encapsulator and a verifier hold a public key, and a
+  // decapsulator and a signer a private key.
+  const body: Record<Role, string> = {
+    keygen: expand === undefined
+      ? `export async function keygen(seed) {
+  const [pk, sk] = await ${create}(seed${options});
+  return { pk, sk };
+}`
+      : `export async function keygen(seed) {
+  const [pk] = await ${create}(seed${options});
+  const sk = await ${expand}(seed);
+  return { pk, sk };
+}`,
+    encap: `export async function encap(pk) {
+  const encapsulator = await ${create}(pk${options});
+  const [ct, ss] = await encapsulator.encap();
+  return { ct, ss };
+}`,
+    decap: `export async function decap(ct, sk) {
+  const decapsulator = await ${create}(sk${options});
+  return await decapsulator.decap(ct);
+}`,
+    sign: `export async function sign(sk, msg) {
+  const signer = await ${create}(sk${options});
+  return await signer.sign(msg);
+}`,
+    verify: `export async function verify(pk, sig, msg) {
+  const verifier = await ${create}(pk${options});
+  return await verifier.verify(sig, msg);
+}`,
+  };
+  return `import { ${names.join(", ")} } from "${pkg}";
+${body[role]}
+`;
+}
+
+/** `@webpqc/*` with the TypeScript fallback of each operation. */
 const webpqc: Lib = {
   id: "@webpqc",
   derivesKeys: true,
   supports: () => true,
   packages: (suite) => [suite.webpqc("keygen")[0]],
-  entry(suite, role) {
-    const [pkg, ...names] = suite.webpqc(role);
-    const [create, expand] = names;
-    // Keep these applications portable, including signing and decapsulation
-    // with the expanded private keys supplied by the interoperability tests.
-    let options = "";
-    // Only SLH-DSA derives directly in TypeScript without an option.
-    if (pkg !== "@webpqc/slhdsa" || role !== "keygen") {
-      const prefix = create.slice(6).replace(
-        /(KeyPair|Encapsulator|Decapsulator|Signer|Verifier)$/,
-        "",
-      );
-      const suffix = {
-        keygen: "KeyGen",
-        encap: "Encap",
-        decap: "Decap",
-        sign: "Sign",
-        verify: "Verify",
-      }[role];
-      const fallback = prefix[0].toLowerCase() + prefix.slice(1) + suffix;
-      names.push(fallback);
-      options = `, { fallback: ${fallback} }`;
-    }
-    // What holds a key is created by an async function, and its operations
-    // are async: an encapsulator and a verifier hold a public key, and a
-    // decapsulator and a signer a private key.
-    const body: Record<Role, string> = {
-      keygen: expand === undefined
-        ? `export async function keygen(seed) {
-  const [pk, sk] = await ${create}(seed${options});
-  return { pk, sk };
-}`
-        : `export async function keygen(seed) {
-  const [pk] = await ${create}(seed${options});
-  const sk = await ${expand}(seed);
-  return { pk, sk };
-}`,
-      encap: `export async function encap(pk) {
-  const encapsulator = await ${create}(pk${options});
-  const [ct, ss] = await encapsulator.encap();
-  return { ct, ss };
-}`,
-      decap: `export async function decap(ct, sk) {
-  const decapsulator = await ${create}(sk${options});
-  return await decapsulator.decap(ct);
-}`,
-      sign: `export async function sign(sk, msg) {
-  const signer = await ${create}(sk${options});
-  return await signer.sign(msg);
-}`,
-      verify: `export async function verify(pk, sig, msg) {
-  const verifier = await ${create}(pk${options});
-  return await verifier.verify(sig, msg);
-}`,
-    };
-    return `import { ${names.join(", ")} } from "${pkg}";
-${body[role]}
-`;
-  },
+  entry: (suite, role) => webpqcEntry(suite, role, false),
+};
+
+/**
+ * `@webpqc/*` without a fallback ("native-only"): see `Suite.nativeOnly`. As
+ * the applications of the Web Cryptography API alone ({@link webcrypto}), its
+ * private key is the seed, where it is verified.
+ */
+const webpqcNative: Lib = {
+  id: "@webpqc/native",
+  derivesKeys: true,
+  privateKeyIsSeed: true,
+  supports: (suite) => suite.nativeOnly !== undefined,
+  verifies: (suite) => suite.nativeOnly === "verified",
+  packages: (suite) => [suite.webpqc("keygen")[0]],
+  entry: (suite, role) => webpqcEntry(suite, role, true),
 };
 
 const noble: Lib = {
@@ -246,9 +300,21 @@ const webcrypto: Lib = {
   },
 };
 
-export const LIBS: readonly Lib[] = [webpqc, noble, liboqs, webcrypto];
+/** `@webpqc` first: the others are compared with it. */
+export const LIBS: readonly Lib[] = [
+  webpqc,
+  webpqcNative,
+  noble,
+  liboqs,
+  webcrypto,
+];
 
 /** The libraries which implement the algorithm of the suite. */
 export function libsOf(suite: Suite): readonly Lib[] {
   return LIBS.filter((lib) => lib.supports(suite));
+}
+
+/** Those of them whose bundles of the suite are verified. */
+export function verifiedLibsOf(suite: Suite): readonly Lib[] {
+  return libsOf(suite).filter((lib) => lib.verifies?.(suite) ?? true);
 }

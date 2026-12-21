@@ -1,9 +1,10 @@
 /**
  * The performance which the page shows, taken from the results of the
  * performance benchmark (bench/perf) on each runtime which it ran in
- * (Chrome, Node.js, Deno and Bun): that of `@webpqc/*` in TypeScript, of
- * `@webpqc/*` delegating to the Web Cryptography API of the runtime, and of
- * `@oqs/liboqs-js` (liboqs compiled to WebAssembly).
+ * (Chrome, Node.js, Deno and Bun): that of `@webpqc/*` in TypeScript (with
+ * the fallbacks, forced), of `@webpqc/*` without a fallback (native-only),
+ * which the Web Cryptography API of the runtime does, and of `@oqs/liboqs-js`
+ * (liboqs compiled to WebAssembly).
  */
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -29,8 +30,10 @@ export interface PerfRow {
   /** `@webpqc/*` in TypeScript (`forceFallback: true`). */
   ts: Speed;
   /**
-   * `@webpqc/*` delegating to the Web Cryptography API. Absent where it does
-   * not delegate the operation.
+   * `@webpqc/*` without a fallback, which the Web Cryptography API does.
+   * Absent where the runtime does not have the operation, and for key
+   * generation in the results of an earlier benchmark, which did not measure
+   * it.
    */
   native?: Speed;
   /** Absent for an algorithm which liboqs does not implement as webpqc does. */
@@ -92,7 +95,9 @@ export interface PerfData {
 }
 
 const TS = "@webpqc";
-const NATIVE = "@webpqc/webcrypto";
+const NATIVE = "@webpqc/native";
+/** The name of {@link NATIVE} in the results of an earlier benchmark. */
+const NATIVE_BEFORE = "@webpqc/webcrypto";
 const WASM = "@oqs/liboqs-js";
 
 /** The part of results.json of the benchmark which is read. */
@@ -145,7 +150,7 @@ async function readPerfData(path: string): Promise<PerfData | undefined> {
   for (const result of bench.results) {
     const ts = result.stats[TS];
     if (ts === undefined) continue;
-    const native = result.stats[NATIVE];
+    const native = result.stats[NATIVE] ?? result.stats[NATIVE_BEFORE];
     const wasm = result.stats[WASM];
     rows.push({
       id: result.id,

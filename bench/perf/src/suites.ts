@@ -4,8 +4,10 @@
  * Each library side names what its adapter imports.
  *
  * - `webpqc`: the packages of this repository, bundled from their sources.
- *   ML-KEM, ML-DSA and SLH-DSA are measured with `forceFallback: true` and
- *   without a fallback.
+ *   ML-KEM, ML-DSA and SLH-DSA are measured in the two variants which an
+ *   application chooses between: with the TypeScript fallbacks (and
+ *   `forceFallback: true`, so that it is TypeScript which is measured), and
+ *   native-only, without a fallback.
  * - `noble`: `@noble/post-quantum`, the pure JavaScript implementation which
  *   is most widely used.
  * - `wasm`: `@oqs/liboqs-js`, liboqs compiled to WebAssembly.
