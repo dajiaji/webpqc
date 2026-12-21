@@ -13,18 +13,19 @@
 <section class="tsd-panel tsd-comment">
 <div class="tsd-comment tsd-typography"><p>Interface for decapsulation of a hybrid KEM with the private key which the
 instance holds.</p>
-<p>Use <a href="../functions/createHybridKemDecapsulator.html" class="tsd-kind-function">createHybridKemDecapsulator</a> to create instances that implement
-this interface.</p>
+<p>Use the function of the hybrid KEM, e.g.
+<a href="../functions/createMlKem768X25519Decapsulator.html" class="tsd-kind-function">createMlKem768X25519Decapsulator</a>, to create instances that
+implement this interface.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">HybridKemDecapsulatorInterface</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#alg">alg</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#decap-1">decap</a><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">ct</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">ArrayBufferLike</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#destroy-1">destroy</a><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="44">
+<section class="tsd-panel tsd-hierarchy" data-refl="57">
 <h4>Hierarchy (<a href="../hierarchy.html#HybridKemDecapsulatorInterface">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="KemDecapsulator.html" class="tsd-signature-type tsd-kind-interface">KemDecapsulator</a>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">HybridKemDecapsulatorInterface</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/interfaces.ts#L212">packages/hybridkem/src/interfaces.ts:212</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/interfaces.ts#L192">packages/hybridkem/src/interfaces.ts:192</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -49,7 +50,7 @@ this interface.</p>
 algorithm in the Web Cryptography API, and the value of &quot;alg&quot; of a JWK.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/interfaces.ts#L217">packages/hybridkem/src/interfaces.ts:217</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/interfaces.ts#L197">packages/hybridkem/src/interfaces.ts:197</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -68,7 +69,7 @@ algorithm in the Web Cryptography API, and the value of &quot;alg&quot; of a JWK
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Uint8Array</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">ArrayBufferLike</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from <a href="KemDecapsulator.html">KemDecapsulator</a>.<a href="KemDecapsulator.html#decap">decap</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/interfaces.ts#L56">packages/hybridkem/src/interfaces.ts:56</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/interfaces.ts#L33">packages/hybridkem/src/interfaces.ts:33</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="destroy"><span>destroy</span><a href="#destroy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -81,7 +82,7 @@ this.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from <a href="KemDecapsulator.html">KemDecapsulator</a>.<a href="KemDecapsulator.html#destroy">destroy</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/interfaces.ts#L61">packages/hybridkem/src/interfaces.ts:61</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/interfaces.ts#L38">packages/hybridkem/src/interfaces.ts:38</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

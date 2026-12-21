@@ -10,13 +10,12 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">deriveX25519KeyPair</a></li></ul>
 <h1>Variable deriveX25519KeyPair<code class="tsd-tag">Const</code></h1></div>
-<div class="tsd-signature"><span class="tsd-kind-variable">deriveX25519KeyPair</span><span class="tsd-signature-symbol">:</span> <a href="../types/DeriveTraditionalKeyPair.html" class="tsd-signature-type tsd-kind-type-alias">DeriveTraditionalKeyPair</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/X25519CreateOptions.html" class="tsd-signature-type tsd-kind-interface">X25519CreateOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div>
+<div class="tsd-signature"><span class="tsd-kind-variable">deriveX25519KeyPair</span><span class="tsd-signature-symbol">:</span> <a href="../types/DeriveTraditionalKeyPair.html" class="tsd-signature-type tsd-kind-type-alias">DeriveTraditionalKeyPair</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/X25519Options.html" class="tsd-signature-type tsd-kind-interface">X25519Options</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div>
 <div class="tsd-comment tsd-typography"><p>Derives a key pair of X25519 as the traditional component of
-MLKEM768-X25519: pass it to <a href="../functions/deriveHybridKemKeyPair.html" class="tsd-kind-function">deriveHybridKemKeyPair</a> or
-<a href="../functions/generateHybridKemKeyPair.html" class="tsd-kind-function">generateHybridKemKeyPair</a>, with <code>deriveMlKem768KeyPair</code> of
-<code>@webpqc/mlkem</code>.</p>
-<p>It uses X25519 of the Web Cryptography API, and the option <code>x25519</code> where
-that is not there to use: see <a href="../interfaces/X25519CreateOptions.html" class="tsd-kind-interface">X25519CreateOptions</a>.</p>
+MLKEM768-X25519: pass it to <a href="../functions/hybridKemKeyGen.html" class="tsd-kind-function">hybridKemKeyGen</a>, with
+<code>deriveMlKem768KeyPair</code> of <code>@webpqc/mlkem</code>.</p>
+<p>It uses X25519 of the Web Cryptography API, and the option <code>fallback</code>
+where that is not there to use: see <a href="../interfaces/X25519Options.html" class="tsd-kind-interface">X25519Options</a>.</p>
 <p>It is a component of the hybrid KEM, and not a KEM to use by itself: what
 it encapsulates is the output of X25519 as it is.</p>
 </div>
@@ -25,18 +24,18 @@ it encapsulates is the output of X25519 as it is.</p>
 <h4 class="tsd-anchor-link" id="param-seed">Param: seed<a href="#param-seed" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A 32-octet seed, which is the scalar.</p>
 </div>
 <div class="tsd-tag-param">
-<h4 class="tsd-anchor-link" id="param-opts">Param: opts<a href="#param-opts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Options: see <a href="../interfaces/X25519CreateOptions.html" class="tsd-kind-interface">X25519CreateOptions</a>.</p>
+<h4 class="tsd-anchor-link" id="param-opts">Param: opts<a href="#param-opts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Options: see <a href="../interfaces/X25519Options.html" class="tsd-kind-interface">X25519Options</a>.</p>
 </div>
 <div class="tsd-tag-returns">
 <h4 class="tsd-anchor-link" id="returns">Returns<a href="#returns" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A promise that resolves to a key pair [publicKey, privateKey],
 each 32 octets in length. The private key is a copy of the seed.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If the seed is not valid, or X25519 is not
-available.</p>
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If the seed or the options are not valid, or
+X25519 is not available.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/xdh.ts#L195">packages/hybridkem/src/xdh.ts:195</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/xdh.ts#L240">packages/hybridkem/src/xdh.ts:240</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

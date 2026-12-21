@@ -12,10 +12,10 @@
 <h1>Variable createP256Encapsulator<code class="tsd-tag">Const</code></h1></div>
 <div class="tsd-signature"><span class="tsd-kind-variable">createP256Encapsulator</span><span class="tsd-signature-symbol">:</span> <a href="../types/CreateTraditionalEncapsulator.html" class="tsd-signature-type tsd-kind-type-alias">CreateTraditionalEncapsulator</a><span class="tsd-signature-symbol"> = ...</span></div>
 <div class="tsd-comment tsd-typography"><p>Creates an encapsulator of ECDH with P-256 as the traditional component
-of MLKEM768-P256: pass it to <a href="../functions/createHybridKemEncapsulator.html" class="tsd-kind-function">createHybridKemEncapsulator</a>, with
+of MLKEM768-P256: pass it to <a href="../functions/hybridKemEncap.html" class="tsd-kind-function">hybridKemEncap</a>, with
 <code>createMlKem768Encapsulator</code> of <code>@webpqc/mlkem</code>.</p>
-<p>It uses ECDH of the Web Cryptography API, and rejects where
-<code>useWebCrypto</code> is false: there is no implementation in TypeScript.</p>
+<p>It uses ECDH of the Web Cryptography API only, and takes no options:
+there is no implementation in TypeScript.</p>
 <p>It is a component of the hybrid KEM, and not a KEM to use by itself: what
 it encapsulates is the output of ECDH as it is.</p>
 </div>
@@ -24,9 +24,6 @@ it encapsulates is the output of ECDH as it is.</p>
 <h4 class="tsd-anchor-link" id="param-pk">Param: pk<a href="#param-pk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A public key: a point in the uncompressed form (65 octets).
 One which is not on the curve is rejected here or by <code>encap</code>, as the
 runtime does.</p>
-</div>
-<div class="tsd-tag-param">
-<h4 class="tsd-anchor-link" id="param-opts">Param: opts<a href="#param-opts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Options: see <a href="../interfaces/KemCreateOptions.html" class="tsd-kind-interface">KemCreateOptions</a>.</p>
 </div>
 <div class="tsd-tag-returns">
 <h4 class="tsd-anchor-link" id="returns">Returns<a href="#returns" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A promise that resolves to an encapsulator, whose ciphertext is
@@ -37,7 +34,7 @@ runtime does.</p>
 available.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/p256.ts#L78">packages/hybridkem/src/p256.ts:78</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/p256.ts#L71">packages/hybridkem/src/p256.ts:71</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

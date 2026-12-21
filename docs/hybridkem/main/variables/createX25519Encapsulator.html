@@ -10,12 +10,12 @@
 <ul class="tsd-breadcrumb" aria-label="Breadcrumb">
 <li><a href="" aria-current="page">createX25519Encapsulator</a></li></ul>
 <h1>Variable createX25519Encapsulator<code class="tsd-tag">Const</code></h1></div>
-<div class="tsd-signature"><span class="tsd-kind-variable">createX25519Encapsulator</span><span class="tsd-signature-symbol">:</span> <a href="../types/CreateTraditionalEncapsulator.html" class="tsd-signature-type tsd-kind-type-alias">CreateTraditionalEncapsulator</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/X25519CreateOptions.html" class="tsd-signature-type tsd-kind-interface">X25519CreateOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div>
+<div class="tsd-signature"><span class="tsd-kind-variable">createX25519Encapsulator</span><span class="tsd-signature-symbol">:</span> <a href="../types/CreateTraditionalEncapsulator.html" class="tsd-signature-type tsd-kind-type-alias">CreateTraditionalEncapsulator</a><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/X25519Options.html" class="tsd-signature-type tsd-kind-interface">X25519Options</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div>
 <div class="tsd-comment tsd-typography"><p>Creates an encapsulator of X25519 as the traditional component of
-MLKEM768-X25519: pass it to <a href="../functions/createHybridKemEncapsulator.html" class="tsd-kind-function">createHybridKemEncapsulator</a>, with
+MLKEM768-X25519: pass it to <a href="../functions/hybridKemEncap.html" class="tsd-kind-function">hybridKemEncap</a>, with
 <code>createMlKem768Encapsulator</code> of <code>@webpqc/mlkem</code>.</p>
-<p>It uses X25519 of the Web Cryptography API, and the option <code>x25519</code> where
-that is not there to use: see <a href="../interfaces/X25519CreateOptions.html" class="tsd-kind-interface">X25519CreateOptions</a>.</p>
+<p>It uses X25519 of the Web Cryptography API, and the option <code>fallback</code>
+where that is not there to use: see <a href="../interfaces/X25519Options.html" class="tsd-kind-interface">X25519Options</a>.</p>
 <p>It is a component of the hybrid KEM, and not a KEM to use by itself: what
 it encapsulates is the output of X25519 as it is.</p>
 </div>
@@ -24,18 +24,18 @@ it encapsulates is the output of X25519 as it is.</p>
 <h4 class="tsd-anchor-link" id="param-pk">Param: pk<a href="#param-pk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A public key (32 octets).</p>
 </div>
 <div class="tsd-tag-param">
-<h4 class="tsd-anchor-link" id="param-opts">Param: opts<a href="#param-opts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Options: see <a href="../interfaces/X25519CreateOptions.html" class="tsd-kind-interface">X25519CreateOptions</a>.</p>
+<h4 class="tsd-anchor-link" id="param-opts">Param: opts<a href="#param-opts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Options: see <a href="../interfaces/X25519Options.html" class="tsd-kind-interface">X25519Options</a>.</p>
 </div>
 <div class="tsd-tag-returns">
 <h4 class="tsd-anchor-link" id="returns">Returns<a href="#returns" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A promise that resolves to an encapsulator, whose ciphertext and
 shared secret are 32 octets in length each.</p>
 </div>
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If the public key is not valid, or X25519 is not
-available.</p>
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If the public key or the options are not valid,
+or X25519 is not available.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/xdh.ts#L237">packages/hybridkem/src/xdh.ts:237</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/xdh.ts#L283">packages/hybridkem/src/xdh.ts:283</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

@@ -12,19 +12,16 @@
 <h1>Variable createP256Decapsulator<code class="tsd-tag">Const</code></h1></div>
 <div class="tsd-signature"><span class="tsd-kind-variable">createP256Decapsulator</span><span class="tsd-signature-symbol">:</span> <a href="../types/CreateTraditionalDecapsulator.html" class="tsd-signature-type tsd-kind-type-alias">CreateTraditionalDecapsulator</a><span class="tsd-signature-symbol"> = ...</span></div>
 <div class="tsd-comment tsd-typography"><p>Creates a decapsulator of ECDH with P-256 as the traditional component
-of MLKEM768-P256: pass it to <a href="../functions/createHybridKemDecapsulator.html" class="tsd-kind-function">createHybridKemDecapsulator</a>, with
+of MLKEM768-P256: pass it to <a href="../functions/hybridKemDecap.html" class="tsd-kind-function">hybridKemDecap</a>, with
 <code>createMlKem768Decapsulator</code> of <code>@webpqc/mlkem</code>.</p>
-<p>It uses ECDH of the Web Cryptography API, and rejects where
-<code>useWebCrypto</code> is false: there is no implementation in TypeScript.</p>
+<p>It uses ECDH of the Web Cryptography API only, and takes no options:
+there is no implementation in TypeScript.</p>
 <p>It is a component of the hybrid KEM, and not a KEM to use by itself: what
 it decapsulates is the output of ECDH as it is.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-param">
 <h4 class="tsd-anchor-link" id="param-seed">Param: seed<a href="#param-seed" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A 128-octet seed, which the scalar is taken from.</p>
-</div>
-<div class="tsd-tag-param">
-<h4 class="tsd-anchor-link" id="param-opts">Param: opts<a href="#param-opts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Options: see <a href="../interfaces/KemCreateOptions.html" class="tsd-kind-interface">KemCreateOptions</a>.</p>
 </div>
 <div class="tsd-tag-returns">
 <h4 class="tsd-anchor-link" id="returns">Returns<a href="#returns" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>A promise that resolves to a decapsulator, which has the public
@@ -35,7 +32,7 @@ key of the seed.</p>
 available.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/9dc09dcdac921d32962136d5b56be28b239deffe/packages/hybridkem/src/p256.ts#L103">packages/hybridkem/src/p256.ts:103</a></li></ul></aside></div>
+<li>Defined in <a href="https://github.com/dajiaji/webpqc/blob/de3b9010f34d283c4a25c0bba48f095f64a63431/packages/hybridkem/src/p256.ts#L95">packages/hybridkem/src/p256.ts:95</a></li></ul></aside></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
