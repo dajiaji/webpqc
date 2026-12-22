@@ -2,7 +2,7 @@
   "runtimes": {
     "safari": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T11:40:42.756Z",
+      "probedAt": "2026-12-22T11:59:20.355Z",
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -949,7 +949,7 @@
     },
     "node-24": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T12:51:15.193Z",
+      "probedAt": "2026-12-22T16:58:24.560Z",
       "runtime": {
         "name": "Node.js",
         "version": "24.24.0"
@@ -1910,7 +1910,7 @@
     },
     "node-22": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T12:51:54.743Z",
+      "probedAt": "2026-12-22T16:59:01.616Z",
       "runtime": {
         "name": "Node.js",
         "version": "22.24.0"
@@ -2862,7 +2862,7 @@
     },
     "electron": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T12:52:36.052Z",
+      "probedAt": "2026-12-22T16:59:40.575Z",
       "runtime": {
         "name": "Electron",
         "version": "45.7.0"
@@ -3836,10 +3836,10 @@
     },
     "deno": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T12:54:32.134Z",
+      "probedAt": "2026-12-22T17:01:24.233Z",
       "runtime": {
         "name": "Deno",
-        "version": "2.9.9"
+        "version": "2.9.10"
       },
       "features": {
         "ML-KEM-512": {
@@ -4812,7 +4812,7 @@
     },
     "bun": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T12:55:12.329Z",
+      "probedAt": "2026-12-22T17:02:00.370Z",
       "runtime": {
         "name": "Bun",
         "version": "1.5.0"
@@ -5801,7 +5801,7 @@
     },
     "llrt": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T12:55:56.033Z",
+      "probedAt": "2026-12-22T17:02:39.339Z",
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -6750,10 +6750,10 @@
     },
     "workerd": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T13:50:48.586Z",
+      "probedAt": "2026-12-22T17:51:34.038Z",
       "runtime": {
         "name": "Cloudflare Workers",
-        "version": "workerd 1.20261214.1"
+        "version": "workerd 1.20261217.1"
       },
       "features": {
         "ML-KEM-512": {
@@ -7717,10 +7717,10 @@
     },
     "workerd-flag": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T13:51:31.275Z",
+      "probedAt": "2026-12-22T17:52:12.227Z",
       "runtime": {
         "name": "Cloudflare Workers",
-        "version": "workerd 1.20261214.1",
+        "version": "workerd 1.20261217.1",
         "flags": [
           "webcrypto_modern_algorithms"
         ]
@@ -8696,7 +8696,7 @@
     },
     "fastly": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T13:52:50.966Z",
+      "probedAt": "2026-12-22T17:53:20.272Z",
       "runtime": {
         "name": "Fastly Compute",
         "version": "js-compute 4.4.2 (viceroy 0.23.0)"
@@ -9628,7 +9628,7 @@
     },
     "chrome": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:52:32.231Z",
+      "probedAt": "2026-12-22T19:14:14.751Z",
       "runtime": {
         "name": "Chrome",
         "version": "159.0.8154.112"
@@ -10604,7 +10604,7 @@
     },
     "edge": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:53:16.199Z",
+      "probedAt": "2026-12-22T19:14:50.157Z",
       "runtime": {
         "name": "Edge",
         "version": "159.0.4402.72"
@@ -11580,10 +11580,10 @@
     },
     "chromium": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:54:00.372Z",
+      "probedAt": "2026-12-22T19:15:25.906Z",
       "runtime": {
         "name": "Chromium",
-        "version": "160.0.8195.19"
+        "version": "161.0.8219.4"
       },
       "features": {
         "ML-KEM-512": {
@@ -12556,10 +12556,10 @@
     },
     "firefox": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:54:48.484Z",
+      "probedAt": "2026-12-22T19:16:00.113Z",
       "runtime": {
         "name": "Firefox",
-        "version": "162.0"
+        "version": "162.0.1"
       },
       "features": {
         "ML-KEM-512": {
@@ -13523,7 +13523,7 @@
     },
     "webkit": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:56:11.587Z",
+      "probedAt": "2026-12-22T19:17:05.002Z",
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -13532,7 +13532,7 @@
         "ML-KEM-512": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: Type error",
+            "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
@@ -13545,7 +13545,7 @@
         "ML-KEM-768": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: Type error",
+            "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
@@ -13558,7 +13558,7 @@
         "ML-KEM-1024": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: Type error",
+            "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
@@ -13796,7 +13796,7 @@
         "MLKEM768-X25519": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: Type error",
+            "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
@@ -13809,7 +13809,7 @@
         "MLKEM768-P256": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: Type error",
+            "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
@@ -13822,7 +13822,7 @@
         "MLKEM1024-P384": {
           "native": "no",
           "checks": {
-            "generateKey": "TypeError: Type error",
+            "generateKey": "NotSupportedError: The operation is not supported.",
             "exportKey (raw-public)": null,
             "exportKey (raw-seed)": null,
             "importKey (raw-public)": "TypeError: Argument 1 ('format') to SubtleCrypto.importKey must be one of: \"raw\", \"spki\", \"pkcs8\", \"jwk\"",
@@ -14490,7 +14490,7 @@
     },
     "servo": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:56:53.803Z",
+      "probedAt": "2026-12-22T19:17:38.465Z",
       "runtime": {
         "name": "Servo",
         "version": "0.9.0"
@@ -15465,7 +15465,7 @@
     },
     "ladybird": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:58:08.536Z",
+      "probedAt": "2026-12-22T19:18:37.943Z",
       "runtime": {
         "name": "Ladybird",
         "version": "2026.51.2"
@@ -16453,7 +16453,7 @@
     },
     "node-26": {
       "probeVersion": 15,
-      "probedAt": "2026-12-22T15:59:13.949Z",
+      "probedAt": "2026-12-22T19:19:25.541Z",
       "runtime": {
         "name": "Node.js",
         "version": "26.15.0"
