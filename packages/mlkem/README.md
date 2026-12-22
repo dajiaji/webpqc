@@ -196,22 +196,47 @@ const recipient = await createMlKem768Decapsulator(expanded, {
 
 `expandMlKem*PrivateKey` is the TypeScript implementation on every runtime.
 
-### Deprecated API
+### Migrating from v3
 
-`createMlKem512()`, `createMlKem768()` and `createMlKem1024()`, and the classes
-`MlKem512`, `MlKem768` and `MlKem1024`, are deprecated since v3.1.0 and will be
-removed in v4. The functions above give the same public keys, ciphertexts and
-shared secrets, and `createMlKem*Decapsulator` accepts the private keys of the
-deprecated API, with the option `fallback`. The deprecated API is the TypeScript
-implementation, and does not use the Web Cryptography API.
+v4 removes `createMlKem512()`, `createMlKem768()` and `createMlKem1024()`, the
+classes `MlKem512`, `MlKem768` and `MlKem1024`, and the type `MlKemInterface`,
+which took the keys in every call and were deprecated since v3.1.0. Key
+generation, encapsulation and decapsulation are now all asynchronous. The
+functions of v4 give the same public keys, ciphertexts and shared secrets:
 
-```ts
-// DEPRECATED
-const ctx = await createMlKem768();
-const [pkR, skR] = ctx.generateKeyPair();
-const [ct, ssS] = ctx.encap(pkR);
-const ssR = ctx.decap(ct, skR);
-```
+| Removed (`ctx = await createMlKem768()`) | v4                                                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `ctx.generateKeyPair()`                  | `await generateMlKem768KeyPair({ fallback: mlKem768KeyGen })`                                                     |
+| `ctx.deriveKeyPair(seed)`                | `await deriveMlKem768KeyPair(seed, { fallback: mlKem768KeyGen })`                                                 |
+| `ctx.encap(pk)`                          | `sender = await createMlKem768Encapsulator(pk, { fallback: mlKem768Encap })`, then `await sender.encap()`         |
+| `ctx.encap(pk, seed)`                    | `await sender.encap({ seed })`, with the same `sender`                                                            |
+| `ctx.decap(ct, sk)`                      | `recipient = await createMlKem768Decapsulator(sk, { fallback: mlKem768Decap })`, then `await recipient.decap(ct)` |
+
+- The private key of a key pair is the 64-octet seed, not the decapsulation key
+  of FIPS 203 which the removed API returned. `createMlKem*Decapsulator` takes
+  both, so the private keys of the removed API still work, with the option
+  `fallback`, and `expandMlKem*PrivateKey` gives such a key from a seed.
+- An encapsulator and a decapsulator hold their key, decoded once. Create them
+  once for a key and use them for any number of operations, and call
+  `recipient.destroy()` when the decapsulator is no longer needed.
+- The removed API never used the Web Cryptography API. Add `forceFallback: true`
+  to do the same.
+
+The option `useWebCrypto` of v3.1 and v3.2 is removed too, and a call which has
+it rejects:
+
+| v3.1 and v3.2                     | v4                                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| no option, `useWebCrypto: "auto"` | `fallback`                                                                                                  |
+| `useWebCrypto: false`             | `fallback` and `forceFallback: true`                                                                        |
+| `useWebCrypto: true`              | No exact equivalent: `fallback` to run on every runtime, or no option to use the Web Cryptography API only. |
+
+With `fallback`, the Web Cryptography API is not used where Node.js prints an
+`ExperimentalWarning` for it, as with `"auto"`. Without `fallback` it is used
+there, as with `true`, but a function then rejects what the Web Cryptography API
+cannot do, which `useWebCrypto: true` left to the TypeScript implementation: a
+parameter set which the runtime does not have, `encap()` with a `seed`, and a
+private key in the expanded form.
 
 See the [documentation](https://dajiaji.github.io/webpqc/docs/main/) for the
 details of the API.

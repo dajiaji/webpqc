@@ -95,7 +95,7 @@ export function kPkeEncrypt(
  * belongs to the caller: [ciphertext, sharedSecret]. The caller must call
  * `b._zero()` afterwards.
  */
-export function encapsInternal(
+function encapsInternal(
   p: MlKemEncapParams,
   b: MlKemBase,
   key: EncapKey,

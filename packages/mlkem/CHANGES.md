@@ -30,6 +30,15 @@
   `MlKemDecapsulatorOptions`, and the fallbacks `MlKemKeyGenFallback`,
   `MlKemEncapFallback` and `MlKemDecapFallback`. A fallback of another parameter
   set or of another operation is rejected.
+- **Breaking change:** remove `createMlKem512()`, `createMlKem768()` and
+  `createMlKem1024()`, the classes `MlKem512`, `MlKem768` and `MlKem1024`, and
+  the type `MlKemInterface`, which were deprecated: the API whose operations
+  take the keys in every call, and the only one which was synchronous. Use
+  `generateMlKem*KeyPair()`, `deriveMlKem*KeyPair()`,
+  `createMlKem*Encapsulator()` and `createMlKem*Decapsulator()`, which give the
+  same public keys, ciphertexts and shared secrets, and whose operations are all
+  asynchronous. `createMlKem*Decapsulator()` takes a private key of the removed
+  API, with the option `fallback`. The README has a table of what replaces what.
 - `deriveMlKem*KeyPair(seed, opts?)` takes the options, and the Web Cryptography
   API derives the public key where it can (`getPublicKey()`). The TypeScript
   implementation always derived it. `expandMlKem*PrivateKey()` is still the
@@ -48,7 +57,7 @@
   to ES2021, no longer replaces `globalThis` with a proxy of the build tool, and
   says `"sideEffects": false` also in `esm/package.json`, where a bundler such
   as esbuild reads it. A bundle of it is now as small as one of the sources:
-  minified with esbuild, the whole package is 29.9 KB, where it was 36.3 KB, and
+  minified with esbuild, the whole package is 31.8 KB, where it was 36.3 KB, and
   an application which imports the package and uses nothing of it bundles
   nothing, where it bundled 22.9 KB. Each field of a class had become a call of
   `Object.defineProperty()`, and the private members of the classes were code
