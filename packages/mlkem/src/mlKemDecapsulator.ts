@@ -42,7 +42,7 @@ import {
  * the encapsulation key in it, which decapsulation encrypts with. The caller
  * must have checked its length, and must call `b._zero()` afterwards.
  */
-export function decodeDecapKey(
+function decodeDecapKey(
   p: MlKemParams,
   b: MlKemBase,
   key: DecapKey,
@@ -94,7 +94,7 @@ function kPkeDecrypt(
  * caller must have checked the length of `ct`, and must call `b._zero()`
  * afterwards.
  */
-export function decapsInternal(
+function decapsInternal(
   p: MlKemDecapParams,
   b: MlKemBase,
   key: DecapKey,

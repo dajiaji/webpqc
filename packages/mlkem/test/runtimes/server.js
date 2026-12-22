@@ -1,11 +1,8 @@
 import {
-  createMlKem1024,
   createMlKem1024Decapsulator,
   createMlKem1024Encapsulator,
-  createMlKem512,
   createMlKem512Decapsulator,
   createMlKem512Encapsulator,
-  createMlKem768,
   createMlKem768Decapsulator,
   createMlKem768Encapsulator,
   deriveMlKem1024KeyPair,
@@ -62,7 +59,6 @@ function suiteOf(raw) {
       raw.createDecapsulator(sk, opts(raw.decap, force)),
     generateDecapsulator: (force) =>
       raw.generateDecapsulator(opts(raw.decap, force)),
-    createLegacy: raw.createLegacy,
   };
 }
 
@@ -156,7 +152,6 @@ const SUITES = {
     createEncapsulator: createMlKem512Encapsulator,
     createDecapsulator: createMlKem512Decapsulator,
     generateDecapsulator: generateMlKem512Decapsulator,
-    createLegacy: createMlKem512,
     keyGen: mlKem512KeyGen,
     encap: mlKem512Encap,
     decap: mlKem512Decap,
@@ -168,7 +163,6 @@ const SUITES = {
     createEncapsulator: createMlKem768Encapsulator,
     createDecapsulator: createMlKem768Decapsulator,
     generateDecapsulator: generateMlKem768Decapsulator,
-    createLegacy: createMlKem768,
     keyGen: mlKem768KeyGen,
     encap: mlKem768Encap,
     decap: mlKem768Decap,
@@ -180,7 +174,6 @@ const SUITES = {
     createEncapsulator: createMlKem1024Encapsulator,
     createDecapsulator: createMlKem1024Decapsulator,
     generateDecapsulator: generateMlKem1024Decapsulator,
-    createLegacy: createMlKem1024,
     keyGen: mlKem1024KeyGen,
     encap: mlKem1024Encap,
     decap: mlKem1024Decap,
@@ -310,33 +303,6 @@ export async function testServer(request) {
       );
     }
     gRecipient.destroy();
-
-    // the deprecated API, which takes the keys in every call
-
-    const legacy = await suite.createLegacy();
-
-    const [lPk, lSk] = legacy.generateKeyPair();
-
-    const [lCt, lSs] = legacy.encap(lPk);
-
-    const lRecipient = await suite.createDecapsulator(lSk);
-
-    if (
-
-      !compare(legacy.decap(lCt, lSk), lSs) ||
-
-      !compare(legacy.decap(ct, expanded), ssS) ||
-
-      !compare(await lRecipient.decap(lCt), lSs)
-
-    ) {
-
-      throw new Error("The deprecated API mismatches.");
-
-    }
-
-    lRecipient.destroy();
-
 
     // destroy
     recipient.destroy();

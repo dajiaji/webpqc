@@ -1,12 +1,9 @@
 // The package built by dnt, which dnt.ts copies next to this file.
 import {
-  createMlKem1024,
   createMlKem1024Decapsulator,
   createMlKem1024Encapsulator,
-  createMlKem512,
   createMlKem512Decapsulator,
   createMlKem512Encapsulator,
-  createMlKem768,
   createMlKem768Decapsulator,
   createMlKem768Encapsulator,
   deriveMlKem1024KeyPair,
@@ -36,7 +33,6 @@ import {
   type MlKemEncapFallback,
   type MlKemEncapsulatorInterface,
   type MlKemEncapsulatorOptions,
-  type MlKemInterface,
   type MlKemKeyGenFallback,
   type MlKemKeyGenOptions,
 } from "./mlkem/mod.js";
@@ -78,7 +74,6 @@ interface Raw {
   generateDecapsulator(
     opts?: MlKemDecapsulatorOptions,
   ): Promise<[Uint8Array, MlKemDecapsulatorInterface]>;
-  createLegacy(): Promise<MlKemInterface>;
   keyGen: MlKemKeyGenFallback;
   encap: MlKemEncapFallback;
   decap: MlKemDecapFallback;
@@ -106,7 +101,6 @@ interface Suite {
   generateDecapsulator(
     force?: boolean,
   ): Promise<[Uint8Array, MlKemDecapsulatorInterface]>;
-  createLegacy(): Promise<MlKemInterface>;
 }
 
 function suiteOf(raw: Raw): Suite {
@@ -125,7 +119,6 @@ function suiteOf(raw: Raw): Suite {
       raw.createDecapsulator(sk, opts(raw.decap, force)),
     generateDecapsulator: (force) =>
       raw.generateDecapsulator(opts(raw.decap, force)),
-    createLegacy: raw.createLegacy,
   };
 }
 
@@ -237,7 +230,6 @@ const SUITES: Record<string, Raw> = {
     createEncapsulator: createMlKem512Encapsulator,
     createDecapsulator: createMlKem512Decapsulator,
     generateDecapsulator: generateMlKem512Decapsulator,
-    createLegacy: createMlKem512,
     keyGen: mlKem512KeyGen,
     encap: mlKem512Encap,
     decap: mlKem512Decap,
@@ -249,7 +241,6 @@ const SUITES: Record<string, Raw> = {
     createEncapsulator: createMlKem768Encapsulator,
     createDecapsulator: createMlKem768Decapsulator,
     generateDecapsulator: generateMlKem768Decapsulator,
-    createLegacy: createMlKem768,
     keyGen: mlKem768KeyGen,
     encap: mlKem768Encap,
     decap: mlKem768Decap,
@@ -261,7 +252,6 @@ const SUITES: Record<string, Raw> = {
     createEncapsulator: createMlKem1024Encapsulator,
     createDecapsulator: createMlKem1024Decapsulator,
     generateDecapsulator: generateMlKem1024Decapsulator,
-    createLegacy: createMlKem1024,
     keyGen: mlKem1024KeyGen,
     encap: mlKem1024Encap,
     decap: mlKem1024Decap,
@@ -395,26 +385,6 @@ export async function testServer(request: Request): Promise<Response> {
       );
     }
     gRecipient.destroy();
-
-    // the deprecated API, which takes the keys in every call
-
-    const legacy = await suite.createLegacy();
-
-    const [lPk, lSk] = legacy.generateKeyPair();
-
-    const [lCt, lSs] = legacy.encap(lPk);
-
-    const lRecipient = await suite.createDecapsulator(lSk);
-
-    if (
-      !compare(legacy.decap(lCt, lSk), lSs) ||
-      !compare(legacy.decap(ct, expanded), ssS) ||
-      !compare(await lRecipient.decap(lCt), lSs)
-    ) {
-      throw new Error("The deprecated API mismatches.");
-    }
-
-    lRecipient.destroy();
 
     // destroy
     recipient.destroy();

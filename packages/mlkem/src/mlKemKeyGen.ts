@@ -62,7 +62,7 @@ export function deriveKey(
  * ML-KEM.KeyGen_internal (FIPS 203, Algorithm 16) from the seed d || z:
  * [ek, dk].
  */
-export function deriveKeyPairInternal(
+function deriveKeyPairInternal(
   p: MlKemParams,
   seed: Uint8Array,
 ): [Uint8Array, Uint8Array] {

@@ -7,18 +7,9 @@ export type {
   MlKemEncapOptions,
   MlKemEncapsulatorInterface,
   MlKemEncapsulatorOptions,
-  MlKemInterface,
   MlKemKeyGenFallback,
   MlKemKeyGenOptions,
 } from "./src/interfaces.ts";
-export {
-  createMlKem1024,
-  createMlKem512,
-  createMlKem768,
-  MlKem1024,
-  MlKem512,
-  MlKem768,
-} from "./src/legacy.ts";
 export {
   createMlKem512Decapsulator,
   createMlKem512Encapsulator,

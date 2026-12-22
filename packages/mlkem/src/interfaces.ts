@@ -186,22 +186,3 @@ export interface MlKemDecapsulatorInterface {
    */
   destroy(): void;
 }
-
-/**
- * Interface for synchronous ML-KEM operations which take the keys.
- *
- * @deprecated Use {@link MlKemEncapsulatorInterface} and
- * {@link MlKemDecapsulatorInterface} instead. This interface will be removed
- * in 4.0.0, with {@link createMlKem512}, {@link createMlKem768} and
- * {@link createMlKem1024}, which create instances that implement it.
- */
-export interface MlKemInterface {
-  /** Generates a keypair [publicKey, privateKey]. */
-  generateKeyPair(): [Uint8Array, Uint8Array];
-  /** Derives a keypair [publicKey, privateKey] deterministically from a 64-octet seed. */
-  deriveKeyPair(seed: Uint8Array): [Uint8Array, Uint8Array];
-  /** Encapsulates: returns [ciphertext, sharedSecret]. */
-  encap(pk: Uint8Array, seed?: Uint8Array): [Uint8Array, Uint8Array];
-  /** Decapsulates: returns sharedSecret. */
-  decap(ct: Uint8Array, sk: Uint8Array): Uint8Array;
-}
