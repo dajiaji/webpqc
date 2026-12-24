@@ -19,7 +19,7 @@
     "electron": "45.7.0",
     "esbuild": "0.28.2",
     "playwright": "1.66.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "workerd": "1.20261217.1"
   }
 }
