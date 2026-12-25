@@ -1,5 +1,8 @@
 # @webpqc/cose
 
+[![JSR](https://jsr.io/badges/@webpqc/cose)](https://jsr.io/@webpqc/cose)
+[![npm](https://img.shields.io/npm/v/@webpqc/cose?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/cose)
+
 Dependency-free TypeScript for post-quantum COSE signatures. Import just
 `@webpqc/cose/key`, `@webpqc/cose/sign1` or `@webpqc/cose/cwt` when needed. The
 caller supplies the signer or verifier.
@@ -17,10 +20,10 @@ caller supplies the signer or verifier.
 
 ## Installation
 
-This ESM package targets Node.js 20 or later and web runtimes. Until the first
-release, run the examples in this repository's Deno workspace. After
-publication, install the package and a signature provider with one of these
-commands.
+`@webpqc/cose` is published on [JSR](https://jsr.io/@webpqc/cose) and
+[npm](https://www.npmjs.com/package/@webpqc/cose). This ESM-only package targets
+Node.js 20 or later and web runtimes. Install it and a signature provider with
+one of these commands.
 
 ```sh
 # npm
