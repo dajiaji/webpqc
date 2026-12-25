@@ -7,7 +7,7 @@ This policy applies to all the packages of this repository.
 | Package                                    | Description                                                     | Supported versions                |
 | ------------------------------------------ | --------------------------------------------------------------- | --------------------------------- |
 | [@webpqc/mlkem](./packages/mlkem/)         | ML-KEM (NIST FIPS 203)                                          | `3.1.x` and `2.7.x`               |
-| [@webpqc/mldsa](./packages/mldsa/)         | ML-DSA (NIST FIPS 204)                                          | The latest published release only |
+| [@webpqc/mldsa](./packages/mldsa/)         | ML-DSA (NIST FIPS 204)                                          | `1.x`                             |
 | [@webpqc/slhdsa](./packages/slhdsa/)       | SLH-DSA (NIST FIPS 205)                                         | The latest published release only |
 | [@webpqc/hqc](./packages/hqc/)             | HQC (HQC specifications v5.1)                                   | The latest published release only |
 | [@webpqc/fndsa](./packages/fndsa/)         | FN-DSA (experimental: Falcon of the round 3 submission)         | The latest published release only |
@@ -37,6 +37,15 @@ Security fixes for `2.7.x` are released as `mlkem` on npm only. `@webpqc/mlkem`
 starts at `3.0.0`, and the former JSR package `@dajiaji/mlkem`, which has
 `2.7.0` - `2.7.2`, is no longer updated: please switch to `@webpqc/mlkem` on
 JSR.
+
+### @webpqc/mldsa
+
+| Version | Supported          |
+| ------- | ------------------ |
+| 1.x     | :white_check_mark: |
+| 0.x     | :x:                |
+
+A security fix is released as a new version of `1.x`.
 
 ### Others
 

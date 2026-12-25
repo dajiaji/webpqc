@@ -1,7 +1,11 @@
 # Changes
 
-## Unreleased
+## Version 1.0.0
 
+Released 2026-12-26
+
+- First stable release. The API now follows semantic versioning: a breaking
+  change needs a new major version.
 - Reject the removed `useWebCrypto` option. Report invalid keys and failed
   signature operations separately from unavailable native support.
 - On all Deno versions, signing and verification with a non-empty `context`

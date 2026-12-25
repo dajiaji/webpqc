@@ -40,7 +40,7 @@ An ML-DSA (NIST FIPS 204) implementation written in TypeScript.<br>
   and [Wycheproof](https://github.com/C2SP/wycheproof/tree/main/testvectors_v1).
 
 > [!WARNING]
-> This package is experimental and unaudited. The API may change.
+> This package is unaudited.
 
 ## Installation
 
