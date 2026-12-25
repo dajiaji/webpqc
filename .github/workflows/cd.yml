@@ -48,6 +48,10 @@ jobs:
         if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
         working-directory: ./packages/jose
         run: deno publish
+      - name: Run deno publish for cose
+        if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
+        working-directory: ./packages/cose
+        run: deno publish
       - name: Run deno publish for hybridkem
         if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
         working-directory: ./packages/hybridkem
@@ -132,6 +136,7 @@ jobs:
           stage_if_needed webpqc-slhdsa
           stage_if_needed webpqc-fndsa
           stage_if_needed webpqc-jose
+          stage_if_needed webpqc-cose
           stage_if_needed webpqc-hybridkem
           stage_if_needed webpqc-paseto
           if [ ${#failed[@]} -gt 0 ]; then
