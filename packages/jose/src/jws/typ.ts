@@ -45,7 +45,12 @@ export function typOf(opts: object | undefined): string | undefined {
  */
 export function checkTyp(header: Record<string, unknown>, typ: string): void {
   const value = ownOf(header, "typ");
-  if (typeof value !== "string" || mediaTypeOf(value) !== mediaTypeOf(typ)) {
+  // One which is written as the expected one is the same media type, which
+  // most are: only another string is made a media type of, to be compared.
+  if (
+    typeof value !== "string" ||
+    value !== typ && mediaTypeOf(value) !== mediaTypeOf(typ)
+  ) {
     throw new JoseError(`"typ" must be "${typ}"`);
   }
 }
