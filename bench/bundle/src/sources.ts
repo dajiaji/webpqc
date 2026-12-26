@@ -4,9 +4,9 @@
  * `@webpqc/*` packages are bundled directly from `packages/<name>/mod.ts` so
  * that the numbers always reflect the current working tree. To behave exactly
  * like the published npm packages, the `sideEffects` value that each package
- * declares in its npm `package.json` (configured in `packages/<name>/dnt.ts`)
- * is applied to every module of that package through each bundler's official
- * per-module side effects hook.
+ * declares in its npm `package.json` (configured in `scripts/build_npm.ts`,
+ * which the `dnt.ts` of every package runs) is applied to every module of that
+ * package through each bundler's official per-module side effects hook.
  *
  * Third-party dependencies (`@noble/post-quantum` and its dependencies, and
  * `@oqs/liboqs-js`) are resolved from `node_modules` as usual, where each
@@ -15,7 +15,7 @@
  * {@link liboqsTransform}.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import { REPO_ROOT } from "./paths.ts";
@@ -90,16 +90,16 @@ const sideEffectsCache = new Map<string, boolean>();
 
 /**
  * The `sideEffects` value of the npm package built from `packages/<name>`,
- * read from its `dnt.ts`. Defaults to `true` (the npm default) if absent.
+ * read from `scripts/build_npm.ts`, which builds the npm package of every
+ * package which has a `dnt.ts`. Defaults to `true` (the npm default) if the
+ * package has none, or if the script does not say.
  */
 export function webpqcSideEffects(name: string): boolean {
   let value = sideEffectsCache.get(name);
   if (value === undefined) {
     let src = "";
-    try {
-      src = readFileSync(join(PACKAGES_DIR, name, "dnt.ts"), "utf8");
-    } catch {
-      // no dnt.ts
+    if (existsSync(join(PACKAGES_DIR, name, "dnt.ts"))) {
+      src = readFileSync(join(REPO_ROOT, "scripts", "build_npm.ts"), "utf8");
     }
     value = /sideEffects:\s*false\b/.test(src) ? false : true;
     sideEffectsCache.set(name, value);

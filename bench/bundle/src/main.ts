@@ -55,13 +55,15 @@ function gitRevision(): string {
     const git = (...args: string[]) =>
       execFileSync("git", args, { cwd: REPO_ROOT }).toString().trim();
     const rev = git("rev-parse", "--short", "HEAD");
-    // Both the measured sources and this tool (incl. its lockfile) affect
-    // the results.
+    // The measured sources, the script which says what `sideEffects` their
+    // npm packages declare (see sources.ts) and this tool (incl. its
+    // lockfile) all affect the results.
     const dirty = git(
       "status",
       "--porcelain",
       "--",
       "packages",
+      "scripts/build_npm.ts",
       relative(REPO_ROOT, TOOL_ROOT),
     ).length > 0;
     return dirty ? `${rev}-dirty` : rev;

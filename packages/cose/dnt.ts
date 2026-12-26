@@ -1,219 +1,33 @@
-import { build, emptyDir } from "@deno/dnt";
-import { ensureDirSync } from "@std/fs";
+import { buildNpmPackage } from "../../scripts/build_npm.ts";
 
-const denoPkg = JSON.parse(await Deno.readTextFile("./deno.json"));
-
-const pkgName = denoPkg.name;
-const dirName = "webpqc-cose";
-await emptyDir(`../../npm/${dirName}`);
-await emptyDir(`../../npm/test/${dirName}/runtimes`);
-
-// What is generated locally in the runtime tests: the directories which the
-// tools write, and the bundles of the npm packages (see "bundle:cose" in the
-// root deno.json). The build does not copy them.
-const LOCAL_ONLY = new Set([
-  "node_modules",
-  ".wrangler",
-  "test-results",
-  "playwright-report",
-  "cose.js",
-  "mldsa.js",
-]);
-
-function copyTestFiles(from: string, to: string): void {
-  ensureDirSync(to);
-  for (const entry of Deno.readDirSync(from)) {
-    if (LOCAL_ONLY.has(entry.name)) continue;
-    if (entry.isDirectory) {
-      copyTestFiles(`${from}/${entry.name}`, `${to}/${entry.name}`);
-    } else {
-      Deno.copyFileSync(`${from}/${entry.name}`, `${to}/${entry.name}`);
-    }
-  }
-}
-
-await build({
-  // The modules which an application imports: the whole package, and each
-  // part of it by its own path (see "exports" below).
-  entryPoints: [
-    "./mod.ts",
-    { name: "./key", path: "./key.ts" },
-    { name: "./sign1", path: "./sign1.ts" },
-    { name: "./cwt", path: "./cwt.ts" },
+await buildNpmPackage({
+  name: "@webpqc/cose",
+  description: "PQC signatures in TypeScript with COSE_Key, COSE_Sign1 and CWT",
+  keywords: [
+    "cose",
+    "key",
+    "sign1",
+    "cwt",
+    "akp",
+    "rfc9964",
+    "ml-dsa",
+    "fn-dsa",
+    "slh-dsa",
+    "security",
+    "pqc",
+    "post-quantum",
   ],
-  outDir: "../../npm/" + dirName,
-  typeCheck: "both",
-  test: true,
-  declaration: "inline",
-  scriptModule: false,
-  importMap: "../../npm/import_map.json",
-  compilerOptions: {
-    // Not the default of dnt, ES2021, which has neither the fields nor the
-    // private members of a class: a field becomes a call of
-    // `Object.defineProperty()`, and private members `WeakMap`s with the
-    // helpers of TypeScript, which a bundler keeps. ES2022 is the earliest
-    // which changes nothing of the sources, and what the runtimes in
-    // "engines" have.
-    target: "ES2022",
-    lib: ["ES2022", "DOM"],
-  },
-  shims: {
-    deno: "dev",
-  },
-  // Interop and bundle tests run separately on Deno.
-  testPattern: "test/*.test.ts",
-  package: {
-    name: pkgName,
-    version: denoPkg.version,
-    description:
-      "PQC signatures in TypeScript with COSE_Key, COSE_Sign1 and CWT",
-    repository: {
-      type: "git",
-      url: "git+https://github.com/dajiaji/webpqc.git",
-    },
-    funding: {
-      type: "github",
-      url: "https://github.com/sponsors/dajiaji",
-    },
-    homepage:
-      "https://github.com/dajiaji/webpqc/tree/main/packages/cose#readme",
-    license: "MIT",
-    main: "./esm/mod.js",
-    module: "./esm/mod.js",
-    types: "./esm/mod.d.ts",
-    sideEffects: false,
-    exports: {
-      ".": {
-        "types": "./esm/mod.d.ts",
-        "default": "./esm/mod.js",
-      },
-      "./key": {
-        "types": "./esm/key.d.ts",
-        "default": "./esm/key.js",
-      },
-      "./sign1": {
-        "types": "./esm/sign1.d.ts",
-        "default": "./esm/sign1.js",
-      },
-      "./cwt": {
-        "types": "./esm/cwt.d.ts",
-        "default": "./esm/cwt.js",
-      },
-      "./package.json": "./package.json",
-    },
-    keywords: [
-      "cose",
-      "key",
-      "sign1",
-      "cwt",
-      "akp",
-      "rfc9964",
-      "ml-dsa",
-      "fn-dsa",
-      "slh-dsa",
-      "security",
-      "pqc",
-      "post-quantum",
-    ],
-    engines: {
-      "node": ">=20.0.0",
-    },
-    author: "Ajitomi Daisuke",
-    bugs: {
-      url: "https://github.com/dajiaji/webpqc/issues",
-    },
-    // Scoped packages are private by default.
-    publishConfig: { access: "public" },
+  subpaths: ["key", "sign1", "cwt"],
+  runtimeTests: {
+    // All of test/runtimes/: the tests for the browsers and Cloudflare
+    // Workers use the files next to their directories. The test for
+    // Cloudflare Workers imports the built package by its path from the root
+    // of the repository, which is as many directories above the copy as
+    // above the sources.
+    directories: ["."],
+    // The bundles of the npm packages (see "bundle:cose" in the root
+    // deno.json).
+    generated: ["cose.js", "mldsa.js"],
+    builtPackage: false,
   },
 });
-
-// post build steps
-
-// The tests for the browsers and Cloudflare Workers are run from a copy under
-// npm/test/: what they are run with (Playwright, Vitest and Wrangler) is
-// installed once for all the packages, in npm/node_modules (see
-// npm/package.json), which is found from there and not from the sources. All
-// of test/runtimes/ is copied, because both tests use the files next to their
-// directories. The test for Cloudflare Workers imports the package built
-// above by its path from the root of the repository, which is as many
-// directories above the copy as above the sources.
-copyTestFiles("test/runtimes", `../../npm/test/${dirName}/runtimes`);
-Deno.copyFileSync("LICENSE", `../../npm/${dirName}/LICENSE`);
-Deno.copyFileSync("README.md", `../../npm/${dirName}/README.md`);
-
-const outDir = `../../npm/${dirName}`;
-
-// Mark the package as ESM at the top level, and remove what only the test run
-// of dnt needs, so that it is not in the published package.json: the
-// devDependencies (`@deno/shim-deno`, `@types/node` and `picocolors`) and the
-// script "test". This has to be done after the build because the test runner
-// generated by dnt (test_runner.js) is a CommonJS script, and it has finished
-// by now: it does not run in a package which is ESM, and it is not published
-// (.npmignore), so "npm test" could do nothing but fail.
-const pkgPath = `${outDir}/package.json`;
-const pkg = JSON.parse(await Deno.readTextFile(pkgPath));
-const esmPkg = Object.fromEntries(
-  Object.entries(pkg)
-    .filter(([k]) => k !== "devDependencies" && k !== "scripts")
-    .flatMap(([k, v]) =>
-      k === "main" ? [["type", "module"], [k, v]] : [[k, v]]
-    ),
-);
-await Deno.writeTextFile(pkgPath, JSON.stringify(esmPkg, null, 2) + "\n");
-
-// Remove test-only files from the npm package
-for (const dir of ["esm"]) {
-  await emptyDir(`${outDir}/${dir}/deps`);
-  await Deno.remove(`${outDir}/${dir}/deps`, { recursive: true });
-  await emptyDir(`${outDir}/${dir}/test`);
-  await Deno.remove(`${outDir}/${dir}/test`, { recursive: true });
-  try {
-    await Deno.remove(`${outDir}/${dir}/_dnt.test_shims.d.ts`);
-  } catch { /* ignore */ }
-  try {
-    await Deno.remove(`${outDir}/${dir}/_dnt.test_shims.d.ts.map`);
-  } catch { /* ignore */ }
-  try {
-    await Deno.remove(`${outDir}/${dir}/_dnt.test_shims.js`);
-  } catch { /* ignore */ }
-  // The polyfills which only the tests need, e.g. of `Object.hasOwn`.
-  for (const ext of ["d.ts", "d.ts.map", "js"]) {
-    try {
-      await Deno.remove(`${outDir}/${dir}/_dnt.test_polyfills.${ext}`);
-    } catch { /* ignore */ }
-  }
-}
-
-// The npm build must not run code when it is loaded. dnt adds a polyfill,
-// which every entry point imports, for what is newer than its target (e.g.
-// `Array.prototype.findLast`): there must be none. The test of tree-shaking
-// does not see it, as it bundles the sources.
-//
-// esm/ has a package.json of its own, which dnt writes: a bundler such as
-// esbuild reads "sideEffects" from it, not from the one of the package, and
-// so keeps whatever a module runs when it is loaded, also in an application
-// which does not use the module. The same is said here, and a bundler would
-// drop such a polyfill now.
-for (const dir of ["esm"]) {
-  const polyfills = `${outDir}/${dir}/_dnt.polyfills.js`;
-  let found = true;
-  try {
-    await Deno.stat(polyfills);
-  } catch (e: unknown) {
-    if (!(e instanceof Deno.errors.NotFound)) {
-      throw e;
-    }
-    found = false;
-  }
-  if (found) {
-    throw new Error(
-      `${polyfills}: the sources use what dnt adds a polyfill for`,
-    );
-  }
-  const path = `${outDir}/${dir}/package.json`;
-  const esm = JSON.parse(await Deno.readTextFile(path));
-  await Deno.writeTextFile(
-    path,
-    JSON.stringify({ ...esm, sideEffects: false }, null, 2) + "\n",
-  );
-}
