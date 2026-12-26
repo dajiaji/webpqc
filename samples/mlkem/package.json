@@ -10,6 +10,6 @@
     "start": "node main.ts"
   },
   "dependencies": {
-    "@webpqc/mlkem": "^3.2.0"
+    "@webpqc/mlkem": "^4.0.0"
   }
 }
