@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "@webpqc/hybridkem": "^0.1.0",
-    "@webpqc/mlkem": "^3.2.0"
+    "@webpqc/mlkem": "^4.0.0"
   }
 }
