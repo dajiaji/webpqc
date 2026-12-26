@@ -27,7 +27,8 @@
     "include": [
       "**/*.md",
       "**/*.json",
-      "packages/"
+      "packages/",
+      "scripts/"
     ],
     "exclude": [
       "**/*/*.js",
@@ -41,7 +42,8 @@
     "include": [
       "**/*.md",
       "**/*.json",
-      "packages/"
+      "packages/",
+      "scripts/"
     ],
     "exclude": [
       "**/*/*.js",
