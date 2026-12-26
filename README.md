@@ -121,7 +121,7 @@ the Web platform. The
 [State of PQC in Web Runtimes](https://dajiaji.github.io/webpqc/status/) page
 shows which JavaScript runtimes (browsers, server-side and edge runtimes) have
 the native implementations, and what this project does on each of them. The
-statuses are measured on the runtimes by CI every week. See [status](./status/)
+statuses are measured on the runtimes by CI every day. See [status](./status/)
 for details.
 
 ## Contributing

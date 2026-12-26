@@ -159,8 +159,9 @@ probed), and `dist/site/` for the browsers and the page.
 
 ## Publication
 
-The `pages` job of [ci_browsers.yml](../.github/workflows/ci_browsers.yml) runs
-the tool with Node.js 24 and 26 (and probes Node.js 22 by path), and publishes
-`dist/site` to GitHub Pages on every push to `main` and every week. Safari is
-probed by the `status-safari` job on macOS, whose results are merged by the
-`pages` job.
+The `pages` job of [pages.yml](../.github/workflows/pages.yml) runs the tool
+with Node.js 24 and 26 (and probes Node.js 22 by path), and publishes
+`dist/site` to GitHub Pages every day, from the `main` branch. It takes hours,
+so it does not run on a push: start the workflow by hand to publish a change at
+once. Safari is probed by the `status-safari` job on macOS, whose results are
+merged by the `pages` job.
