@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.1.0
+
+Released 2026-12-26
 
 - **Breaking change:** `verifyCoseSign1`, `verifyCwt`, `decodeCoseSign1Header`
   and `decodeCwtHeader` reject a message of more than 1,048,576 octets (1 MiB)
