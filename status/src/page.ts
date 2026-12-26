@@ -19,6 +19,7 @@ import type {
   Check,
   Feature,
   ProbeResult,
+  Source,
   Status,
   WebpqcOperation,
   WebpqcResult,
@@ -93,6 +94,12 @@ const TEXT = {
     check: "check",
     withFlag: "with a flag",
     probeDate: "The date of the probe",
+    packages: "Packages",
+    source: "Source",
+    sourceTitle:
+      "The revision of the repository whose sources were probed: they may be later than the releases of these versions",
+    probedRuntimes: "Runtimes",
+    sourceNotRecorded: "not recorded: probed by an earlier build",
     feature: "Feature",
     algorithm: "Algorithm",
     on: (feature: string, runtime: string, flags: string | undefined) =>
@@ -186,6 +193,12 @@ const TEXT = {
     check: "check",
     withFlag: "フラグ付き",
     probeDate: "調査日",
+    packages: "パッケージ",
+    source: "ソース",
+    sourceTitle:
+      "調査したソースのリポジトリのリビジョン: これらのバージョンのリリースより後の変更を含むことがあります",
+    probedRuntimes: "ランタイム",
+    sourceNotRecorded: "記録なし: 以前のビルドによる調査のため",
     feature: "機能",
     algorithm: "アルゴリズム",
     on: (feature: string, runtime: string, flags: string | undefined) =>
@@ -335,6 +348,34 @@ function el(
   }
   node.append(...children.filter((c) => c !== undefined));
   return node;
+}
+
+/** The repository, whose revisions the results name. */
+const REPO = "https://github.com/dajiaji/webpqc";
+
+/**
+ * The page of a revision. None for one which is not a commit: of sources
+ * with changes which were not committed (`-dirty`), or `unknown`.
+ */
+function revisionHref(revision: string): string | undefined {
+  return /^[0-9a-f]{7,40}$/.test(revision)
+    ? `${REPO}/commit/${revision}`
+    : undefined;
+}
+
+function revisionLink(revision: string): HTMLElement {
+  const href = revisionHref(revision);
+  const code = el("code", {}, revision);
+  return href === undefined ? code : el("a", { href }, code);
+}
+
+/** Makes the links of `selector` those to the revision, where it has a page. */
+function linkRevision(selector: string, revision: string): void {
+  const href = revisionHref(revision);
+  for (const node of document.querySelectorAll(selector)) {
+    if (href === undefined) node.removeAttribute("href");
+    else node.setAttribute("href", href);
+  }
 }
 
 function byId(id: string): HTMLElement {
@@ -1020,11 +1061,22 @@ function renderBundleTab(): void {
   for (const node of document.querySelectorAll<HTMLElement>("[data-bundle]")) {
     node.hidden = bundleData === undefined;
   }
+  // esbuild, and its options if the benchmark gave them after it.
+  const [, bundler, bundlerOptions] =
+    /^(\S+) \((.*)\)$/.exec(bundleData?.bundler ?? "") ?? [];
+  const fields: Record<string, string | undefined> = {
+    // The date and Node.js are not in the results of an earlier benchmark.
+    measuredAt: bundleData?.measuredAt,
+    revision: bundleData?.revision,
+    bundler: bundler ?? bundleData?.bundler,
+    bundlerOptions,
+    node: bundleData?.node,
+    liboqsVersion: bundleData?.liboqsVersion,
+  };
   for (
     const node of document.querySelectorAll<HTMLElement>("[data-bundle-if]")
   ) {
-    // The date, which the results of an earlier benchmark do not have.
-    node.hidden = bundleData?.measuredAt === undefined;
+    node.hidden = fields[node.dataset.bundleIf ?? ""] === undefined;
   }
   for (
     const node of document.querySelectorAll<HTMLElement>(
@@ -1038,9 +1090,9 @@ function renderBundleTab(): void {
   for (
     const node of document.querySelectorAll<HTMLElement>("[data-bundle-field]")
   ) {
-    const field = node.dataset.bundleField as keyof BundleData;
-    node.textContent = String(bundleData[field] ?? "");
+    node.textContent = fields[node.dataset.bundleField ?? ""] ?? "";
   }
+  linkRevision("a[data-bundle-revision]", bundleData.revision);
 }
 for (const button of switches) {
   button.addEventListener("click", () => {
@@ -1185,32 +1237,37 @@ function renderPerfTab(): void {
   ) {
     node.hidden = perfLoaded && runs.length < 2;
   }
-  // The machine, and the runner of GitHub Actions, which may not be known.
-  const { cores, memory, runner } = perfData ?? {};
-  const shown: Record<string, boolean> = {
-    // The date, which the results of an earlier benchmark do not have.
-    date: perfData?.measuredAt !== undefined,
-    machine: cores !== undefined && memory !== undefined,
-    runner: runner !== undefined,
-    image: runner?.image !== undefined,
+  // What the results of an earlier benchmark do not have is undefined, as
+  // are the runner of GitHub Actions elsewhere and what is not known of the
+  // machine.
+  const { cores, memory, runner, timing } = perfData ?? {};
+  const fields: Record<string, string | undefined> = {
+    measuredAt: perfData?.measuredAt,
+    revision: perfData?.revision,
+    runtime: perfData &&
+      `${perfData.runtime.name} ${perfData.runtime.version}`,
+    platform: perfData?.platform,
+    os: perfData?.os,
+    kernel: perfData?.kernel,
+    cpu: perfData?.cpu,
+    // None of them is not said: the list names only those which matter.
+    cpuFeatures: perfData?.cpuFeatures?.join(", ") || undefined,
+    liboqsVersion: perfData?.liboqsVersion,
+    cores: cores?.toString(),
+    memory: memory === undefined ? undefined : (memory / 2 ** 30).toFixed(1),
+    runner: runner?.environment,
+    image: runner?.image,
+    time: timing?.time.toString(),
+    warmup: timing?.warmup.toString(),
+    rounds: timing?.rounds.toString(),
+    message: timing?.message.toString(),
   };
   for (
     const node of document.querySelectorAll<HTMLElement>("[data-perf-if]")
   ) {
-    node.hidden = !shown[node.dataset.perfIf ?? ""];
+    node.hidden = fields[node.dataset.perfIf ?? ""] === undefined;
   }
   if (perfData === undefined) return;
-  const fields: Record<string, string | undefined> = {
-    measuredAt: perfData.measuredAt,
-    revision: perfData.revision,
-    runtime: `${perfData.runtime.name} ${perfData.runtime.version}`,
-    platform: perfData.platform,
-    cpu: perfData.cpu,
-    liboqsVersion: perfData.liboqsVersion,
-    cores: cores?.toString(),
-    memory: memory === undefined ? undefined : (memory / 2 ** 30).toFixed(1),
-    image: runner?.image,
-  };
   for (
     const node of document.querySelectorAll<HTMLElement>("[data-perf-field]")
   ) {
@@ -1219,6 +1276,7 @@ function renderPerfTab(): void {
   for (const node of document.querySelectorAll("a[data-perf-run]")) {
     if (runner) node.setAttribute("href", runner.url);
   }
+  linkRevision("a[data-perf-revision]", perfData.revision);
 }
 for (const button of runtimeSwitches) {
   button.addEventListener("click", () => {
@@ -1244,11 +1302,82 @@ const results = await load<{ runtimes: Record<string, ProbeResult> }>(
 );
 const cols = columns(results?.runtimes ?? {}, undefined);
 
+/** A fact of a list of them: what it is, and its value. */
+function fact(
+  name: string,
+  value: (Node | string)[],
+  attrs: Record<string, string | undefined> = {},
+): HTMLElement {
+  return el("div", {}, el("dt", {}, name), el("dd", attrs, ...value));
+}
+
+/**
+ * The versions of the packages which the runtimes were probed with, and the
+ * revision of their sources: once if all the results have the same ones, and
+ * else for each set of runtimes, as a run can probe only some of them.
+ * Nothing if no result has them.
+ */
+function renderSources(): void {
+  const sets = new Map<string, { source?: Source; runtimes: Set<string> }>();
+  for (const [, data, kind] of [...cols.browsers, ...cols.servers]) {
+    if (data === undefined) continue;
+    const { source, runtime } = data;
+    const key = source === undefined
+      ? ""
+      : JSON.stringify([source.revision, Object.entries(source.packages)]);
+    const set = sets.get(key) ?? { source, runtimes: new Set() };
+    // As the header of its column tells it from the others: workerd has a
+    // column without the flag, and one with it.
+    set.runtimes.add(
+      kind === "you"
+        ? t().yourBrowser
+        : `${runtime.name} ${runtime.version}`.trim() +
+          (runtime.flags ? ` (${t().withFlag})` : ""),
+    );
+    sets.set(key, set);
+  }
+  const list = [...sets.values()];
+  const container = byId("webpqc-sources");
+  if (!list.some((set) => set.source !== undefined)) {
+    container.replaceChildren();
+    return;
+  }
+  // The one of the most runtimes first, and those without one last.
+  list.sort((a, b) =>
+    Number(a.source === undefined) - Number(b.source === undefined) ||
+    b.runtimes.size - a.runtimes.size
+  );
+  container.replaceChildren(...list.map(({ source, runtimes }) => {
+    const facts = el("dl", { class: "facts" });
+    if (source === undefined) {
+      facts.append(fact(t().packages, [t().sourceNotRecorded]));
+    } else {
+      facts.append(
+        fact(
+          t().packages,
+          Object.entries(source.packages).map(([name, version]) =>
+            el("span", {}, `@webpqc/${name} `, el("strong", {}, version))
+          ),
+          { class: "list" },
+        ),
+        fact(t().source, [revisionLink(source.revision)], {
+          title: t().sourceTitle,
+        }),
+      );
+    }
+    if (list.length > 1) {
+      facts.append(fact(t().probedRuntimes, [[...runtimes].join(", ")]));
+    }
+    return facts;
+  }));
+}
+
 function render(): void {
   for (const kind of KINDS) {
     renderNative(kind, cols[kind]);
     renderWebpqc(kind, cols[kind]);
   }
+  renderSources();
 }
 render();
 
@@ -1309,4 +1438,6 @@ checkYou = async () => {
     youState = "idle";
   }
   for (const update of onYou) update();
+  // This browser was probed with the packages of this page.
+  renderSources();
 };

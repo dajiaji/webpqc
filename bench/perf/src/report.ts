@@ -45,7 +45,16 @@ export interface Meta {
   /** The Node.js which ran the tool, and the measurement if `runtime` is it. */
   node: string;
   platform: string;
+  /** The operating system, e.g. `Ubuntu 24.04.3 LTS`. */
+  os: string;
+  /** The release of its kernel. */
+  kernel: string;
   cpu: string;
+  /**
+   * The instruction set extensions of the processor which matter to the
+   * numbers, e.g. `AVX2`: undefined where they are not known.
+   */
+  cpuFeatures?: string[];
   /** The number of logical cores which Node.js can use. */
   cores: number;
   /** Total memory of the machine, in bytes. */
@@ -160,9 +169,12 @@ export function toMarkdown(
     `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
     `- JOSE suites (\`jws-*\`, \`jwt-*\`, \`import+jwt-*\` and \`thumbprint\`): ${BASE.name} and ${NATIVE.name} are \`@webpqc/jose\` with the signers and the verifiers of \`@webpqc/mldsa\`, with \`forceFallback: true\` and no fallback; a key is a JWK`,
     `- panva/jose: \`jose@${meta.panvaVersion}\`, which signs and verifies with the Web Cryptography API of the runtime; the JOSE suites only`,
-    `- Runtime: ${meta.runtime.name} ${meta.runtime.version} (${meta.platform}), ${meta.cpu}, ${meta.cores} logical cores, ${
+    `- Runtime: ${meta.runtime.name} ${meta.runtime.version} (${meta.platform}), ${meta.cpu}${
+      meta.cpuFeatures?.length ? ` (${meta.cpuFeatures.join(", ")})` : ""
+    }, ${meta.cores} logical cores, ${
       (meta.memory / 2 ** 30).toFixed(1)
     } GiB memory`,
+    `- OS: ${meta.os}, kernel ${meta.kernel}`,
     ...(meta.runner === undefined ? [] : [
       `- Runner: GitHub Actions (${meta.runner.environment}${
         meta.runner.image === undefined ? "" : `, image ${meta.runner.image}`

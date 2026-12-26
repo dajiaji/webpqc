@@ -60,12 +60,26 @@ and Edge (with [Playwright](https://playwright.dev/)),
 macOS, with `safaridriver`), and the browser which opens the page. A runtime
 which is not installed is skipped.
 
+The probe is bundled with `@webpqc/*` from the sources of this repository, not
+from the released packages. Each result records the version of each package (in
+its `deno.json`) and the revision of the repository, with `-dirty` if the
+packages or the tool had changes which were not committed. The page shows them
+above the tables of webpqc: once if all the runtimes were probed with the same
+sources, and else for each set of runtimes, as a run can probe only some of
+them. The sources at a revision may be later than the release of the version.
+
 The page also shows bundle sizes and performance, taken from the results of the
 [bundle size benchmark](../bench/bundle/) (esbuild) and the
 [performance benchmark](../bench/perf/) (Chrome, Node.js, Deno and Bun). Both
 are shown for the two variants of `@webpqc/*` which an application chooses
 between: _native-only_, which passes no fallback, and _with TS fallback_.
-Without those results, the page leaves them out.
+Without those results, the page leaves them out. Above each table is what the
+benchmark recorded of how it was measured: for the sizes, the bundler with its
+version and options; for the performance, the runtime, the processor (with the
+instruction set extensions which the benchmark can tell on Linux), the memory,
+the operating system, the runner of GitHub Actions if it ran there, and the
+measurement time. What the results of an earlier benchmark do not have is left
+out.
 
 ## Usage
 

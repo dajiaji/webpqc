@@ -573,6 +573,40 @@
       color: var(--muted);
       font-size: 13px;
     }
+    /* What the results of a tab were made with: short facts, each with its
+       name, which wrap as the words of a line do. */
+    .facts {
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      font-size: 13px;
+      gap: 4px 22px;
+      margin: 14px 0 0;
+    }
+    .facts + .facts {
+      margin-top: 8px;
+    }
+    .facts > div {
+      display: flex;
+      gap: 7px;
+    }
+    .facts dt {
+      flex: none;
+      font-weight: 600;
+    }
+    .facts dd {
+      color: var(--lead);
+      margin: 0;
+    }
+    .facts dd.list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 14px;
+    }
+    .facts strong {
+      color: var(--fg);
+      font-weight: 600;
+    }
     .scroll {
       background: var(--bg-elev);
       border: 1px solid var(--line);
@@ -1057,6 +1091,8 @@
           <span><span class="cell fail">failed</span> エラー</span>
           <span><span class="cell unknown">not run</span> 未実行</span>
         </p>
+        <!-- The versions of the packages which were probed. -->
+        <div id="webpqc-sources"></div>
 
         <h2>Browsers</h2>
         <div class="scroll">
@@ -1101,6 +1137,38 @@
             brotli
           </button>
         </div>
+        <dl class="facts" data-bundle hidden>
+          <div>
+            <dt><span data-l="en">Bundler</span><span data-l="ja">バンドラー</span></dt>
+            <dd>
+              <strong data-bundle-field="bundler"></strong>
+              <span data-bundle-if="bundlerOptions" hidden>(<span data-bundle-field="bundlerOptions"></span>)</span>
+            </dd>
+          </div>
+          <div>
+            <dt>liboqs</dt>
+            <dd>@oqs/liboqs-js <strong data-bundle-field="liboqsVersion"></strong></dd>
+          </div>
+          <div>
+            <dt><span data-l="en">Checked</span><span data-l="ja">検証</span></dt>
+            <dd data-bundle-verified="true" hidden>
+              <span data-l="en">by running the bundles against each other<span data-bundle-if="node" hidden>, on Node.js <span data-bundle-field="node"></span></span></span>
+              <span data-l="ja">バンドル同士を組み合わせて実行<span data-bundle-if="node" hidden>（Node.js <span data-bundle-field="node"></span>）</span></span>
+            </dd>
+            <dd data-bundle-verified="false" hidden>
+              <span data-l="en">not run</span>
+              <span data-l="ja">未実行</span>
+            </dd>
+          </div>
+          <div>
+            <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
+            <dd><a data-bundle-revision><code data-bundle-field="revision"></code></a></dd>
+          </div>
+          <div data-bundle-if="measuredAt" hidden>
+            <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
+            <dd data-bundle-field="measuredAt"></dd>
+          </div>
+        </dl>
         <div class="scroll">
           <table id="bundle-sizes" class="sizes"></table>
         </div>
@@ -1139,6 +1207,67 @@
             Bun
           </button>
         </div>
+        <dl class="facts" data-perf hidden>
+          <div>
+            <dt><span data-l="en">Runtime</span><span data-l="ja">ランタイム</span></dt>
+            <dd><strong data-perf-field="runtime"></strong></dd>
+          </div>
+          <div>
+            <dt>CPU</dt>
+            <dd>
+              <strong data-perf-field="cpu"></strong><span data-perf-if="cores" hidden>,
+                <span data-l="en"><span data-perf-field="cores"></span> logical cores</span><span data-l="ja">論理コア <span data-perf-field="cores"></span></span></span><span data-perf-if="cpuFeatures" hidden>,
+                <span data-perf-field="cpuFeatures"></span></span>
+            </dd>
+          </div>
+          <div data-perf-if="memory" hidden>
+            <dt><span data-l="en">Memory</span><span data-l="ja">メモリ</span></dt>
+            <dd><span data-perf-field="memory"></span> GiB</dd>
+          </div>
+          <div>
+            <dt>OS</dt>
+            <dd>
+              <span data-perf-if="os" hidden><span data-perf-field="os"></span>,</span>
+              <span data-perf-field="platform"></span><span data-perf-if="kernel" hidden>,
+                <span data-l="en">kernel</span><span data-l="ja">カーネル</span>
+                <span data-perf-field="kernel"></span></span>
+            </dd>
+          </div>
+          <div data-perf-if="runner" hidden>
+            <dt><span data-l="en">Runner</span><span data-l="ja">ランナー</span></dt>
+            <dd>
+              GitHub Actions (<span data-perf-field="runner"></span><span data-perf-if="image" hidden>,
+                <span data-l="en">image</span><span data-l="ja">イメージ</span>
+                <span data-perf-field="image"></span></span>),
+              <a data-perf-run><span data-l="en">this run</span><span data-l="ja">この実行</span></a>
+            </dd>
+          </div>
+          <div data-perf-if="time" hidden>
+            <dt><span data-l="en">Timing</span><span data-l="ja">測定条件</span></dt>
+            <dd>
+              <span data-l="en"><span data-perf-field="time"></span> ms per library in
+                <span data-perf-field="rounds"></span> rounds, after
+                <span data-perf-field="warmup"></span> ms of warm-up; a message of
+                <span data-perf-field="message"></span> bytes</span>
+              <span data-l="ja">ライブラリごとに <span data-perf-field="time"></span> ms（<span
+                  data-perf-field="rounds"
+                ></span> ラウンド）、ウォームアップ <span data-perf-field="warmup"></span> ms、メッセージ
+                <span data-perf-field="message"></span> バイト</span>
+            </dd>
+          </div>
+          <div>
+            <dt>liboqs</dt>
+            <dd>@oqs/liboqs-js <strong data-perf-field="liboqsVersion"></strong></dd>
+          </div>
+          <div>
+            <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
+            <dd><a data-perf-revision><code data-perf-field="revision"></code></a></dd>
+          </div>
+          <div data-perf-if="measuredAt" hidden>
+            <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
+            <dd data-perf-field="measuredAt"></dd>
+          </div>
+        </dl>
         <div class="scroll">
           <table id="perf-speeds" class="sizes"></table>
         </div>
