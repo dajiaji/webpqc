@@ -1,15 +1,20 @@
 // Key encapsulation with X-Wing, a PQ/T hybrid KEM of ML-KEM-768 and X25519:
 // the shared secret is safe as long as one of the two is.
 //
-// Pass the ML-KEM-768 and X25519 functions to @webpqc/hybridkem. Each ML-KEM
-// callback supplies a TypeScript fallback for runtimes without ML-KEM-768.
+// Each operation uses the X-Wing (MLKEM768-X25519) of the Web Cryptography API
+// when available. The fallback does the same with ML-KEM-768 and X25519, for
+// the runtimes without X-Wing: `pq.fallback` provides a TypeScript
+// implementation of ML-KEM-768 for those without ML-KEM-768 either.
 import {
-  createHybridKemDecapsulator,
-  createHybridKemEncapsulator,
+  createMlKem768X25519Decapsulator,
+  createMlKem768X25519Encapsulator,
   createX25519Decapsulator,
   createX25519Encapsulator,
   deriveX25519KeyPair,
-  generateHybridKemKeyPair,
+  generateMlKem768X25519KeyPair,
+  hybridKemDecap,
+  hybridKemEncap,
+  hybridKemKeyGen,
 } from "@webpqc/hybridkem";
 import {
   createMlKem768Decapsulator,
@@ -21,27 +26,32 @@ import {
 } from "@webpqc/mlkem";
 
 // The recipient generates a key pair, and shares the public key with the
-// sender.
-const [pkR, skR] = await generateHybridKemKeyPair(
-  (seed) => deriveMlKem768KeyPair(seed, { fallback: mlKem768KeyGen }),
-  deriveX25519KeyPair,
-);
+// sender. The private key is a 32-octet seed.
+const [pkR, skR] = await generateMlKem768X25519KeyPair({
+  fallback: hybridKemKeyGen(deriveMlKem768KeyPair, deriveX25519KeyPair, {
+    pq: { fallback: mlKem768KeyGen },
+  }),
+});
 
 // The sender encapsulates to the public key, and shares only the ciphertext
 // with the recipient.
-const sender = await createHybridKemEncapsulator(
-  pkR,
-  (pk) => createMlKem768Encapsulator(pk, { fallback: mlKem768Encap }),
-  createX25519Encapsulator,
-);
+const sender = await createMlKem768X25519Encapsulator(pkR, {
+  fallback: hybridKemEncap(
+    createMlKem768Encapsulator,
+    createX25519Encapsulator,
+    { pq: { fallback: mlKem768Encap } },
+  ),
+});
 const [ct, ssS] = await sender.encap();
 
 // The recipient decapsulates the ciphertext with the private key.
-const recipient = await createHybridKemDecapsulator(
-  skR,
-  (sk) => createMlKem768Decapsulator(sk, { fallback: mlKem768Decap }),
-  createX25519Decapsulator,
-);
+const recipient = await createMlKem768X25519Decapsulator(skR, {
+  fallback: hybridKemDecap(
+    createMlKem768Decapsulator,
+    createX25519Decapsulator,
+    { pq: { fallback: mlKem768Decap } },
+  ),
+});
 const ssR = await recipient.decap(ct);
 // Erase the private key which the decapsulator holds.
 recipient.destroy();
