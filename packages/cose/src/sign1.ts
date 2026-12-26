@@ -1,6 +1,6 @@
 import { algorithm } from "./alg.ts";
 import { decode, encode, type Fields, fields, isLabel } from "./cbor.ts";
-import { bytes, check, own } from "./errors.ts";
+import { bytes, check, own, size } from "./errors.ts";
 
 /** A signer bound to a trusted algorithm, using the empty context. */
 export interface CoseSigner {
@@ -34,8 +34,16 @@ export interface CoseSign1SignOptions {
   detached?: boolean;
 }
 
+/** Options for reading a message which is not verified yet. */
+export interface CoseDecodeOptions {
+  /** The most octets the message may have. Defaults to 1,048,576 (1 MiB).
+   * Pass Infinity for no limit.
+   */
+  maxLength?: number;
+}
+
 /** A detached message requires the exact original payload. */
-export interface CoseSign1VerifyOptions {
+export interface CoseSign1VerifyOptions extends CoseDecodeOptions {
   /** Require this exact protected RFC 9596 type (label 16). */
   typ?: number | string;
   externalAad?: Uint8Array;
@@ -116,9 +124,14 @@ export async function signCoseSign1(
   if (extra) {
     for (const [label, value] of extra) p.set(label, value);
   }
-  check(p.get(1) === alg.id, "wrong signing algorithm");
-  validate(p, u);
+  // Check the headers as they are serialized, not the caller's objects: a Map
+  // or an array which answers differently each time is otherwise signed
+  // unchecked. This also snapshots both maps before calling an async signer.
   const raw = encode(p);
+  const unprotected = fields(encode(u));
+  const serialized = fields(raw);
+  check(serialized.get(1) === alg.id, "wrong signing algorithm");
+  validate(serialized, unprotected);
   const content = new Uint8Array(bytes(payload, "payload"));
   const detached = own(opts, "detached") ?? false;
   const tagged = own(opts, "tagged") ?? true;
@@ -126,8 +139,6 @@ export async function signCoseSign1(
     typeof tagged === "boolean" && typeof detached === "boolean",
     "invalid COSE options",
   );
-  // Snapshot the unprotected map as well, before calling an async signer.
-  const unprotected = fields(encode(u));
   const sig = await signer.sign(
     structure(raw, content, own(opts, "externalAad")),
   );
@@ -139,7 +150,21 @@ export async function signCoseSign1(
   ], tagged ? [18] : []);
 }
 
-function parse(input: Uint8Array, cwt: boolean) {
+function parse(
+  input: Uint8Array,
+  opts: CoseDecodeOptions | undefined,
+  cwt: boolean,
+) {
+  // Reject a message which is too long before copying or decoding it. A
+  // detached payload is the caller's own and is not counted.
+  const limit = own(opts, "maxLength");
+  const max = limit === undefined ? 1048576 : limit;
+  check(
+    typeof max === "number" &&
+      (Number.isSafeInteger(max) && max >= 0 || max === Infinity),
+    "invalid maxLength",
+  );
+  check(size(bytes(input, "CBOR input")) <= max, "COSE message too long");
   const tags: number[] = [];
   const message = decode(input, tags);
   // RFC 8392 Section 7.2 permits an untagged message when the application
@@ -165,12 +190,29 @@ function parse(input: Uint8Array, cwt: boolean) {
 }
 
 /** Read unverified headers for trusted key lookup. Neither map is authenticated. */
-export function decodeCoseSign1Header(input: Uint8Array): CoseHeaders {
-  return decodeHeaders(input, false);
+export function decodeCoseSign1Header(input: Uint8Array): CoseHeaders;
+/** Read unverified headers of a message of at most `maxLength` octets. */
+export function decodeCoseSign1Header(
+  input: Uint8Array,
+  opts?: CoseDecodeOptions,
+): CoseHeaders;
+export function decodeCoseSign1Header(
+  input: Uint8Array,
+  opts?: CoseDecodeOptions,
+): CoseHeaders {
+  return decodeHeaders(input, opts, false);
 }
 
-export function decodeHeaders(input: Uint8Array, cwt: boolean): CoseHeaders {
-  const { protectedHeader, unprotectedHeader, payload } = parse(input, cwt);
+export function decodeHeaders(
+  input: Uint8Array,
+  opts: CoseDecodeOptions | undefined,
+  cwt: boolean,
+): CoseHeaders {
+  const { protectedHeader, unprotectedHeader, payload } = parse(
+    input,
+    opts,
+    cwt,
+  );
   check(!cwt || payload !== null, "CWT requires an embedded payload");
   return { protectedHeader, unprotectedHeader };
 }
@@ -197,7 +239,7 @@ export async function verify(
     protectedBytes,
     payload,
     signature,
-  } = parse(input, cwt);
+  } = parse(input, opts, cwt);
   check(protectedHeader.get(1) === alg.id, "wrong verification algorithm");
   const typ = cwt ? undefined : own(opts, "typ");
   if (typ !== undefined) check(protectedHeader.get(16) === typ, "wrong typ");
