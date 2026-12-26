@@ -2,9 +2,14 @@
   "name": "webpqc-ci",
   "private": true,
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@fastly/js-compute": "4.4.2",
+    "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
     "typedoc": "0.28.20",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
   }
 }

@@ -1,6 +1,7 @@
 # Built from the npm package by the CI workflows (see the root deno.json).
 /paseto.js
 /browsers/pages/src/paseto.js
+# Left by the builds and the test runs made before these tests were run from a
+# copy under npm/test/ (see dnt.ts). Nothing writes them any more.
 /browsers/test-results/
-# The package built by dnt, for the Cloudflare Workers test (see dnt.ts).
 /cloudflare/src/paseto/

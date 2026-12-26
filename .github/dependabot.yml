@@ -1,11 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    directory: "/packages/mlkem/test/runtimes/browsers/"
-    schedule:
-      interval: "daily"
-  - package-ecosystem: "npm"
-    directory: "/packages/mlkem/test/runtimes/cloudflare/"
+    directory: "/npm/"
     schedule:
       interval: "daily"
   - package-ecosystem: "npm"

@@ -37,83 +37,11 @@ jobs:
         run: npm ci
       - name: Add npm binaries to PATH
         run: echo "${GITHUB_WORKSPACE}/npm/node_modules/.bin" >> "$GITHUB_PATH"
-      - name: Build the test page for mlkem
-        run: deno task minify:webpqc-mlkem > packages/mlkem/test/runtimes/browsers/pages/src/mlkem.js
-      - name: Run Playwright tests against the local test page
-        working-directory: ./packages/mlkem/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install-deps
-          npx playwright install
-          npx playwright test
-      - name: Build the test page for mldsa
-        run: deno task minify:webpqc-mldsa > packages/mldsa/test/runtimes/browsers/pages/src/mldsa.js
-      - name: Run Playwright tests against the local test page for mldsa
-        working-directory: ./packages/mldsa/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
-      - name: Build the test page for hqc
-        run: deno task minify:webpqc-hqc > packages/hqc/test/runtimes/browsers/pages/src/hqc.js
-      - name: Run Playwright tests against the local test page for hqc
-        working-directory: ./packages/hqc/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
-      - name: Build the test page for slhdsa
-        run: deno task minify:webpqc-slhdsa > packages/slhdsa/test/runtimes/browsers/pages/src/slhdsa.js
-      - name: Run Playwright tests against the local test page for slhdsa
-        working-directory: ./packages/slhdsa/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
-      - name: Build the test page for fndsa
-        run: deno task minify:webpqc-fndsa > packages/fndsa/test/runtimes/browsers/pages/src/fndsa.js
-      - name: Run Playwright tests against the local test page for fndsa
-        working-directory: ./packages/fndsa/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
-      - name: Build the test page for jose
-        run: deno task minify:webpqc-jose > packages/jose/test/runtimes/browsers/pages/src/jose.js
-      - name: Run Playwright tests against the local test page for jose
-        working-directory: ./packages/jose/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
-      - name: Build COSE test bundles
-        run: deno task bundle:cose
-      - name: Test COSE signatures in browsers
-        working-directory: ./packages/cose/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
-      # The post-quantum component is not a part of hybridkem: ML-KEM is
-      # bundled next to it.
-      - name: Build the test page for hybridkem
-        run: |
-          deno task minify:webpqc-hybridkem > packages/hybridkem/test/runtimes/browsers/pages/src/hybridkem.js
-          deno task minify:webpqc-mlkem > packages/hybridkem/test/runtimes/browsers/pages/src/mlkem.js
-      - name: Run Playwright tests against the local test page for hybridkem
-        working-directory: ./packages/hybridkem/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
-      - name: Build the test page for paseto
-        run: deno task minify:webpqc-paseto > packages/paseto/test/runtimes/browsers/pages/src/paseto.js
-      - name: Run Playwright tests against the local test page for paseto
-        working-directory: ./packages/paseto/test/runtimes/browsers
-        run: |
-          npm ci
-          npx playwright install
-          npx playwright test
+      - name: Install Playwright browsers
+        working-directory: ./npm
+        run: npx playwright install --with-deps
+      - name: Run test
+        run: deno task test:browsers
 
   # Safari is only on macOS: it is probed there for the status page, and the
   # result is handed to the job which publishes the page. It also runs when

@@ -26,6 +26,7 @@ try {
 
 // pre build steps
 await emptyDir(`../../npm/${dirName}`);
+await emptyDir(`../../npm/test/${dirName}/runtimes/browsers`);
 await emptyDir(`../../npm/test/${dirName}/runtimes/cloudflare`);
 
 // The directories in the Cloudflare Workers test which hold the built
@@ -33,9 +34,9 @@ await emptyDir(`../../npm/test/${dirName}/runtimes/cloudflare`);
 const BUILT_PACKAGE_DIR = "hybridkem";
 const BUILT_ML_KEM_DIR = "mlkem";
 
-// Directories of the runtime tests which are installed or generated locally.
-// They are left as they are: the build neither removes nor copies them. The
-// built package is placed separately at the end.
+// Directories of the runtime tests which are generated locally. They are left
+// as they are: the build neither removes nor copies them. The built package
+// is placed separately at the end.
 const LOCAL_ONLY = new Set([
   "node_modules",
   ".wrangler",
@@ -163,6 +164,14 @@ await build({
 });
 
 // post build steps
+// The tests for the browsers and Cloudflare Workers are run from a copy under
+// npm/test/: what they are run with (Playwright, Vitest and Wrangler) is
+// installed once for all the packages, in npm/node_modules (see
+// npm/package.json), which is found from there and not from the sources.
+copyTestFiles(
+  "test/runtimes/browsers",
+  `../../npm/test/${dirName}/runtimes/browsers`,
+);
 copyTestFiles(
   "test/runtimes/cloudflare",
   `../../npm/test/${dirName}/runtimes/cloudflare`,
@@ -240,18 +249,12 @@ for (const dir of ["esm"]) {
 
 // The Cloudflare Workers test imports the package built above, rather than
 // one from the npm registry, so that it tests the current sources. It is
-// placed both in the copy of the test under npm/test/, which the CI uses, and
-// in the test directory of the sources (ignored by Git), so that the test
-// also runs from there. The built package of ML-KEM, which the test uses as
-// the post-quantum component, is placed next to it for the same reason.
-const builtPackageDirs = [
-  `../../npm/test/${dirName}/runtimes/cloudflare`,
-  "test/runtimes/cloudflare",
-];
-for (const dir of builtPackageDirs) {
-  await replaceDir(`${outDir}/esm`, `${dir}/src/${BUILT_PACKAGE_DIR}`);
-  await replaceDir(
-    `../../npm/${ML_KEM_DIR}/esm`,
-    `${dir}/src/${BUILT_ML_KEM_DIR}`,
-  );
-}
+// placed in the copy of the test under npm/test/. The built package of
+// ML-KEM, which the test uses as the post-quantum component, is placed next
+// to it for the same reason.
+const builtPackageDir = `../../npm/test/${dirName}/runtimes/cloudflare/src`;
+await replaceDir(`${outDir}/esm`, `${builtPackageDir}/${BUILT_PACKAGE_DIR}`);
+await replaceDir(
+  `../../npm/${ML_KEM_DIR}/esm`,
+  `${builtPackageDir}/${BUILT_ML_KEM_DIR}`,
+);
