@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.3.0
+
+Released 2026-12-26
 
 - Breaking change. All factories, including `derive*KeyPair`, require an
   explicit `fallback` while native support is unavailable. Pass the matching
