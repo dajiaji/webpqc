@@ -24,6 +24,9 @@
   runtime which has neither function. A minified bundle grows by about 190 bytes
   for what encodes (270 bytes for one which does nothing but `exportPublicJwk`
   or `exportPrivateJwk`), and by about 280 bytes for what decodes.
+- `verifyJws` and `verifyJwt` with the option `typ` compare "typ" of the header
+  with it as a string first, and as media types only if the two differ. What is
+  accepted does not change.
 
 ## Version 0.2.0
 
