@@ -77,6 +77,7 @@ npm start -- --filter jose
 npm start -- --runtime deno --json results.deno.json
 npm start -- --runtime bun --json results.bun.json
 npm start -- --runtime chrome --json results.chrome.json
+npm start -- --by-message --json results.message.json
 ```
 
 Use `npm start -- --help` for all options and `npm run typecheck` to type-check
@@ -150,6 +151,37 @@ runtime which does not have ML-DSA in its Web Cryptography API, only
   them compute the same JWK Thumbprint, and that each verifies the JWS and the
   JWT of every library, and rejects the JWS with another payload and the JWT for
   another audience.
+
+## By message size
+
+`--by-message` compares the two variants of `@webpqc/*` with each other, by the
+length of the message, instead of the libraries. Which of the two is faster
+depends on it: a call of the Web Cryptography API has a cost of its own, and the
+message is hashed by the runtime or in TypeScript. It tells an application
+whether to force the TypeScript implementation (`forceFallback: true`) for the
+messages which it has.
+
+```sh
+npm start -- --by-message
+npm start -- --by-message --runtime deno --json results.message.deno.json
+npm start -- --by-message --filter mldsa65 --message 32 --message 4096
+```
+
+- It measures `sign` and `verify` of ML-DSA and SLH-DSA, as
+  `webpqc (TS fallback)` and `webpqc (native-only)` only, with each length:
+  10, 100, 1,000, 10,000, 100,000 and 1,000,000 bytes by default, or those of
+  `--message`, which is repeatable here.
+- A suite which the runtime does not have in its Web Cryptography API is left
+  out, as there is nothing to compare: all of SLH-DSA on Node.js, for example.
+- Signing with the SLH-DSA `s` parameter sets is left out: it takes seconds, of
+  which hashing a megabyte is about a hundredth at most, so that the length of
+  the message does not change what the benchmark without `--by-message` says of
+  it. Their verification is measured.
+- The libraries are checked for interoperability with a message of each length.
+- A key encapsulation mechanism takes no message: there is nothing to compare by
+  it for ML-KEM.
+- The results have the length of the message with each operation (`message`),
+  and the reports a row for each length.
 
 ## Measurement
 

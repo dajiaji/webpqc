@@ -14,6 +14,10 @@
  * `@webpqc/jose` is measured with the signers and the verifiers of
  * `@webpqc/mldsa`, and compared with `jose` (panva/jose): signing and
  * verifying JWSs and JWTs, and the JWK Thumbprint.
+ *
+ * With `--by-message`, the two variants of `@webpqc/*` are compared with
+ * each other instead, by the length of the message: which of the Web
+ * Cryptography API and the TypeScript implementation is faster depends on it.
  */
 
 import { execFileSync } from "node:child_process";
@@ -24,6 +28,7 @@ import { parseArgs } from "node:util";
 
 import { BUILD_DESCRIPTION, bundle } from "./build.ts";
 import { libsOf } from "./libs.ts";
+import type { LibId } from "./libs.ts";
 import { cpuFeatures, osName } from "./machine.ts";
 import type { LibPlan, Plan } from "./measure.ts";
 import { DIST, REPO_ROOT, TOOL_ROOT } from "./paths.ts";
@@ -31,8 +36,18 @@ import { printTable, toMarkdown } from "./report.ts";
 import type { Meta, Runner } from "./report.ts";
 import { runIn, RUNTIMES } from "./runtimes.ts";
 import type { Run, RuntimeId } from "./runtimes.ts";
-import { OPS, SUITES } from "./suites.ts";
+import {
+  MESSAGE_LENGTHS,
+  MESSAGE_OPS,
+  MESSAGE_SUITES,
+  messageOps,
+  OPS,
+  SUITES,
+} from "./suites.ts";
 import type { Op } from "./suites.ts";
+
+/** The two variants of `@webpqc/*`, which `--by-message` compares. */
+const VARIANTS: readonly LibId[] = ["@webpqc", "@webpqc/native"];
 
 const USAGE = `Usage: node src/main.ts [options]
 
@@ -49,6 +64,16 @@ Options:
   --rounds <n>        Split the measurement into <n> rounds, alternating the
                       library order between rounds (default: 4)
   --message <bytes>   Length of the message which is signed (default: 64)
+  --by-message        Compare the two variants of @webpqc/* by the length of
+                      the message, instead of the libraries: signing and
+                      verification of ML-DSA and SLH-DSA, native-only and with
+                      the TypeScript fallback, with each length. --message is
+                      then repeatable (default:
+                      ${MESSAGE_LENGTHS.join(", ")}).
+                      A suite which the runtime does not have natively is
+                      left out, as there is nothing to compare, and so is
+                      signing with the SLH-DSA "s" parameter sets, which
+                      takes seconds with any message
   --json <path>       Write the results as JSON
   --md <path>         Write the results as Markdown tables
   --keep              Keep the generated bundles under ./dist/run-*
@@ -140,7 +165,8 @@ async function main(): Promise<void> {
       time: { type: "string", default: "1000" },
       warmup: { type: "string", default: "300" },
       rounds: { type: "string", default: "4" },
-      message: { type: "string", default: "64" },
+      message: { type: "string", multiple: true },
+      "by-message": { type: "boolean", default: false },
       json: { type: "string" },
       md: { type: "string" },
       keep: { type: "boolean", default: false },
@@ -159,22 +185,35 @@ async function main(): Promise<void> {
     throw new Error(`Unknown runtime: ${opts.runtime}`);
   }
   const runtime = opts.runtime as RuntimeId;
-  const suites = SUITES.filter((s) => s.id.includes(opts.filter));
+  const byMessage = opts["by-message"];
+  const suites = (byMessage ? MESSAGE_SUITES : SUITES).filter((s) =>
+    s.id.includes(opts.filter)
+  );
   if (suites.length === 0) {
     throw new Error(`No suite matches --filter ${opts.filter}`);
   }
+  const allOps: readonly Op[] = byMessage ? MESSAGE_OPS : OPS;
   const opList: readonly Op[] = opts.op === undefined
-    ? OPS
+    ? allOps
     : [...new Set(opts.op)].map((op) => {
-      if (!(OPS as readonly string[]).includes(op)) {
-        throw new Error(`Unknown operation: ${op}`);
+      if (!(allOps as readonly string[]).includes(op)) {
+        throw new Error(
+          byMessage && (OPS as readonly string[]).includes(op)
+            ? `Not an operation of --by-message: ${op}`
+            : `Unknown operation: ${op}`,
+        );
       }
       return op as Op;
     });
   const time = integer("time", opts.time, 1);
   const warmupMs = integer("warmup", opts.warmup, 0);
   const rounds = integer("rounds", opts.rounds, 1);
-  const message = integer("message", opts.message, 0);
+  const messages = opts.message === undefined
+    ? (byMessage ? [...MESSAGE_LENGTHS] : [64])
+    : [...new Set(opts.message.map((v) => integer("message", v, 0)))];
+  if (!byMessage && messages.length > 1) {
+    throw new Error("--message is repeatable only with --by-message");
+  }
   syncSha3();
 
   // The bundles are written to a directory of this run only: another run
@@ -190,14 +229,17 @@ async function main(): Promise<void> {
       time,
       warmup: warmupMs,
       rounds,
-      message,
+      messages,
+      byMessage,
       verify: opts.verify,
     };
     for (const suite of suites) {
-      const ops = opList.filter((op) => suite.ops.includes(op));
+      const suiteOps = byMessage ? messageOps(suite) : suite.ops;
+      const ops = opList.filter((op) => suiteOps.includes(op));
       if (ops.length === 0) continue;
       const libs: LibPlan[] = [];
       for (const lib of libsOf(suite)) {
+        if (byMessage && !VARIANTS.includes(lib.id)) continue;
         const file = `${suite.id}.${lib.id.replace(/[@/]/g, "")}.mjs`;
         await writeFile(join(outDir, file), await bundle(lib.entry(suite)));
         libs.push({
@@ -253,7 +295,8 @@ async function main(): Promise<void> {
     time,
     warmup: warmupMs,
     rounds,
-    message,
+    message: messages[0],
+    ...(byMessage ? { messages } : {}),
   };
 
   const ranOps = opList.filter((op) => results.some((r) => r.op === op));

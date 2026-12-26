@@ -5,6 +5,10 @@
  * the fallbacks, forced), of `@webpqc/*` without a fallback (native-only),
  * which the Web Cryptography API of the runtime does, and of `@oqs/liboqs-js`
  * (liboqs compiled to WebAssembly).
+ *
+ * The page also shows the comparison of the first two by the length of the
+ * message, from the results of the benchmark with `--by-message`: they have
+ * a row for each length, and nothing of `@oqs/liboqs-js`.
  */
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -27,6 +31,11 @@ export interface PerfRow {
   label: string;
   /** keygen, encap, decap, import+encap, sign, verify, import+sign, ... */
   op: string;
+  /**
+   * The length of the message in bytes, in the comparison by it, which has
+   * a row for each of {@link PerfData.messages}.
+   */
+  message?: number;
   /** `@webpqc/*` in TypeScript (`forceFallback: true`). */
   ts: Speed;
   /**
@@ -117,6 +126,11 @@ export interface PerfData {
   /** Absent if the benchmark did not record all of it. */
   timing?: Timing;
   liboqsVersion: string;
+  /**
+   * The lengths of the message in bytes, in order, of the comparison by
+   * them: undefined for the other results.
+   */
+  messages?: number[];
   rows: PerfRow[];
 }
 
@@ -149,14 +163,22 @@ interface BenchResults {
     warmup?: number;
     rounds?: number;
     message?: number;
+    /** The results of the benchmark with `--by-message` only. */
+    messages?: number[];
     liboqsVersion: string;
   };
   results: {
     id: string;
     label: string;
     op: string;
+    message?: number;
     stats: Record<string, Speed | undefined>;
   }[];
+}
+
+/** A length in bytes. */
+function isLength(n: unknown): n is number {
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 }
 
 /** The timing of the benchmark, if the results have all of it. */
@@ -174,10 +196,15 @@ function speed(s: Speed): Speed {
 }
 
 /**
- * Reads the results of the benchmark at `path`. Returns undefined if it does
- * not exist. Results which cannot be read are an error.
+ * Reads the results of the benchmark at `path`: those of its comparison by
+ * the length of the message if `byMessage`, and not those otherwise. Returns
+ * undefined if it does not exist. Results which cannot be read, and those of
+ * the other kind, are an error.
  */
-async function readPerfData(path: string): Promise<PerfData | undefined> {
+async function readPerfData(
+  path: string,
+  byMessage: boolean,
+): Promise<PerfData | undefined> {
   let text: string;
   try {
     text = await readFile(path, "utf8");
@@ -189,16 +216,34 @@ async function readPerfData(path: string): Promise<PerfData | undefined> {
   if (bench.meta === undefined || !Array.isArray(bench.results)) {
     throw new Error(`${path} has no results.`);
   }
+  const { messages } = bench.meta;
+  if ((messages !== undefined) !== byMessage) {
+    throw new Error(
+      byMessage
+        ? `${path} is not of the benchmark with --by-message.`
+        : `${path} is of the benchmark with --by-message.`,
+    );
+  }
+  if (
+    messages !== undefined &&
+    !(Array.isArray(messages) && messages.every(isLength))
+  ) {
+    throw new Error(`${path} has no lengths of the message.`);
+  }
   const rows: PerfRow[] = [];
   for (const result of bench.results) {
     const ts = result.stats[TS];
     if (ts === undefined) continue;
     const native = result.stats[NATIVE] ?? result.stats[NATIVE_BEFORE];
     const wasm = result.stats[WASM];
+    if (byMessage && !isLength(result.message)) {
+      throw new Error(`${path} has a result without its message length.`);
+    }
     rows.push({
       id: result.id,
       label: result.label,
       op: result.op,
+      ...(byMessage ? { message: result.message } : {}),
       ts: speed(ts),
       ...(native ? { native: speed(native) } : {}),
       ...(wasm ? { wasm: speed(wasm) } : {}),
@@ -230,24 +275,28 @@ async function readPerfData(path: string): Promise<PerfData | undefined> {
     ...(meta.runner === undefined ? {} : { runner: meta.runner }),
     ...(measured === undefined ? {} : { timing: measured }),
     liboqsVersion: meta.liboqsVersion,
+    ...(messages === undefined ? {} : { messages }),
     rows,
   };
 }
 
 /**
  * Writes the performance of the benchmark at `paths`, on a runtime each, to
- * `out`. A path which does not exist is left out, and returned. Without any
+ * `out`: that of its comparison by the length of the message if `byMessage`.
+ * A path which does not exist is left out, and returned. Without any
  * results, it writes nothing: the page then shows no performance. Results
- * which cannot be read, and two of the same runtime, are an error.
+ * which cannot be read, those of the other kind, and two of the same runtime,
+ * are an error.
  */
 export async function writePerfData(
   paths: readonly string[],
   out: string,
+  byMessage = false,
 ): Promise<{ missing: string[] }> {
   const missing: string[] = [];
   const runs: PerfData[] = [];
   for (const path of paths) {
-    const data = await readPerfData(path);
+    const data = await readPerfData(path, byMessage);
     if (data === undefined) {
       missing.push(path);
       continue;
