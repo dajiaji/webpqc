@@ -36,3 +36,13 @@ export const PERF_RESULTS: readonly string[] = [
   "results.deno.json",
   "results.bun.json",
 ].map((name) => join(REPO_ROOT, "bench", "perf", name));
+/**
+ * The results of its comparison by the length of the message (`--by-message`),
+ * which the page shows in a tab of its own, on the same runtimes.
+ */
+export const BY_MESSAGE_RESULTS: readonly string[] = [
+  "results.message.json",
+  "results.message.chrome.json",
+  "results.message.deno.json",
+  "results.message.bun.json",
+].map((name) => join(REPO_ROOT, "bench", "perf", name));

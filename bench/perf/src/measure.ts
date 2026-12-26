@@ -47,7 +47,17 @@ export interface Plan {
   time: number;
   warmup: number;
   rounds: number;
-  message: number;
+  /**
+   * The lengths of the message which is signed, in bytes: one, or those of
+   * a comparison by it, each of which the suites are measured with.
+   */
+  messages: number[];
+  /**
+   * A comparison by the length of the message: a suite and an operation are
+   * measured only if every library of the suite can do them, as there is
+   * nothing to compare otherwise, and each result has its length.
+   */
+  byMessage: boolean;
   verify: boolean;
 }
 
@@ -303,7 +313,7 @@ async function fixtureOf(
   return (adapter, op) => prepare(adapter as AlgAdapter, op as AlgOp, fixture);
 }
 
-/** Measures one suite. */
+/** Measures one suite, with each length of the message. */
 async function measureSuite(
   suite: SuitePlan,
   plan: Plan,
@@ -317,72 +327,92 @@ async function measureSuite(
     log,
   );
   try {
-    const msg = random(plan.message);
-    if (plan.verify) await verify(suite, suiteLibs, suiteAdapters, msg);
-    log(`  ✔ ${suite.id}${plan.verify ? " (verified)" : ""}\n`);
-    const prepareFor = await fixtureOf(suite, suiteAdapters[0], msg);
+    let ops = suite.ops;
+    if (plan.byMessage) {
+      // Only what every library can do: the runtime may not have the
+      // algorithm natively.
+      ops = suiteLibs.length < suite.libs.length ? [] : ops.filter((op) =>
+        suiteAdapters.every((adapter) =>
+          adapter.unavailable?.(op) === undefined
+        ));
+      if (ops.length === 0) {
+        log(`  - ${suite.id}: skipped: nothing to compare\n`);
+        return results;
+      }
+    }
     const packages: ByLib<string[]> = Object.fromEntries(
       suiteLibs.map((lib) => [lib.id, lib.packages]),
     );
-
-    for (const op of suite.ops) {
-      const measured = suiteLibs.flatMap((lib, i) => {
-        if (!lib.measures.includes(op)) return [];
-        const reason = suiteAdapters[i].unavailable?.(op);
-        if (reason === undefined) return [i];
-        log(`    ${op}: ${lib.name} skipped: ${reason}\n`);
-        return [];
-      });
-      const libs = measured.map((i) => suiteLibs[i]);
-      const adapters = measured.map((i) => suiteAdapters[i]);
-      const tasks = await Promise.all(
-        adapters.map((adapter) => prepareFor(adapter, op)),
+    for (const length of plan.messages) {
+      const msg = random(length);
+      if (plan.verify) await verify(suite, suiteLibs, suiteAdapters, msg);
+      log(
+        `  ✔ ${suite.id}${plan.byMessage ? `, ${length} bytes` : ""}${
+          plan.verify ? " (verified)" : ""
+        }\n`,
       );
-      for (const task of tasks) await warmup(task, plan.warmup);
-      const samples: number[][] = libs.map(() => []);
-      // Whether each iteration was delegated, where expected.
-      const delegated = libs.map(() => true);
-      for (let round = 0; round < plan.rounds; round++) {
-        const order = libs.map((_, i) => i);
-        if (round % 2 === 1) order.reverse();
-        for (const i of order) {
-          const before = adapters[i].nativeCalls?.();
-          const got = await sample(tasks[i], plan.time / plan.rounds);
-          if (
-            before !== undefined &&
-            adapters[i].nativeCalls!() - before < got.length
-          ) {
-            delegated[i] = false;
-          }
-          // Append one by one: spreading a round's samples into push()
-          // overflows the call stack for fast operations and long rounds.
-          for (const ms of got) samples[i].push(ms);
-        }
-      }
-      const reported = libs.flatMap((lib, i) => {
-        if (delegated[i]) return [i];
-        log(
-          `    ${op}: ${lib.name} left out: it did not delegate every iteration\n`,
+      const prepareFor = await fixtureOf(suite, suiteAdapters[0], msg);
+
+      for (const op of ops) {
+        const measured = suiteLibs.flatMap((lib, i) => {
+          if (!lib.measures.includes(op)) return [];
+          const reason = suiteAdapters[i].unavailable?.(op);
+          if (reason === undefined) return [i];
+          log(`    ${op}: ${lib.name} skipped: ${reason}\n`);
+          return [];
+        });
+        const libs = measured.map((i) => suiteLibs[i]);
+        const adapters = measured.map((i) => suiteAdapters[i]);
+        const tasks = await Promise.all(
+          adapters.map((adapter) => prepareFor(adapter, op)),
         );
-        return [];
-      });
-      const result: Result = {
-        id: suite.id,
-        label: suite.label,
-        op,
-        packages,
-        stats: Object.fromEntries(
-          reported.map((i) => [libs[i].id, stats(samples[i])]),
-        ),
-      };
-      results.push(result);
-      const cells = reported.map((i) => {
-        const lib = libs[i];
-        const hz = result.stats[lib.id]!.hz;
-        const vs = i === 0 ? "" : ` (${ratio(result, lib.id)}x)`;
-        return `${lib.name} ${hz.toFixed(hz >= 100 ? 0 : 2)} ops/s${vs}`;
-      });
-      log(`    ${op.padEnd(13)} ${cells.join("  ")}\n`);
+        for (const task of tasks) await warmup(task, plan.warmup);
+        const samples: number[][] = libs.map(() => []);
+        // Whether each iteration was delegated, where expected.
+        const delegated = libs.map(() => true);
+        for (let round = 0; round < plan.rounds; round++) {
+          const order = libs.map((_, i) => i);
+          if (round % 2 === 1) order.reverse();
+          for (const i of order) {
+            const before = adapters[i].nativeCalls?.();
+            const got = await sample(tasks[i], plan.time / plan.rounds);
+            if (
+              before !== undefined &&
+              adapters[i].nativeCalls!() - before < got.length
+            ) {
+              delegated[i] = false;
+            }
+            // Append one by one: spreading a round's samples into push()
+            // overflows the call stack for fast operations and long rounds.
+            for (const ms of got) samples[i].push(ms);
+          }
+        }
+        const reported = libs.flatMap((lib, i) => {
+          if (delegated[i]) return [i];
+          log(
+            `    ${op}: ${lib.name} left out: it did not delegate every iteration\n`,
+          );
+          return [];
+        });
+        const result: Result = {
+          id: suite.id,
+          label: suite.label,
+          op,
+          ...(plan.byMessage ? { message: length } : {}),
+          packages,
+          stats: Object.fromEntries(
+            reported.map((i) => [libs[i].id, stats(samples[i])]),
+          ),
+        };
+        results.push(result);
+        const cells = reported.map((i) => {
+          const lib = libs[i];
+          const hz = result.stats[lib.id]!.hz;
+          const vs = i === 0 ? "" : ` (${ratio(result, lib.id)}x)`;
+          return `${lib.name} ${hz.toFixed(hz >= 100 ? 0 : 2)} ops/s${vs}`;
+        });
+        log(`    ${op.padEnd(13)} ${cells.join("  ")}\n`);
+      }
     }
   } finally {
     for (const adapter of suiteAdapters) adapter.dispose?.();

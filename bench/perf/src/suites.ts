@@ -62,6 +62,26 @@ export type Op = (typeof OPS)[number];
 export type AlgOp = Exclude<Op, JoseOp>;
 
 const DSA_OPS: readonly Op[] = ["keygen", "sign", "verify"];
+
+/**
+ * The operations which the comparison by the length of the message
+ * (`--by-message`) measures: the ones which take the message itself, with a
+ * key imported beforehand.
+ */
+export const MESSAGE_OPS: readonly Op[] = ["sign", "verify"];
+
+/**
+ * The lengths of the message, in bytes, which it measures by default: from a
+ * few bytes to a megabyte.
+ */
+export const MESSAGE_LENGTHS: readonly number[] = [
+  10,
+  100,
+  1_000,
+  10_000,
+  100_000,
+  1_000_000,
+];
 /**
  * With the operations which also import the key each time. They matter for
  * ML-KEM, HQC, ML-DSA and FN-DSA, where decoding a key takes a good part of an
@@ -259,3 +279,24 @@ export const SUITES: readonly Suite[] = [
   joseMlDsa(65),
   joseMlDsa(87),
 ];
+
+/**
+ * The suites of the comparison by the length of the message: the digital
+ * signature algorithms which a runtime may have in its Web Cryptography API,
+ * so that both variants of `@webpqc/*` can be measured. A key encapsulation
+ * mechanism takes no message.
+ */
+export const MESSAGE_SUITES: readonly Suite[] = SUITES.filter((suite) =>
+  suite.kind === "dsa" && suite.webpqc.native !== undefined
+);
+
+/**
+ * The operations of one of these suites which the comparison measures.
+ * Signing with an SLH-DSA parameter set for small signatures is left out: it
+ * takes seconds, of which hashing a megabyte is about a hundredth at most, so
+ * that the length of the message does not change what the benchmark itself
+ * says of it, and measuring it with every length takes most of an hour.
+ */
+export function messageOps(suite: Suite): readonly Op[] {
+  return /^slhdsa.*s$/.test(suite.id) ? ["verify"] : MESSAGE_OPS;
+}

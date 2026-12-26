@@ -9,7 +9,8 @@
  * dist/site. The page also shows the sizes of the bundles which the bundle
  * size benchmark (bench/bundle) measured, and the performance which the
  * performance benchmark (bench/perf) measured on Chrome, Node.js, Deno and
- * Bun, if they have been run.
+ * Bun, with its comparison of the Web Cryptography API and the TypeScript
+ * implementation by the length of the message, if they have been run.
  */
 
 import { execFileSync } from "node:child_process";
@@ -21,6 +22,7 @@ import { build } from "./build.ts";
 import { writeBundleData } from "./bundle.ts";
 import {
   BUNDLE_RESULTS,
+  BY_MESSAGE_RESULTS,
   DIST,
   PERF_RESULTS,
   REPO_ROOT,
@@ -51,6 +53,14 @@ Options:
                   results.chrome.json, results.deno.json and
                   results.bun.json); the page shows no performance of a
                   runtime which has none
+  --by-message <path>
+                  The results of the performance benchmark with --by-message
+                  on a runtime, which the page compares the Web Cryptography
+                  API and the TypeScript implementation by; repeatable
+                  (default: bench/perf/results.message.json,
+                  results.message.chrome.json, results.message.deno.json and
+                  results.message.bun.json); the page shows no comparison on
+                  a runtime which has none
   -h, --help      Show this help
 
 Exit status: 0 on success, 2 if the page was built but a runtime could not be
@@ -147,6 +157,11 @@ async function main(): Promise<number> {
       "build-only": { type: "boolean", default: false },
       bundle: { type: "string", default: BUNDLE_RESULTS },
       perf: { type: "string", multiple: true, default: [...PERF_RESULTS] },
+      "by-message": {
+        type: "string",
+        multiple: true,
+        default: [...BY_MESSAGE_RESULTS],
+      },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -162,6 +177,7 @@ async function main(): Promise<number> {
       values["build-only"],
       resolve(values.bundle),
       values.perf.map((path) => resolve(path)),
+      values["by-message"].map((path) => resolve(path)),
     );
   } catch (e: unknown) {
     // No page is left which lacks a part, and could be published.
@@ -173,8 +189,9 @@ async function main(): Promise<number> {
 /**
  * Builds the page, after probing the runtimes unless `buildOnly`. `nodes` are
  * the paths of the Node.js to probe besides the one which runs this tool,
- * `bundle` the results of the bundle size benchmark, and `perf` those of the
- * performance benchmark, on a runtime each.
+ * `bundle` the results of the bundle size benchmark, `perf` those of the
+ * performance benchmark, on a runtime each, and `byMessage` those of its
+ * comparison by the length of the message.
  */
 async function collect(
   only: string[] | undefined,
@@ -182,6 +199,7 @@ async function collect(
   buildOnly: boolean,
   bundle: string,
   perf: string[],
+  byMessage: string[],
 ): Promise<number> {
   // Before the build, which takes longer.
   const results = await readResults();
@@ -214,6 +232,18 @@ async function collect(
   for (const path of missing) {
     console.log(
       `No performance: ${relative(process.cwd(), path)} does not exist`,
+    );
+  }
+  const compared = await writePerfData(
+    byMessage,
+    join(SITE, "by-message.json"),
+    true,
+  );
+  for (const path of compared.missing) {
+    console.log(
+      `No performance by message length: ${
+        relative(process.cwd(), path)
+      } does not exist`,
     );
   }
   if (!await writeBundleData(bundle, join(SITE, "bundle.json"))) {

@@ -81,6 +81,16 @@ the operating system, the runner of GitHub Actions if it ran there, and the
 measurement time. What the results of an earlier benchmark do not have is left
 out.
 
+A tab of its own compares the same two variants by the size of the message, from
+the results of the performance benchmark with `--by-message`: the operations per
+second of signing and verification, native-only and with the TypeScript
+implementation forced, for each size, and which of the two is faster, with how
+many times. They are taken for as fast as each other where the confidence
+intervals of their mean times overlap, and the page does not say which is faster
+where a result has a single sample, whose margin of error is not known. It lists what the runtime has natively, of
+ML-DSA and SLH-DSA; signing with the SLH-DSA `s` parameter sets is not in the
+results.
+
 ## Usage
 
 Requires Node.js >= 24, npm and Deno.
@@ -106,9 +116,15 @@ npm start -- --runtime node --json results.json
 npm start -- --runtime chrome --json results.chrome.json
 npm start -- --runtime deno --json results.deno.json
 npm start -- --runtime bun --json results.bun.json
+# bench/perf, by message size
+npm start -- --by-message --runtime node --json results.message.json
+npm start -- --by-message --runtime chrome --json results.message.chrome.json
+npm start -- --by-message --runtime deno --json results.message.deno.json
+npm start -- --by-message --runtime bun --json results.message.bun.json
 ```
 
-or give their paths with `--bundle <path>` and `--perf <path>` (repeatable).
+or give their paths with `--bundle <path>`, `--perf <path>` and
+`--by-message <path>` (the last two repeatable).
 
 To probe only some runtimes, keeping the results of the others, or to rebuild
 the page from the existing results:

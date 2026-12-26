@@ -17,6 +17,11 @@ export interface Result {
   id: string;
   label: string;
   op: Op;
+  /**
+   * The length in bytes of the message which was signed, in a comparison by
+   * it (`--by-message`), which has a result for each length.
+   */
+  message?: number;
   packages: ByLib<string[]>;
   stats: ByLib<Stats>;
 }
@@ -69,6 +74,11 @@ export interface Meta {
   rounds: number;
   /** Length in bytes of the message which is signed. */
   message: number;
+  /**
+   * The lengths of the message of a comparison by it (`--by-message`), of
+   * which `message` is the first: undefined for the other results.
+   */
+  messages?: number[];
 }
 
 /**
@@ -79,10 +89,17 @@ const [BASE, NATIVE]: readonly Lib[] = LIBS;
 
 /**
  * The libraries which a report of the operation has a column for, and those
- * of them which the first one is compared with.
+ * of them which the first one is compared with. A comparison by the length
+ * of the message has the libraries of its results only.
  */
-function columns(op: Op): { libs: readonly Lib[]; others: readonly Lib[] } {
-  const libs = libsOfOp(op, SUITES);
+function columns(
+  op: Op,
+  rows: readonly Result[],
+): { libs: readonly Lib[]; others: readonly Lib[] } {
+  const all = libsOfOp(op, SUITES);
+  const libs = rows.some((r) => r.message !== undefined)
+    ? all.filter((lib) => rows.some((r) => r.packages[lib.id] !== undefined))
+    : all;
   return { libs, others: libs.filter((lib) => lib.id !== BASE.id) };
 }
 
@@ -118,6 +135,8 @@ const time = (ms: number): string =>
     : `${(ms * 1000).toFixed(1)} µs`;
 const pct = (v: number | null): string =>
   v === null ? "±n/a" : `±${v.toFixed(1)}%`;
+/** The length of a message, as the reports have it in a column of its own. */
+const length = (bytes: number): string => bytes.toLocaleString("en-US");
 const pkgs = (list: string[] | undefined): string =>
   list === undefined ? NONE : list.map((p) => `\`${p}\``).join(" + ");
 
@@ -136,10 +155,11 @@ export function printTable(results: Result[], opList: readonly Op[]): void {
   for (const op of opList) {
     const rows = results.filter((r) => r.op === op);
     if (rows.length === 0) continue;
-    const { libs, others } = columns(op);
+    const { libs, others } = columns(op, rows);
     console.log(`\n${op}: ${OP_DESCRIPTIONS[op]} (ops/s)`);
     console.table(rows.map((r) => {
       const row: Record<string, string> = { suite: r.id };
+      if (r.message !== undefined) row["message (bytes)"] = length(r.message);
       for (const lib of libs) {
         const s = r.stats[lib.id];
         row[lib.name] = s === undefined ? NONE : `${ops(s.hz)} ${pct(s.rme)}`;
@@ -160,15 +180,16 @@ export function toMarkdown(
   meta: Meta,
   opList: readonly Op[],
 ): string {
-  const lines = [
-    "# Performance benchmark",
-    "",
-    `- ${BASE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`, with the TypeScript fallback of each operation and \`forceFallback: true\`: the TypeScript implementation, which is what an application that bundles the fallbacks runs where the runtime does not have the algorithm`,
-    `- ${NATIVE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\` and \`@webpqc/slhdsa\` with no fallback, which the Web Cryptography API of the runtime does all of: what an application that bundles none of the TypeScript implementation runs; ML-KEM, ML-DSA and SLH-DSA only`,
-    `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
-    `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
-    `- JOSE suites (\`jws-*\`, \`jwt-*\`, \`import+jwt-*\` and \`thumbprint\`): ${BASE.name} and ${NATIVE.name} are \`@webpqc/jose\` with the signers and the verifiers of \`@webpqc/mldsa\`, with \`forceFallback: true\` and no fallback; a key is a JWK`,
-    `- panva/jose: \`jose@${meta.panvaVersion}\`, which signs and verifies with the Web Cryptography API of the runtime; the JOSE suites only`,
+  // A comparison by the length of the message has the two variants of
+  // `@webpqc/*` only: the other libraries are not said not to implement
+  // what was not measured for them.
+  const byMessage = meta.messages !== undefined;
+  const suiteLibs = byMessage
+    ? LIBS.filter((lib) =>
+      results.some((r) => r.packages[lib.id] !== undefined)
+    )
+    : LIBS;
+  const machine = [
     `- Runtime: ${meta.runtime.name} ${meta.runtime.version} (${meta.platform}), ${meta.cpu}${
       meta.cpuFeatures?.length ? ` (${meta.cpuFeatures.join(", ")})` : ""
     }, ${meta.cores} logical cores, ${
@@ -180,40 +201,78 @@ export function toMarkdown(
         meta.runner.image === undefined ? "" : `, image ${meta.runner.image}`
       }), ${meta.runner.url}`,
     ]),
-    `- Build: ${meta.build}; \`@oqs/liboqs-js\` is loaded from \`node_modules\`${
+    `- Build: ${meta.build}${
+      byMessage ? "" : "; `@oqs/liboqs-js` is loaded from `node_modules`"
+    }${
       meta.runtime.id === "node"
         ? ""
         : `; the tool runs on Node.js ${meta.node}`
     }`,
-    `- ${meta.time} ms per library, in ${meta.rounds} alternating round(s) of ${+(meta
-      .time / meta.rounds).toFixed(
-        1,
-      )} ms, after ${meta.warmup} ms warm-up; a warm-up and a round have at least one iteration each; message ${meta.message} bytes`,
-    "- ops/s = 1000 / mean, with the relative margin of error of the mean (95% confidence, Student's t); `±n/a` for a single sample",
-    `- vs = ${BASE.name} ops/s / the ops/s of the library (> 1: ${BASE.name} is faster)`,
-    `- ${NATIVE.name} vs panva/jose = ${NATIVE.name} ops/s / panva/jose ops/s (> 1: ${NATIVE.name} is faster)`,
-    `- \`${NONE}\`: the library does not implement the algorithm or the operation, or the runtime does not implement what it delegates to`,
+  ];
+  const timing = `- ${meta.time} ms per library, in ${meta.rounds} alternating round(s) of ${+(meta
+    .time / meta.rounds).toFixed(
+      1,
+    )} ms, after ${meta.warmup} ms warm-up; a warm-up and a round have at least one iteration each`;
+  const opsPerSec =
+    "- ops/s = 1000 / mean, with the relative margin of error of the mean (95% confidence, Student's t); `±n/a` for a single sample";
+  const vs =
+    `- vs = ${BASE.name} ops/s / the ops/s of the library (> 1: ${BASE.name} is faster)`;
+  const lines = byMessage
+    ? [
+      "# Performance benchmark by message size",
+      "",
+      `- ${BASE.name}: \`@webpqc/mldsa\` and \`@webpqc/slhdsa\`, repository sources @ \`${meta.revision}\`, with the TypeScript fallback of each operation and \`forceFallback: true\`: the TypeScript implementation`,
+      `- ${NATIVE.name}: the same packages with no fallback, which the Web Cryptography API of the runtime does all of`,
+      "- The two are compared with each other by the length of the message (`--by-message`), and no other library is measured",
+      ...machine,
+      `${timing}; messages of ${
+        meta.messages!.map(length).join(", ")
+      } bytes, each of them measured by itself`,
+      opsPerSec,
+      vs,
+      "- A suite which the runtime does not have in its Web Cryptography API is not measured, and neither is signing with the SLH-DSA `s` parameter sets",
+      `- \`${NONE}\`: left out, as the Web Cryptography API of the runtime did not do every iteration`,
+    ]
+    : [
+      "# Performance benchmark",
+      "",
+      `- ${BASE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`, with the TypeScript fallback of each operation and \`forceFallback: true\`: the TypeScript implementation, which is what an application that bundles the fallbacks runs where the runtime does not have the algorithm`,
+      `- ${NATIVE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\` and \`@webpqc/slhdsa\` with no fallback, which the Web Cryptography API of the runtime does all of: what an application that bundles none of the TypeScript implementation runs; ML-KEM, ML-DSA and SLH-DSA only`,
+      `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
+      `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
+      `- JOSE suites (\`jws-*\`, \`jwt-*\`, \`import+jwt-*\` and \`thumbprint\`): ${BASE.name} and ${NATIVE.name} are \`@webpqc/jose\` with the signers and the verifiers of \`@webpqc/mldsa\`, with \`forceFallback: true\` and no fallback; a key is a JWK`,
+      `- panva/jose: \`jose@${meta.panvaVersion}\`, which signs and verifies with the Web Cryptography API of the runtime; the JOSE suites only`,
+      ...machine,
+      `${timing}; message ${meta.message} bytes`,
+      opsPerSec,
+      vs,
+      `- ${NATIVE.name} vs panva/jose = ${NATIVE.name} ops/s / panva/jose ops/s (> 1: ${NATIVE.name} is faster)`,
+      `- \`${NONE}\`: the library does not implement the algorithm or the operation, or the runtime does not implement what it delegates to`,
+    ];
+  lines.push(
     "",
     "## Suites",
     "",
-    `| Suite | ${LIBS.map((lib) => `${lib.name} package`).join(" | ")} |`,
-    `| --- | ${LIBS.map(() => "---").join(" | ")} |`,
-  ];
+    `| Suite | ${suiteLibs.map((lib) => `${lib.name} package`).join(" | ")} |`,
+    `| --- | ${suiteLibs.map(() => "---").join(" | ")} |`,
+  );
   const seen = new Set<string>();
   for (const r of results) {
     if (seen.has(r.id)) continue;
     seen.add(r.id);
     lines.push(
       `| ${r.label} | ${
-        LIBS.map((lib) => pkgs(r.packages[lib.id])).join(" | ")
+        suiteLibs.map((lib) => pkgs(r.packages[lib.id])).join(" | ")
       } |`,
     );
   }
   for (const op of opList) {
     const rows = results.filter((r) => r.op === op);
     if (rows.length === 0) continue;
-    const { libs, others } = columns(op);
+    const { libs, others } = columns(op, rows);
     const compared = pairs(libs);
+    // A comparison by the length of the message has a row for each length.
+    const sized = rows.some((r) => r.message !== undefined);
     const vs = [
       ...others.map((lib) => `vs ${lib.name}`),
       ...compared.map(([a, b]) => `${a.name} vs ${b.name}`),
@@ -224,12 +283,12 @@ export function toMarkdown(
       "",
       `${OP_DESCRIPTIONS[op]}.`,
       "",
-      `| Suite | ${
+      `| Suite | ${sized ? "Message (bytes) | " : ""}${
         libs.map((lib) => `${lib.name} ops/s | ${lib.name} mean`).join(" | ")
       } | ${vs.join(" | ")} |`,
-      `| --- | ${libs.map(() => "---: | ---:").join(" | ")} | ${
-        vs.map(() => "---:").join(" | ")
-      } |`,
+      `| --- | ${sized ? "---: | " : ""}${
+        libs.map(() => "---: | ---:").join(" | ")
+      } | ${vs.map(() => "---:").join(" | ")} |`,
     );
     for (const r of rows) {
       const cells = libs.map((lib) => {
@@ -242,8 +301,11 @@ export function toMarkdown(
         ...others.map((lib) => ratio(r, lib.id)),
         ...compared.map(([a, b]) => ratio(r, b.id, a.id)),
       ];
+      const message = r.message === undefined ? "" : `${length(r.message)} | `;
       lines.push(
-        `| ${r.label} | ${cells.join(" | ")} | ${ratios.join(" | ")} |`,
+        `| ${r.label} | ${message}${cells.join(" | ")} | ${
+          ratios.join(" | ")
+        } |`,
       );
     }
   }

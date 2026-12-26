@@ -334,6 +334,34 @@ jobs:
         timeout-minutes: 45
         working-directory: ./bench/perf
         run: node --disable-warning=ExperimentalWarning src/main.ts --runtime bun --json results.bun.json
+      # The two variants of webpqc compared by the size of the message, on the
+      # same runtimes, which the status page shows in a tab of its own: what
+      # the runtime has natively of ML-DSA and SLH-DSA. The page shows no
+      # comparison on a runtime whose step fails.
+      - name: Compare by message size on Node.js
+        continue-on-error: true
+        # About 2 minutes on a desktop machine: ML-DSA only.
+        timeout-minutes: 15
+        working-directory: ./bench/perf
+        run: node --disable-warning=ExperimentalWarning src/main.ts --by-message --json results.message.json
+      - name: Compare by message size on Chrome
+        continue-on-error: true
+        # About 2 minutes on a desktop machine: ML-DSA only.
+        timeout-minutes: 15
+        working-directory: ./bench/perf
+        run: node --disable-warning=ExperimentalWarning src/main.ts --by-message --runtime chrome --json results.message.chrome.json
+      - name: Compare by message size on Deno
+        continue-on-error: true
+        # About 10 minutes on a desktop machine, with SLH-DSA.
+        timeout-minutes: 45
+        working-directory: ./bench/perf
+        run: node --disable-warning=ExperimentalWarning src/main.ts --by-message --runtime deno --json results.message.deno.json
+      - name: Compare by message size on Bun
+        continue-on-error: true
+        # About 2 minutes on a desktop machine: ML-DSA only.
+        timeout-minutes: 15
+        working-directory: ./bench/perf
+        run: node --disable-warning=ExperimentalWarning src/main.ts --by-message --runtime bun --json results.message.bun.json
       # The result of Safari, to which the tool adds those of the other
       # runtimes. Safari is left out of the page if there is none.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

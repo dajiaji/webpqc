@@ -537,6 +537,33 @@
     .sizes thead th {
       padding: 8px 14px;
     }
+    /* The comparison by message size: an operation of a parameter set,
+       which is named under it, has three rows, the last of which says which
+       of the two above it is faster. Its columns are narrower than those of
+       the other tables, so that all the sizes fit the page. */
+    .by-message th[scope="rowgroup"] small {
+      color: var(--muted);
+      display: block;
+      font-weight: 400;
+    }
+    .by-message td {
+      padding: 6px 10px;
+    }
+    .by-message td.role {
+      white-space: nowrap;
+    }
+    .by-message thead th[scope="col"]:not(:first-child) {
+      min-width: 0;
+      padding: 8px 10px;
+    }
+    #by-message .cell {
+      min-width: 0;
+      white-space: nowrap;
+    }
+    /* The legend above it, which the switch follows. */
+    .legend + .switch {
+      margin-top: 14px;
+    }
     p {
       margin: 0 0 12px;
     }
@@ -1021,6 +1048,17 @@
           <span data-l="en">Performance</span>
           <span data-l="ja">パフォーマンス</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-by-message"
+          aria-controls="by-message"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span data-l="en">Native vs TS</span>
+          <span data-l="ja">Native vs TS</span>
+        </button>
       </div>
 
       <section id="webcrypto" role="tabpanel" aria-labelledby="tab-webcrypto">
@@ -1273,6 +1311,125 @@
         </div>
       </section>
 
+      <section
+        id="by-message"
+        role="tabpanel"
+        aria-labelledby="tab-by-message"
+        hidden
+      >
+        <p data-l="en">
+          Signing and verification of webpqc by message size: the operations
+          per second <em>native-only</em> (the Web Cryptography API of the
+          runtime) and <em>with TS fallback</em> (its TypeScript
+          implementation, forced with <code>forceFallback: true</code>), and
+          which of the two is faster, on the runtime chosen below. Which one
+          is faster can change with the size of the message: where it is the
+          TypeScript implementation, an application can force it with that
+          option.
+        </p>
+        <p data-l="en">
+          Only the algorithms which the runtime has natively are listed.
+          Signing with the SLH-DSA parameter sets for small signatures
+          (<code>s</code>) is not compared, as it takes seconds whatever the
+          message is. Key encapsulation mechanisms take no message: see the
+          Performance tab for them.
+        </p>
+        <p data-l="ja">
+          メッセージサイズ別の webpqc の署名と検証です。下で選んだランタイムでの <em>native-only</em>（ランタイムの Web Cryptography API）と <em>TS フォールバック付き</em>（<code>forceFallback: true</code> で強制した TypeScript 実装）の 1 秒あたりの処理回数と、どちらが速いかを示します。どちらが速いかはメッセージサイズによって変わることがあり、TypeScript 実装の方が速いサイズでは、このオプションで TypeScript 実装を強制できます。
+        </p>
+        <p data-l="ja">
+          掲載しているのは、ランタイムがネイティブに実装しているアルゴリズムだけです。SLH-DSA の <code>s</code> パラメータセット（署名が小さい方）の署名は、メッセージによらず数秒かかるため比較していません。KEM にはメッセージがないため、パフォーマンスタブを参照してください。
+        </p>
+        <p class="legend" data-l="en">
+          <span><span class="cell yes">native 2.00×</span> native-only is
+            faster, that many times</span>
+          <span><span class="cell ts">TS 2.00×</span> the TypeScript
+            implementation is faster</span>
+          <span><span class="cell unknown">≈</span> as fast as each other,
+            within the margin of error</span>
+          <span><span class="cell unknown">?</span> not known: a single
+            sample, which has no margin of error</span>
+        </p>
+        <p class="legend" data-l="ja">
+          <span><span class="cell yes">native 2.00×</span> native-only の方が速い（倍率）</span>
+          <span><span class="cell ts">TS 2.00×</span> TypeScript 実装の方が速い</span>
+          <span><span class="cell unknown">≈</span> 誤差の範囲で同等</span>
+          <span><span class="cell unknown">?</span> 判定不能（サンプルが 1 つで誤差を推定できない）</span>
+        </p>
+        <div class="switch" role="group" aria-label="Runtime" data-perf-switch>
+          <button type="button" data-runtime="chrome">
+            Chrome
+          </button>
+          <button type="button" data-runtime="node">
+            Node.js
+          </button>
+          <button type="button" data-runtime="deno">
+            Deno
+          </button>
+          <button type="button" data-runtime="bun">
+            Bun
+          </button>
+        </div>
+        <dl class="facts" data-perf hidden>
+          <div>
+            <dt><span data-l="en">Runtime</span><span data-l="ja">ランタイム</span></dt>
+            <dd><strong data-perf-field="runtime"></strong></dd>
+          </div>
+          <div>
+            <dt>CPU</dt>
+            <dd>
+              <strong data-perf-field="cpu"></strong><span data-perf-if="cores" hidden>,
+                <span data-l="en"><span data-perf-field="cores"></span> logical cores</span><span data-l="ja">論理コア <span data-perf-field="cores"></span></span></span><span data-perf-if="cpuFeatures" hidden>,
+                <span data-perf-field="cpuFeatures"></span></span>
+            </dd>
+          </div>
+          <div data-perf-if="memory" hidden>
+            <dt><span data-l="en">Memory</span><span data-l="ja">メモリ</span></dt>
+            <dd><span data-perf-field="memory"></span> GiB</dd>
+          </div>
+          <div>
+            <dt>OS</dt>
+            <dd>
+              <span data-perf-if="os" hidden><span data-perf-field="os"></span>,</span>
+              <span data-perf-field="platform"></span><span data-perf-if="kernel" hidden>,
+                <span data-l="en">kernel</span><span data-l="ja">カーネル</span>
+                <span data-perf-field="kernel"></span></span>
+            </dd>
+          </div>
+          <div data-perf-if="runner" hidden>
+            <dt><span data-l="en">Runner</span><span data-l="ja">ランナー</span></dt>
+            <dd>
+              GitHub Actions (<span data-perf-field="runner"></span><span data-perf-if="image" hidden>,
+                <span data-l="en">image</span><span data-l="ja">イメージ</span>
+                <span data-perf-field="image"></span></span>),
+              <a data-perf-run><span data-l="en">this run</span><span data-l="ja">この実行</span></a>
+            </dd>
+          </div>
+          <div data-perf-if="time" hidden>
+            <dt><span data-l="en">Timing</span><span data-l="ja">測定条件</span></dt>
+            <dd>
+              <span data-l="en"><span data-perf-field="time"></span> ms per variant and
+                message size in <span data-perf-field="rounds"></span> rounds, after
+                <span data-perf-field="warmup"></span> ms of warm-up</span>
+              <span data-l="ja">バリアントとメッセージサイズごとに <span data-perf-field="time"></span> ms（<span
+                  data-perf-field="rounds"
+                ></span> ラウンド）、ウォームアップ <span data-perf-field="warmup"></span> ms</span>
+            </dd>
+          </div>
+          <div>
+            <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
+            <dd><a data-perf-revision><code data-perf-field="revision"></code></a></dd>
+          </div>
+          <div data-perf-if="measuredAt" hidden>
+            <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
+            <dd data-perf-field="measuredAt"></dd>
+          </div>
+        </dl>
+        <div class="scroll">
+          <table id="by-message-speeds" class="sizes by-message"></table>
+        </div>
+      </section>
+
       <footer>
         <p data-l="en">
           The source of this page is in
@@ -1347,7 +1504,9 @@
           lang.title = t.lang;
           document.querySelector("[role=tablist]").setAttribute("aria-label", t.tabs);
           document.querySelector(".switch:not([data-perf-switch])").setAttribute("aria-label", t.compression);
-          document.querySelector("[data-perf-switch]").setAttribute("aria-label", t.runtime);
+          for (const node of document.querySelectorAll("[data-perf-switch]")) {
+            node.setAttribute("aria-label", t.runtime);
+          }
           const current = chosen() ?? "auto";
           for (const item of items) {
             item.setAttribute("aria-checked", String(item.dataset.value === current));

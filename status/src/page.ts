@@ -182,6 +182,28 @@ const TEXT = {
       "did not do it in this run",
     noPerf:
       "No performance: the performance benchmark has not been run for this page.",
+    messageSize: "Message size",
+    faster: "faster",
+    nativeFaster: "native",
+    tsFaster: "TS",
+    fasterTitle: (winner: "native" | "ts", times: string, margins: string) =>
+      (winner === "native"
+        ? `native-only is ${times} times as fast as the TypeScript implementation`
+        : `The TypeScript implementation is ${times} times as fast as native-only`) +
+      ` (${margins})`,
+    about: "≈",
+    aboutTitle: (ratio: string, margins: string) =>
+      "As fast as each other: their margins of error overlap; " +
+      `native-only / TS = ${ratio}× (${margins})`,
+    fasterUnknown: "?",
+    fasterUnknownTitle: (ratio: string) =>
+      "Not known which is faster: a single sample has no margin of error; " +
+      `native-only / TS = ${ratio}×`,
+    margins: (native: string, ts: string) =>
+      `native-only ±${native}%, TS ±${ts}%`,
+    notCompared: "Not measured for both of them in this run",
+    noByMessage: "No comparison: the performance benchmark has not been " +
+      "run by message size for this page.",
   },
   ja: {
     yes: "✓ yes",
@@ -282,6 +304,27 @@ const TEXT = {
       "測定なし: この実行ではこのランタイムの Web Cryptography API が処理しませんでした",
     noPerf:
       "測定なし: このページのためにパフォーマンスのベンチマークが実行されていません。",
+    messageSize: "メッセージサイズ",
+    faster: "速い方",
+    nativeFaster: "native",
+    tsFaster: "TS",
+    fasterTitle: (winner: "native" | "ts", times: string, margins: string) =>
+      (winner === "native"
+        ? `native-only は TypeScript 実装の ${times} 倍の速さ`
+        : `TypeScript 実装は native-only の ${times} 倍の速さ`) +
+      `（${margins}）`,
+    about: "≈",
+    aboutTitle: (ratio: string, margins: string) =>
+      `同等: 両者の誤差の範囲が重なっています。native-only / TS = ${ratio}×（${margins}）`,
+    fasterUnknown: "?",
+    fasterUnknownTitle: (ratio: string) =>
+      "どちらが速いか判定できません: サンプルが 1 つで誤差を推定できないため。" +
+      `native-only / TS = ${ratio}×`,
+    margins: (native: string, ts: string) =>
+      `native-only ±${native}%、TS ±${ts}%`,
+    notCompared: "この実行では両方の測定がありません",
+    noByMessage:
+      "比較なし: このページのためにメッセージサイズ別のベンチマークが実行されていません。",
   },
 };
 
@@ -370,9 +413,13 @@ function revisionLink(revision: string): HTMLElement {
 }
 
 /** Makes the links of `selector` those to the revision, where it has a page. */
-function linkRevision(selector: string, revision: string): void {
+function linkRevision(
+  selector: string,
+  revision: string,
+  root: ParentNode = document,
+): void {
   const href = revisionHref(revision);
-  for (const node of document.querySelectorAll(selector)) {
+  for (const node of root.querySelectorAll(selector)) {
     if (href === undefined) node.removeAttribute("href");
     else node.setAttribute("href", href);
   }
@@ -1205,96 +1252,310 @@ function renderPerf(data: PerfData | undefined): void {
   table.append(body);
 }
 
-// The runtime whose performance is shown, of those which the benchmark ran
-// on: Node.js until another is chosen, if it ran on Node.js.
-let perfFile: PerfFile | undefined;
-let perfLoaded = false;
-let perfRuntime = "node";
-const runtimeSwitches = [
-  ...document.querySelectorAll<HTMLButtonElement>("[data-runtime]"),
-];
-function renderPerfTab(): void {
-  const runs = perfFile?.runs ?? [];
-  if (perfLoaded && !runs.some((run) => run.runtime.id === perfRuntime)) {
-    perfRuntime = runs.find((run) => run.runtime.id === "node")?.runtime.id ??
-      runs[0]?.runtime.id ?? perfRuntime;
+/** A length of the message: `10 B`, `1 kB`, `1 MB`. */
+function messageSize(length: number): string {
+  for (const [unit, size] of [["MB", 1e6], ["kB", 1e3]] as const) {
+    if (length >= size && length % size === 0) return `${length / size} ${unit}`;
   }
-  const perfData = runs.find((run) => run.runtime.id === perfRuntime);
-  for (const button of runtimeSwitches) {
-    const id = button.dataset.runtime;
-    button.setAttribute("aria-pressed", String(id === perfRuntime));
-    // A runtime which the benchmark did not run on, once that is known.
-    button.disabled = perfLoaded && !runs.some((run) => run.runtime.id === id);
+  return `${bytes(length)} B`;
+}
+
+/**
+ * The confidence interval of the mean time of an operation, which the margin
+ * of error is of: undefined for a single sample, which has no margin.
+ */
+function meanInterval(s: Speed): [low: number, high: number] | undefined {
+  if (s.rme === null) return undefined;
+  const margin = s.mean * s.rme / 100;
+  return [s.mean - margin, s.mean + margin];
+}
+
+/**
+ * Which of the two is faster: the one whose mean time is below that of the
+ * other with the margins of error of both, so that it is the same whichever
+ * of them is named first. `same` if the intervals overlap, and `unknown` if
+ * one of them has no margin of error.
+ */
+function fasterOf(
+  native: Speed,
+  ts: Speed,
+): "native" | "ts" | "same" | "unknown" {
+  const a = meanInterval(native);
+  const b = meanInterval(ts);
+  if (a === undefined || b === undefined) return "unknown";
+  if (a[1] < b[0]) return "native";
+  if (b[1] < a[0]) return "ts";
+  return "same";
+}
+
+/** Which of the two is faster, and how many times. */
+function fasterCell(native: Speed, ts: Speed): HTMLElement {
+  const faster = fasterOf(native, ts);
+  const ratio = native.hz / ts.hz;
+  if (faster === "unknown") {
+    return el("span", {
+      class: "cell unknown",
+      title: t().fasterUnknownTitle(ratio.toFixed(2)),
+    }, t().fasterUnknown);
   }
-  if (perfLoaded) renderPerf(perfData);
-  else byId("perf-speeds").replaceChildren();
-  for (const node of document.querySelectorAll<HTMLElement>("[data-perf]")) {
-    node.hidden = perfData === undefined;
+  // Not null: both have a margin of error.
+  const margins = t().margins(
+    (native.rme ?? 0).toFixed(1),
+    (ts.rme ?? 0).toFixed(1),
+  );
+  if (faster === "same") {
+    return el("span", {
+      class: "cell unknown",
+      title: t().aboutTitle(ratio.toFixed(2), margins),
+    }, t().about);
   }
-  // The switch, if there is more than the one runtime.
-  for (
-    const node of document.querySelectorAll<HTMLElement>("[data-perf-switch]")
-  ) {
-    node.hidden = perfLoaded && runs.length < 2;
+  const times = (faster === "native" ? ratio : 1 / ratio).toFixed(2);
+  // The colors of the table of webpqc: what the Web Cryptography API does,
+  // and what the TypeScript implementation does.
+  return el(
+    "span",
+    {
+      class: faster === "native" ? "cell yes" : "cell ts",
+      title: t().fasterTitle(faster, times, margins),
+    },
+    `${faster === "native" ? t().nativeFaster : t().tsFaster} ${times}×`,
+  );
+}
+
+/**
+ * The comparison of native-only and the TypeScript implementation by the
+ * length of the message: a column for each length, and for each operation of
+ * a parameter set the speeds of the two, and which of them is faster. The
+ * operation is under the parameter set, in the header of its three rows, so
+ * that the columns of the lengths fit the page.
+ */
+function renderByMessage(data: PerfData | undefined): void {
+  const table = byId("by-message-speeds");
+  if (data === undefined) {
+    table.replaceChildren(
+      el(
+        "tbody",
+        {},
+        el("tr", {}, el("td", { class: "plain" }, t().noByMessage)),
+      ),
+    );
+    return;
   }
-  // What the results of an earlier benchmark do not have is undefined, as
-  // are the runner of GitHub Actions elsewhere and what is not known of the
-  // machine.
-  const { cores, memory, runner, timing } = perfData ?? {};
-  const fields: Record<string, string | undefined> = {
-    measuredAt: perfData?.measuredAt,
-    revision: perfData?.revision,
-    runtime: perfData &&
-      `${perfData.runtime.name} ${perfData.runtime.version}`,
-    platform: perfData?.platform,
-    os: perfData?.os,
-    kernel: perfData?.kernel,
-    cpu: perfData?.cpu,
-    // None of them is not said: the list names only those which matter.
-    cpuFeatures: perfData?.cpuFeatures?.join(", ") || undefined,
-    liboqsVersion: perfData?.liboqsVersion,
-    cores: cores?.toString(),
-    memory: memory === undefined ? undefined : (memory / 2 ** 30).toFixed(1),
-    runner: runner?.environment,
-    image: runner?.image,
-    time: timing?.time.toString(),
-    warmup: timing?.warmup.toString(),
-    rounds: timing?.rounds.toString(),
-    message: timing?.message.toString(),
+  const lengths = data.messages ?? [];
+  table.replaceChildren(
+    el(
+      "thead",
+      {},
+      el(
+        "tr",
+        {},
+        el(
+          "th",
+          { scope: "col" },
+          t().parameterSet,
+          el("small", {}, t().operation),
+        ),
+        el(
+          "th",
+          { scope: "col", class: "first role" },
+          t().messageSize,
+          blankUnit(),
+        ),
+        ...lengths.map((length) =>
+          el(
+            "th",
+            {
+              scope: "col",
+              class: "num",
+              title: `${bytes(length)} ${t().bytes}`,
+            },
+            messageSize(length),
+            el("small", {}, t().opsPerSec),
+          )
+        ),
+      ),
+    ),
+  );
+  const none = () =>
+    el("td", { class: "num muted", title: t().notCompared }, "—");
+  const body = el("tbody");
+  for (const [prefix, name] of BUNDLE_GROUPS) {
+    const rows = data.rows.filter((r) => r.id.startsWith(prefix));
+    if (rows.length === 0) continue;
+    body.append(groupRow(name, 2 + lengths.length));
+    // The operations of a parameter set, in the order of the benchmark.
+    const sets = new Map<string, Map<string, PerfRow[]>>();
+    for (const row of rows) {
+      const ops = sets.get(row.label) ?? new Map<string, PerfRow[]>();
+      sets.set(row.label, ops.set(row.op, [...(ops.get(row.op) ?? []), row]));
+    }
+    for (const [label, ops] of sets) {
+      for (const [op, list] of ops) {
+        const at = lengths.map((length) =>
+          list.find((row) => row.message === length)
+        );
+        const speeds = (of: "native" | "ts") =>
+          at.map((row) => {
+            const s = row?.[of];
+            if (s === undefined) return none();
+            // The faster one of the two stands out.
+            const cls = row?.native !== undefined &&
+                fasterOf(row.native, row.ts) === of
+              ? "num strong"
+              : "num";
+            return el(
+              "td",
+              { class: cls, title: t().speedTitle(s) },
+              opsPerSec(s.hz),
+            );
+          });
+        body.append(
+          el(
+            "tr",
+            {},
+            el(
+              "th",
+              { scope: "rowgroup", rowspan: "3" },
+              label,
+              el("small", {}, PERF_OPS[op] ?? op),
+            ),
+            el("td", { class: "first role" }, t().nativeOnly),
+            ...speeds("native"),
+          ),
+          el(
+            "tr",
+            {},
+            el("td", { class: "first role" }, t().withFallback),
+            ...speeds("ts"),
+          ),
+          el(
+            "tr",
+            {},
+            el("td", { class: "first role" }, t().faster),
+            ...at.map((row) =>
+              row?.native === undefined
+                ? none()
+                : el("td", { class: "num" }, fasterCell(row.native, row.ts))
+            ),
+          ),
+        );
+      }
+    }
+  }
+  table.append(body);
+}
+
+/**
+ * A tab of the performance, whose results are in the file at `path`: shows
+ * that of the runtime which is chosen in it, of those which the benchmark
+ * ran on, and what the benchmark recorded of how it was measured. Returns
+ * what shows it again, in the other language.
+ */
+function perfTab(
+  panel: HTMLElement,
+  table: HTMLElement,
+  path: string,
+  renderTable: (data: PerfData | undefined) => void,
+): () => void {
+  // Node.js until another is chosen, if the benchmark ran on Node.js.
+  let file: PerfFile | undefined;
+  let loaded = false;
+  let runtime = "node";
+  const all = <T extends Element = HTMLElement>(selector: string): T[] => [
+    ...panel.querySelectorAll<T>(selector),
+  ];
+  const runtimeSwitches = all<HTMLButtonElement>("[data-runtime]");
+  const render = (): void => {
+    const runs = file?.runs ?? [];
+    if (loaded && !runs.some((run) => run.runtime.id === runtime)) {
+      runtime = runs.find((run) => run.runtime.id === "node")?.runtime.id ??
+        runs[0]?.runtime.id ?? runtime;
+    }
+    const perfData = runs.find((run) => run.runtime.id === runtime);
+    for (const button of runtimeSwitches) {
+      const id = button.dataset.runtime;
+      button.setAttribute("aria-pressed", String(id === runtime));
+      // A runtime which the benchmark did not run on, once that is known.
+      button.disabled = loaded && !runs.some((run) => run.runtime.id === id);
+    }
+    if (loaded) renderTable(perfData);
+    else table.replaceChildren();
+    for (const node of all("[data-perf]")) {
+      node.hidden = perfData === undefined;
+    }
+    // The switch, if there is more than the one runtime.
+    for (const node of all("[data-perf-switch]")) {
+      node.hidden = loaded && runs.length < 2;
+    }
+    // What the results of an earlier benchmark do not have is undefined, as
+    // are the runner of GitHub Actions elsewhere and what is not known of the
+    // machine.
+    const { cores, memory, runner, timing } = perfData ?? {};
+    const fields: Record<string, string | undefined> = {
+      measuredAt: perfData?.measuredAt,
+      revision: perfData?.revision,
+      runtime: perfData &&
+        `${perfData.runtime.name} ${perfData.runtime.version}`,
+      platform: perfData?.platform,
+      os: perfData?.os,
+      kernel: perfData?.kernel,
+      cpu: perfData?.cpu,
+      // None of them is not said: the list names only those which matter.
+      cpuFeatures: perfData?.cpuFeatures?.join(", ") || undefined,
+      liboqsVersion: perfData?.liboqsVersion,
+      cores: cores?.toString(),
+      memory: memory === undefined ? undefined : (memory / 2 ** 30).toFixed(1),
+      runner: runner?.environment,
+      image: runner?.image,
+      time: timing?.time.toString(),
+      warmup: timing?.warmup.toString(),
+      rounds: timing?.rounds.toString(),
+      message: timing?.message.toString(),
+    };
+    for (const node of all("[data-perf-if]")) {
+      node.hidden = fields[node.dataset.perfIf ?? ""] === undefined;
+    }
+    if (perfData === undefined) return;
+    for (const node of all("[data-perf-field]")) {
+      node.textContent = fields[node.dataset.perfField ?? ""] ?? "";
+    }
+    for (const node of all<Element>("a[data-perf-run]")) {
+      if (runner) node.setAttribute("href", runner.url);
+    }
+    linkRevision("a[data-perf-revision]", perfData.revision, panel);
   };
-  for (
-    const node of document.querySelectorAll<HTMLElement>("[data-perf-if]")
-  ) {
-    node.hidden = fields[node.dataset.perfIf ?? ""] === undefined;
+  for (const button of runtimeSwitches) {
+    button.addEventListener("click", () => {
+      runtime = button.dataset.runtime ?? runtime;
+      render();
+    });
   }
-  if (perfData === undefined) return;
-  for (
-    const node of document.querySelectorAll<HTMLElement>("[data-perf-field]")
-  ) {
-    node.textContent = fields[node.dataset.perfField ?? ""] ?? "";
-  }
-  for (const node of document.querySelectorAll("a[data-perf-run]")) {
-    if (runner) node.setAttribute("href", runner.url);
-  }
-  linkRevision("a[data-perf-revision]", perfData.revision);
-}
-for (const button of runtimeSwitches) {
-  button.addEventListener("click", () => {
-    perfRuntime = button.dataset.runtime ?? perfRuntime;
-    renderPerfTab();
+  render();
+  void load<PerfFile>(path).then((data) => {
+    file = data;
+    loaded = true;
+    render();
   });
+  return render;
 }
-renderPerfTab();
-void load<PerfFile>("./perf.json").then((data) => {
-  perfFile = data;
-  perfLoaded = true;
-  renderPerfTab();
-});
+const renderPerfTab = perfTab(
+  byId("perf"),
+  byId("perf-speeds"),
+  "./perf.json",
+  renderPerf,
+);
+const renderByMessageTab = perfTab(
+  byId("by-message"),
+  byId("by-message-speeds"),
+  "./by-message.json",
+  renderByMessage,
+);
 // Before the results of the runtimes are awaited, so that the sizes and the
 // performance follow the language however long those take.
 document.addEventListener("langchange", () => {
   renderBundleTab();
   renderPerfTab();
+  renderByMessageTab();
 });
 
 const results = await load<{ runtimes: Record<string, ProbeResult> }>(
