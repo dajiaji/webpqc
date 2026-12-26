@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@webpqc/hybridkem": "jsr:@webpqc/hybridkem@^0.1.0",
+    "@webpqc/mlkem": "jsr:@webpqc/mlkem@^3.2.0"
+  }
+}

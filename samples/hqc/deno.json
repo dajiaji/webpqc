@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@webpqc/hqc": "jsr:@webpqc/hqc@^0.3.0"
+  }
+}

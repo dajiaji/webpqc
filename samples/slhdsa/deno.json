@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@webpqc/slhdsa": "jsr:@webpqc/slhdsa@^1.0.0"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@webpqc/mlkem": "jsr:@webpqc/mlkem@^3.2.0"
+  }
+}

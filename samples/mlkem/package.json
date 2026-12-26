@@ -1,0 +1,15 @@
+{
+  "name": "webpqc-sample-mlkem",
+  "description": "Key encapsulation with ML-KEM.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@webpqc/mlkem": "^3.2.0"
+  }
+}

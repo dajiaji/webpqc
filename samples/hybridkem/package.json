@@ -1,0 +1,16 @@
+{
+  "name": "webpqc-sample-hybridkem",
+  "description": "Key encapsulation with X-Wing, a PQ/T hybrid KEM.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@webpqc/hybridkem": "^0.1.0",
+    "@webpqc/mlkem": "^3.2.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "webpqc-sample-paseto",
+  "description": "PASETO Version 6 tokens, encrypted and signed with ML-DSA.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@webpqc/paseto": "^0.1.0",
+    "@webpqc/mldsa": "^1.0.0"
+  }
+}

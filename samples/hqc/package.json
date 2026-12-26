@@ -1,0 +1,15 @@
+{
+  "name": "webpqc-sample-hqc",
+  "description": "Key encapsulation with HQC.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@webpqc/hqc": "^0.3.0"
+  }
+}

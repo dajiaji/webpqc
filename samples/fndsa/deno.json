@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@webpqc/fndsa": "jsr:@webpqc/fndsa@^0.3.0"
+  }
+}

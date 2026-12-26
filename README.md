@@ -30,7 +30,8 @@ This repository is a monorepo that has the following packages:
 | [@webpqc/cose](./packages/cose/)           | [![npm](https://img.shields.io/npm/v/@webpqc/cose?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/cose) [![JSR](https://jsr.io/badges/@webpqc/cose)](https://jsr.io/@webpqc/cose)                     | Experimental COSE_Key, COSE_Sign1 and CWT support for PQC signatures. Published as `@webpqc/cose` on JSR and npm. At an early stage: the API may change.                                                                     |
 | [@webpqc/paseto](./packages/paseto/)       | [![npm](https://img.shields.io/npm/v/@webpqc/paseto?color=%23EE3214)](https://www.npmjs.com/package/@webpqc/paseto) [![JSR](https://jsr.io/badges/@webpqc/paseto)](https://jsr.io/@webpqc/paseto)             | An experimental PASETO (Version 5 and 6) implementation for PQC. Published as `@webpqc/paseto` on JSR and npm. At an early stage: the API may change.                                                                        |
 
-See the README of each package for installation and usage.
+See the README of each package for installation and usage, and
+[samples](./samples/) for small applications which run on Node.js, Deno and Bun.
 
 ## Design Direction
 
