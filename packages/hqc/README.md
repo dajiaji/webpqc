@@ -37,10 +37,10 @@ An HQC (Hamming Quasi-Cyclic) implementation written in TypeScript.<br>
   [v5.1.0 reference implementation](https://gitlab.com/pqc-hqc/hqc).
 
 > [!WARNING]
-> This package is experimental and unaudited. The API may change. HQC v5.1 is
-> incompatible with earlier submissions and may differ from the final FIPS 207
-> standard. The implementation follows the reference timing countermeasures, but
-> JavaScript cannot guarantee constant-time execution.
+> This package is unaudited. HQC v5.1 is incompatible with earlier submissions
+> and may differ from the final FIPS 207 standard. The implementation follows
+> the reference timing countermeasures, but JavaScript cannot guarantee
+> constant-time execution.
 
 ## Installation
 

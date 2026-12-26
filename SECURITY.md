@@ -9,7 +9,7 @@ This policy applies to all the packages of this repository.
 | [@webpqc/mlkem](./packages/mlkem/)         | ML-KEM (NIST FIPS 203)                                          | `3.1.x` and `2.7.x`               |
 | [@webpqc/mldsa](./packages/mldsa/)         | ML-DSA (NIST FIPS 204)                                          | `1.x`                             |
 | [@webpqc/slhdsa](./packages/slhdsa/)       | SLH-DSA (NIST FIPS 205)                                         | `1.x`                             |
-| [@webpqc/hqc](./packages/hqc/)             | HQC (HQC specifications v5.1)                                   | The latest published release only |
+| [@webpqc/hqc](./packages/hqc/)             | HQC (HQC specifications v5.1)                                   | `1.x`                             |
 | [@webpqc/fndsa](./packages/fndsa/)         | FN-DSA (experimental: Falcon of the round 3 submission)         | The latest published release only |
 | [@webpqc/jose](./packages/jose/)           | JOSE (JWK and JWS) for post-quantum cryptography                | The latest published release only |
 | [@webpqc/cose](./packages/cose/)           | COSE signatures and CWT for post-quantum cryptography           | The latest published release only |
@@ -48,6 +48,15 @@ JSR.
 A security fix is released as a new version of `1.x`.
 
 ### @webpqc/slhdsa
+
+| Version | Supported          |
+| ------- | ------------------ |
+| 1.x     | :white_check_mark: |
+| 0.x     | :x:                |
+
+A security fix is released as a new version of `1.x`.
+
+### @webpqc/hqc
 
 | Version | Supported          |
 | ------- | ------------------ |
