@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 0.2.0
+
+Released 2026-12-26
 
 - **Breaking change:** each hybrid KEM has its own functions, which use the
   hybrid KEM of the runtime's Web Cryptography API: `generate*KeyPair()`,
