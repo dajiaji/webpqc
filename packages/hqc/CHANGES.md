@@ -1,11 +1,9 @@
 # Changes
 
-## Version 1.0.0
+## Version 0.3.0
 
 Released 2026-12-26
 
-- First stable release. The API now follows semantic versioning: a breaking
-  change needs a new major version.
 - Breaking change. All factories, including `derive*KeyPair`, require an
   explicit `fallback` while native support is unavailable. Pass the matching
   `hqc*KeyGen`, `hqc*Encap` or `hqc*Decap` value. Use `forceFallback: true` with
