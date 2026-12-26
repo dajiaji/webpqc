@@ -1,0 +1,5 @@
+{
+  "imports": {
+    "@webpqc/mldsa": "jsr:@webpqc/mldsa@^1.0.0"
+  }
+}

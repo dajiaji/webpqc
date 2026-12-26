@@ -1,0 +1,16 @@
+{
+  "name": "webpqc-sample-jose",
+  "description": "A JWT signed with ML-DSA, with its key as a JWK.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@webpqc/jose": "^0.2.0",
+    "@webpqc/mldsa": "^1.0.0"
+  }
+}

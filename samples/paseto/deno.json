@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@webpqc/paseto": "jsr:@webpqc/paseto@^0.1.0",
+    "@webpqc/mldsa": "jsr:@webpqc/mldsa@^1.0.0"
+  }
+}

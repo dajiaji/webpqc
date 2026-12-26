@@ -1,0 +1,8 @@
+# What the runtimes write where a sample is run. No lock file is tracked: a
+# sample takes the latest version which its package.json or deno.json allows,
+# and the packages of webpqc depend on no other.
+node_modules/
+package-lock.json
+bun.lock
+bun.lockb
+deno.lock

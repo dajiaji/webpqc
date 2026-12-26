@@ -1,0 +1,16 @@
+{
+  "name": "webpqc-sample-cose",
+  "description": "A CWT signed with ML-DSA, with its key as a COSE_Key.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@webpqc/cose": "^0.0.1",
+    "@webpqc/mldsa": "^1.0.0"
+  }
+}

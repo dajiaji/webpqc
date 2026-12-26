@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@webpqc/jose": "jsr:@webpqc/jose@^0.2.0",
+    "@webpqc/mldsa": "jsr:@webpqc/mldsa@^1.0.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "webpqc-sample-fndsa",
+  "description": "Signatures with FN-DSA.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node main.ts"
+  },
+  "dependencies": {
+    "@webpqc/fndsa": "^0.3.0"
+  }
+}

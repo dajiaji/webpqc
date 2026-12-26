@@ -28,6 +28,7 @@
       "**/*.md",
       "**/*.json",
       "packages/",
+      "samples/",
       "scripts/"
     ],
     "exclude": [
@@ -43,6 +44,7 @@
       "**/*.md",
       "**/*.json",
       "packages/",
+      "samples/",
       "scripts/"
     ],
     "exclude": [
@@ -86,6 +88,7 @@
     "test:fastly": "./scripts/test_fastly.sh",
     "test:llrt": "./scripts/test_llrt.sh",
     "test:npm": "node --disable-warning=ExperimentalWarning scripts/test_npm.ts",
+    "test:samples": "node scripts/test_samples.ts",
     "status": "deno task status:build && deno task status:serve",
     "status:install": "cd status && npm ci && npx playwright install",
     "status:collect": "cd status && npm run collect --",
