@@ -73,13 +73,13 @@ The page also shows bundle sizes and performance, taken from the results of the
 [performance benchmark](../bench/perf/) (Chrome, Node.js, Deno and Bun). Both
 are shown for the two variants of `@webpqc/*` which an application chooses
 between: _native-only_, which passes no fallback, and _with TS fallback_.
-Without those results, the page leaves them out. Above each table is what the
-benchmark recorded of how it was measured: for the sizes, the bundler with its
-version and options; for the performance, the runtime, the processor (with the
-instruction set extensions which the benchmark can tell on Linux), the memory,
-the operating system, the runner of GitHub Actions if it ran there, and the
-measurement time. What the results of an earlier benchmark do not have is left
-out.
+Without those results, the page leaves them out. Under each table, at the end of
+its tab, is what the benchmark recorded of how it was measured, and a link above
+the table scrolls to it: for the sizes, the bundler with its version and
+options; for the performance, the runtime, the processor (with the instruction
+set extensions which the benchmark can tell on Linux), the memory, the operating
+system, the runner of GitHub Actions if it ran there, and the measurement time.
+What the results of an earlier benchmark do not have is left out.
 
 A tab of its own compares the same two variants by the size of the message, from
 the results of the performance benchmark with `--by-message`: the operations per

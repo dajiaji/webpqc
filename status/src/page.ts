@@ -396,6 +396,9 @@ function el(
 /** The repository, whose revisions the results name. */
 const REPO = "https://github.com/dajiaji/webpqc";
 
+/** The pages of the packages on npm. */
+const NPM = "https://www.npmjs.com/package";
+
 /**
  * The page of a revision. None for one which is not a commit: of sources
  * with changes which were not committed (`-dirty`), or `unknown`.
@@ -1617,7 +1620,13 @@ function renderSources(): void {
         fact(
           t().packages,
           Object.entries(source.packages).map(([name, version]) =>
-            el("span", {}, `@webpqc/${name} `, el("strong", {}, version))
+            el(
+              "span",
+              {},
+              el("a", { href: `${NPM}/@webpqc/${name}` }, `@webpqc/${name}`),
+              " ",
+              el("strong", {}, version),
+            )
           ),
           { class: "list" },
         ),
