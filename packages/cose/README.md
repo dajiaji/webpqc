@@ -146,6 +146,13 @@ application after verification.
 - Use `decodeCwtHeader` (including for tag 61) or `decodeCoseSign1Header` only
   for untrusted hints such as a `kid` for a trusted key lookup. Choose the
   algorithm independently. Unprotected headers remain unauthenticated.
+- Do not use the bytes of a message as its identity. The outer tag, the
+  unprotected header and the encoding of CBOR lengths are outside the signature,
+  so one signed message has many accepted encodings. Track replay or revocation
+  by signed content such as `cti`, never by a hash of the message.
+- A message longer than `maxLength` octets, 1 MiB by default, is rejected before
+  it is copied or decoded. Lower the limit to what the application expects, or
+  pass `Infinity` for none. A detached payload is not counted.
 
 ## Keys and encoding
 

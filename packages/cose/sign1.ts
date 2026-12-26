@@ -9,6 +9,7 @@ export {
   verifyCoseSign1,
 } from "./src/sign1.ts";
 export type {
+  CoseDecodeOptions,
   CoseHeader,
   CoseHeaders,
   CoseSign1Result,

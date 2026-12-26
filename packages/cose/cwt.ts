@@ -4,6 +4,7 @@
 import { encode, type Fields, fields, type Label } from "./src/cbor.ts";
 import { bytes, check, own } from "./src/errors.ts";
 import {
+  type CoseDecodeOptions,
   type CoseHeaders,
   type CoseSign1SignOptions,
   type CoseSigner,
@@ -33,6 +34,10 @@ export type CwtSignOptions = Omit<CoseSign1SignOptions, "detached">;
 export interface CwtVerifyOptions {
   /** Accept legacy tokens without typ. A conflicting type is always rejected. */
   allowMissingTyp?: boolean;
+  /** The most octets the token may have. Defaults to 1,048,576 (1 MiB).
+   * Pass Infinity for no limit.
+   */
+  maxLength?: number;
   externalAad?: Uint8Array;
   issuer?: string;
   subject?: string;
@@ -102,8 +107,17 @@ function checkCwtType(header: Fields, allowMissing: boolean): void {
 }
 
 /** Read unverified headers for key lookup, including from a tag 61 CWT. */
-export function decodeCwtHeader(token: Uint8Array): CoseHeaders {
-  return decodeHeaders(token, true);
+export function decodeCwtHeader(token: Uint8Array): CoseHeaders;
+/** Read unverified headers of a token of at most `maxLength` octets. */
+export function decodeCwtHeader(
+  token: Uint8Array,
+  opts?: CoseDecodeOptions,
+): CoseHeaders;
+export function decodeCwtHeader(
+  token: Uint8Array,
+  opts?: CoseDecodeOptions,
+): CoseHeaders {
+  return decodeHeaders(token, opts, true);
 }
 
 /** Sign the CBOR claims set with protected typ 61 by default (RFC 9596). */
@@ -135,7 +149,9 @@ export async function signCwt(
       map.set(label, value);
     }
   }
-  claimsOf(map);
+  // Check the claims as they are serialized, not the caller's objects.
+  const payload = encode(map, [], true);
+  claimsOf(fields(payload, true));
   const tagged = own(opts, "tagged") ?? false;
   check(typeof tagged === "boolean", "invalid CWT tag option");
   const header = own(opts, "protectedHeader");
@@ -143,7 +159,7 @@ export async function signCwt(
   const protectedHeader: Fields = new Map(header);
   if (!protectedHeader.has(16)) protectedHeader.set(16, 61);
   checkCwtType(protectedHeader, false);
-  const signed = await signCoseSign1(signer, encode(map, [], true), {
+  const signed = await signCoseSign1(signer, payload, {
     protectedHeader,
     unprotectedHeader: own(opts, "unprotectedHeader"),
     externalAad: own(opts, "externalAad"),

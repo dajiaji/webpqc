@@ -16,6 +16,18 @@ export function bytes(value: unknown, name: string, size?: number): Uint8Array {
   return value;
 }
 
+/** The octets which are really there, whatever a subclass gives as length. */
+export function size(value: Uint8Array): number {
+  try {
+    return Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(Uint8Array.prototype),
+      "length",
+    )!.get!.call(value);
+  } catch {
+    throw new CoseError("invalid byte array");
+  }
+}
+
 /** Read options without inheriting values from Object.prototype. */
 export function own<T, K extends keyof T>(
   obj: T | undefined,
