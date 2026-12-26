@@ -2,7 +2,18 @@
   "runtimes": {
     "safari": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T10:36:11.703Z",
+      "probedAt": "2026-12-26T14:04:05.237Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Safari",
         "version": "27.2"
@@ -949,7 +960,18 @@
     },
     "node-24": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T12:16:46.300Z",
+      "probedAt": "2026-12-26T15:11:52.426Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Node.js",
         "version": "24.24.0"
@@ -1910,7 +1932,18 @@
     },
     "node-22": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T12:17:15.989Z",
+      "probedAt": "2026-12-26T15:12:22.460Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Node.js",
         "version": "22.24.0"
@@ -2862,7 +2895,18 @@
     },
     "electron": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T12:17:48.483Z",
+      "probedAt": "2026-12-26T15:12:53.213Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Electron",
         "version": "45.8.2"
@@ -3836,7 +3880,18 @@
     },
     "deno": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T12:19:27.516Z",
+      "probedAt": "2026-12-26T15:14:27.968Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Deno",
         "version": "2.9.10"
@@ -4812,7 +4867,18 @@
     },
     "bun": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T12:20:03.779Z",
+      "probedAt": "2026-12-26T15:15:03.529Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Bun",
         "version": "1.5.0"
@@ -5801,7 +5867,18 @@
     },
     "llrt": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T12:20:37.731Z",
+      "probedAt": "2026-12-26T15:15:36.973Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "LLRT",
         "version": "0.10.0-beta"
@@ -6750,7 +6827,18 @@
     },
     "workerd": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T13:07:21.369Z",
+      "probedAt": "2026-12-26T15:59:40.963Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261217.1"
@@ -7717,7 +7805,18 @@
     },
     "workerd-flag": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T13:07:54.869Z",
+      "probedAt": "2026-12-26T16:00:11.957Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Cloudflare Workers",
         "version": "workerd 1.20261217.1",
@@ -8696,7 +8795,18 @@
     },
     "fastly": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T13:08:55.188Z",
+      "probedAt": "2026-12-26T16:01:07.025Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Fastly Compute",
         "version": "js-compute 4.4.2 (viceroy 0.23.0)"
@@ -9628,7 +9738,18 @@
     },
     "chrome": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:18:35.143Z",
+      "probedAt": "2026-12-26T17:07:46.490Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Chrome",
         "version": "159.0.8154.112"
@@ -10604,7 +10725,18 @@
     },
     "edge": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:19:05.905Z",
+      "probedAt": "2026-12-26T17:08:15.579Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Edge",
         "version": "159.0.4402.72"
@@ -11580,7 +11712,18 @@
     },
     "chromium": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:19:36.880Z",
+      "probedAt": "2026-12-26T17:08:45.417Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Chromium",
         "version": "161.0.8219.4"
@@ -12556,7 +12699,18 @@
     },
     "firefox": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:20:05.408Z",
+      "probedAt": "2026-12-26T17:09:13.005Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Firefox",
         "version": "162.0.1"
@@ -13523,7 +13677,18 @@
     },
     "webkit": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:20:53.168Z",
+      "probedAt": "2026-12-26T17:09:59.709Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "WebKit",
         "version": "27.2"
@@ -14490,7 +14655,18 @@
     },
     "servo": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:21:23.171Z",
+      "probedAt": "2026-12-26T17:10:29.051Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Servo",
         "version": "0.9.0"
@@ -15465,7 +15641,18 @@
     },
     "ladybird": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:22:08.350Z",
+      "probedAt": "2026-12-26T17:11:12.902Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Ladybird",
         "version": "2026.52.0"
@@ -16414,7 +16601,18 @@
     },
     "node-26": {
       "probeVersion": 15,
-      "probedAt": "2026-12-26T14:22:44.838Z",
+      "probedAt": "2026-12-26T17:11:48.879Z",
+      "source": {
+        "revision": "4e1a4fc",
+        "packages": {
+          "mlkem": "4.0.0",
+          "mldsa": "1.0.0",
+          "slhdsa": "1.0.0",
+          "hybridkem": "0.2.0",
+          "fndsa": "0.3.0",
+          "hqc": "0.3.0"
+        }
+      },
       "runtime": {
         "name": "Node.js",
         "version": "26.15.0"
