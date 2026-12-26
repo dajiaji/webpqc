@@ -43,15 +43,65 @@ and the operation works on any JavaScript runtime.
 
 ### Web Cryptography API with TypeScript Fallback
 
-| Options                                          | Behavior                                                          |
-| ------------------------------------------------ | ----------------------------------------------------------------- |
-| Omitted                                          | Web Crypto only. Reject when the runtime lacks support.           |
-| `{ fallback: mlDsa65Sign }`                      | Use Web Crypto when available, otherwise the TypeScript fallback. |
-| `{ fallback: mlDsa65Sign, forceFallback: true }` | Always use the TypeScript fallback.                               |
+Without options, a function uses Web Crypto only, and rejects when the runtime
+lacks support. An application which only runs where the native implementation
+is, e.g. on a server, bundles nothing of the TypeScript implementation. With
+[@webpqc/mlkem](./packages/mlkem/):
 
-Each fallback matches one operation and parameter set. For example, pass
-`mlDsa65KeyGen` to `generateMlDsa65KeyPair` and `mlDsa65Verify` to
-`createMlDsa65Verifier`.
+```ts
+import {
+  createMlKem768Decapsulator,
+  createMlKem768Encapsulator,
+  generateMlKem768KeyPair,
+} from "@webpqc/mlkem";
+
+// Web Crypto only: each function rejects when the runtime lacks ML-KEM-768.
+const [pk, sk] = await generateMlKem768KeyPair();
+
+const sender = await createMlKem768Encapsulator(pk);
+const [ct, ssS] = await sender.encap();
+
+const recipient = await createMlKem768Decapsulator(sk);
+const ssR = await recipient.decap(ct);
+// Erase the private key which the decapsulator holds.
+recipient.destroy();
+```
+
+With `fallback`, a function uses Web Crypto when available, and otherwise the
+TypeScript implementation which it is given. On Node.js, the fallback is also
+used where the native implementation would print an `ExperimentalWarning`. The
+same code runs on any JavaScript runtime, with the same results:
+
+```ts
+import {
+  createMlKem768Decapsulator,
+  createMlKem768Encapsulator,
+  generateMlKem768KeyPair,
+  mlKem768Decap,
+  mlKem768Encap,
+  mlKem768KeyGen,
+} from "@webpqc/mlkem";
+
+// Web Crypto when available, otherwise the TypeScript fallback.
+const [pk, sk] = await generateMlKem768KeyPair({ fallback: mlKem768KeyGen });
+
+const sender = await createMlKem768Encapsulator(pk, {
+  fallback: mlKem768Encap,
+});
+const [ct, ssS] = await sender.encap();
+
+const recipient = await createMlKem768Decapsulator(sk, {
+  fallback: mlKem768Decap,
+});
+const ssR = await recipient.decap(ct);
+// Erase the private key which the decapsulator holds.
+recipient.destroy();
+```
+
+Each fallback matches one operation and parameter set, as `mlKem768KeyGen`,
+`mlKem768Encap` and `mlKem768Decap` above. The other packages follow the same
+pattern: for example, pass `mlDsa65Sign` to `createMlDsa65Signer`. Add
+`forceFallback: true` to always use the TypeScript fallback.
 
 Some operations always need a fallback:
 
