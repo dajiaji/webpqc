@@ -1,11 +1,17 @@
 # Changes
 
-## Unreleased
+## Version 0.1.1
+
+Released 2026-12-27
 
 - The npm package is compiled to ES2022, as the other packages of webpqc are,
   not to ES2021, and says `"sideEffects": false` also in `esm/package.json`,
   where a bundler such as esbuild reads it. The sizes of its bundles do not
   change.
+- The examples of the README and of the documentation give the functions of
+  `@webpqc/mldsa` 1.0.0, which take the TypeScript implementation as the option
+  `fallback`, e.g. `(sk) => createMlDsa44Signer(sk, { fallback: mlDsa44Sign })`.
+  The API of the package does not change.
 
 ## Version 0.1.0
 
