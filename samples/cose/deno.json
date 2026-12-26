@@ -1,6 +1,6 @@
 {
   "imports": {
-    "@webpqc/cose": "jsr:@webpqc/cose@^0.0.1",
+    "@webpqc/cose": "jsr:@webpqc/cose@^0.1.0",
     "@webpqc/mldsa": "jsr:@webpqc/mldsa@^1.0.0"
   }
 }
