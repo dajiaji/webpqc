@@ -10,7 +10,7 @@
     "start": "node main.ts"
   },
   "dependencies": {
-    "@webpqc/jose": "^0.2.0",
+    "@webpqc/jose": "^0.3.0",
     "@webpqc/mldsa": "^1.0.0"
   }
 }
