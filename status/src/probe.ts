@@ -165,9 +165,28 @@ export interface Runtime {
   flags?: string[];
 }
 
+/** The sources of `@webpqc/*` which a bundle of the probe was built from. */
+export interface Source {
+  /**
+   * The revision of the repository, with `-dirty` if the packages or the
+   * probe had changes which were not committed.
+   */
+  revision: string;
+  /**
+   * The version of each package which the probe runs, by its name without
+   * the scope, e.g. `mlkem`. The sources may be later than the release.
+   */
+  packages: Record<string, string>;
+}
+
+/** {@link Source} of this bundle, which the build defines. */
+declare const __WEBPQC_SOURCE__: Source | undefined;
+
 export interface ProbeResult {
   probeVersion: number;
   probedAt: string;
+  /** Absent in the results of an earlier build, which did not record it. */
+  source?: Source;
   runtime: Runtime;
   features: Record<string, Feature>;
   webpqc: Record<string, WebpqcResult>;
@@ -1824,6 +1843,10 @@ export async function probe(
   return {
     probeVersion: PROBE_VERSION,
     probedAt: new Date().toISOString(),
+    // Not defined if the probe runs without the build.
+    ...(typeof __WEBPQC_SOURCE__ === "undefined"
+      ? {}
+      : { source: __WEBPQC_SOURCE__ }),
     runtime: detectRuntime(),
     features,
     webpqc: await probeWebpqc(subtle, libs, options.slow ?? true),

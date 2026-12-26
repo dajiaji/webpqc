@@ -18,12 +18,13 @@
 
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { availableParallelism, cpus, totalmem } from "node:os";
+import { availableParallelism, cpus, release, totalmem } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { BUILD_DESCRIPTION, bundle } from "./build.ts";
 import { libsOf } from "./libs.ts";
+import { cpuFeatures, osName } from "./machine.ts";
 import type { LibPlan, Plan } from "./measure.ts";
 import { DIST, REPO_ROOT, TOOL_ROOT } from "./paths.ts";
 import { printTable, toMarkdown } from "./report.ts";
@@ -242,7 +243,10 @@ async function main(): Promise<void> {
     runtime: run.runtime,
     node: process.version,
     platform: `${process.platform}-${process.arch}`,
+    os: osName(),
+    kernel: release(),
     cpu: cpus()[0]?.model.trim() ?? "unknown",
+    cpuFeatures: cpuFeatures(),
     cores: availableParallelism(),
     memory: totalmem(),
     runner: githubRunner(),

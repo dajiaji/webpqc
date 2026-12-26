@@ -57,6 +57,11 @@ export interface BundleData {
   revision: string;
   /** esbuild and its options. */
   bundler: string;
+  /**
+   * The Node.js which bundled, and ran the bundles to check them. Absent if
+   * the benchmark did not record it.
+   */
+  node?: string;
   liboqsVersion: string;
   /** Whether the bundles were checked by running them against each other. */
   verified: boolean;
@@ -77,6 +82,7 @@ interface BenchResults {
     verified: boolean;
     bundlers: Record<string, string | undefined>;
     liboqsVersion: string;
+    node?: string;
   };
   results: {
     id: string;
@@ -141,6 +147,7 @@ export async function writeBundleData(
       : { measuredAt: bench.meta.measuredAt.slice(0, 10) }),
     revision: bench.meta.revision,
     bundler,
+    ...(bench.meta.node === undefined ? {} : { node: bench.meta.node }),
     liboqsVersion: bench.meta.liboqsVersion,
     verified: bench.meta.verified,
     rows,

@@ -50,6 +50,18 @@ export interface Runner {
   url: string;
 }
 
+/** How long each operation was measured. */
+export interface Timing {
+  /** Measurement time per library and operation, in milliseconds. */
+  time: number;
+  /** Warm-up time before it, in milliseconds. */
+  warmup: number;
+  /** The rounds which the measurement is split into. */
+  rounds: number;
+  /** The length of the message which is signed, in bytes. */
+  message: number;
+}
+
 /** The runtime which ran the benchmark. */
 export interface PerfRuntime {
   /** `chrome`, `node`, `deno` or `bun`. */
@@ -83,13 +95,27 @@ export interface PerfData {
   /** The revision of the repository which was measured. */
   revision: string;
   platform: string;
+  /**
+   * The operating system, e.g. `Ubuntu 24.04.3 LTS`, and the release of its
+   * kernel, if the benchmark recorded them.
+   */
+  os?: string;
+  kernel?: string;
   cpu: string;
+  /**
+   * The instruction set extensions of the processor which matter to the
+   * numbers, e.g. `AVX2`, if the benchmark recorded them: it does where it
+   * can tell them.
+   */
+  cpuFeatures?: string[];
   /** Logical cores, if the benchmark recorded them. */
   cores?: number;
   /** Total memory in bytes, if the benchmark recorded it. */
   memory?: number;
   /** Absent if the benchmark did not run on GitHub Actions. */
   runner?: Runner;
+  /** Absent if the benchmark did not record all of it. */
+  timing?: Timing;
   liboqsVersion: string;
   rows: PerfRow[];
 }
@@ -112,10 +138,17 @@ interface BenchResults {
     runtime?: PerfRuntime;
     node: string;
     platform: string;
+    os?: string;
+    kernel?: string;
     cpu: string;
+    cpuFeatures?: string[];
     cores?: number;
     memory?: number;
     runner?: Runner;
+    time?: number;
+    warmup?: number;
+    rounds?: number;
+    message?: number;
     liboqsVersion: string;
   };
   results: {
@@ -124,6 +157,16 @@ interface BenchResults {
     op: string;
     stats: Record<string, Speed | undefined>;
   }[];
+}
+
+/** The timing of the benchmark, if the results have all of it. */
+function timing(meta: BenchResults["meta"]): Timing | undefined {
+  const { time, warmup, rounds, message } = meta;
+  const all = [time, warmup, rounds, message];
+  if (!all.every((n) => typeof n === "number" && Number.isFinite(n))) {
+    return undefined;
+  }
+  return { time, warmup, rounds, message } as Timing;
 }
 
 function speed(s: Speed): Speed {
@@ -162,6 +205,7 @@ async function readPerfData(path: string): Promise<PerfData | undefined> {
     });
   }
   const { meta } = bench;
+  const measured = timing(meta);
   const runtime = meta.runtime ??
     { id: "node", name: "Node.js", version: meta.node };
   if (!PERF_RUNTIMES.includes(runtime.id)) {
@@ -175,10 +219,16 @@ async function readPerfData(path: string): Promise<PerfData | undefined> {
       : { measuredAt: meta.measuredAt.slice(0, 10) }),
     revision: meta.revision,
     platform: meta.platform,
+    ...(meta.os === undefined ? {} : { os: meta.os }),
+    ...(meta.kernel === undefined ? {} : { kernel: meta.kernel }),
     cpu: meta.cpu,
+    ...(Array.isArray(meta.cpuFeatures)
+      ? { cpuFeatures: meta.cpuFeatures.map(String) }
+      : {}),
     ...(meta.cores === undefined ? {} : { cores: meta.cores }),
     ...(meta.memory === undefined ? {} : { memory: meta.memory }),
     ...(meta.runner === undefined ? {} : { runner: meta.runner }),
+    ...(measured === undefined ? {} : { timing: measured }),
     liboqsVersion: meta.liboqsVersion,
     rows,
   };
