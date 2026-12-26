@@ -6,7 +6,7 @@ This policy applies to all the packages of this repository.
 
 | Package                                    | Description                                                     | Supported versions                |
 | ------------------------------------------ | --------------------------------------------------------------- | --------------------------------- |
-| [@webpqc/mlkem](./packages/mlkem/)         | ML-KEM (NIST FIPS 203)                                          | `3.1.x` and `2.7.x`               |
+| [@webpqc/mlkem](./packages/mlkem/)         | ML-KEM (NIST FIPS 203)                                          | `4.x`, `3.2.x` and `2.7.x`        |
 | [@webpqc/mldsa](./packages/mldsa/)         | ML-DSA (NIST FIPS 204)                                          | `1.x`                             |
 | [@webpqc/slhdsa](./packages/slhdsa/)       | SLH-DSA (NIST FIPS 205)                                         | `1.x`                             |
 | [@webpqc/hqc](./packages/hqc/)             | HQC (HQC specifications v5.1)                                   | The latest published release only |
@@ -24,7 +24,9 @@ backported to the earlier ones.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 3.1.x   | :white_check_mark: |
+| 4.x     | :white_check_mark: |
+| 3.2.x   | :white_check_mark: |
+| 3.1.x   | :x:                |
 | 3.0.x   | :x:                |
 | 2.7.x   | :white_check_mark: |
 | < 2.7.0 | :x:                |

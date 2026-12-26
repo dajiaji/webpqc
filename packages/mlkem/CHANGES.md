@@ -1,6 +1,8 @@
 # Changes
 
-## Unreleased
+## Version 4.0.0
+
+Released 2026-12-26
 
 - **Breaking change:** the functions use the runtime's Web Cryptography API, and
   the TypeScript implementation only where an application passes it as the new
