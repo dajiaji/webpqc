@@ -3,7 +3,8 @@
 /mlkem.js
 /browsers/pages/src/hybridkem.js
 /browsers/pages/src/mlkem.js
+# Left by the builds and the test runs made before these tests were run from a
+# copy under npm/test/ (see dnt.ts). Nothing writes them any more.
 /browsers/test-results/
-# The packages built by dnt, for the Cloudflare Workers test (see dnt.ts).
 /cloudflare/src/hybridkem/
 /cloudflare/src/mlkem/

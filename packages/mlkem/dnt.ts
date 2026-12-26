@@ -11,14 +11,15 @@ const isScoped = pkgName.startsWith("@");
 
 // pre build steps
 await emptyDir(`../../npm/${dirName}`);
+await emptyDir(`../../npm/test/${dirName}/runtimes/browsers`);
 await emptyDir(`../../npm/test/${dirName}/runtimes/cloudflare`);
 
 // The directory in the Cloudflare Workers test which holds the built package.
 const BUILT_PACKAGE_DIR = "mlkem";
 
-// Directories of the runtime tests which are installed or generated locally.
-// They are left as they are: the build neither removes nor copies them. The
-// built package is placed separately at the end.
+// Directories of the runtime tests which are generated locally. They are left
+// as they are: the build neither removes nor copies them. The built package
+// is placed separately at the end.
 const LOCAL_ONLY = new Set([
   "node_modules",
   ".wrangler",
@@ -119,6 +120,14 @@ await build({
 });
 
 // post build steps
+// The tests for the browsers and Cloudflare Workers are run from a copy under
+// npm/test/: what they are run with (Playwright, Vitest and Wrangler) is
+// installed once for all the packages, in npm/node_modules (see
+// npm/package.json), which is found from there and not from the sources.
+copyTestFiles(
+  "test/runtimes/browsers",
+  `../../npm/test/${dirName}/runtimes/browsers`,
+);
 copyTestFiles(
   "test/runtimes/cloudflare",
   `../../npm/test/${dirName}/runtimes/cloudflare`,
@@ -193,27 +202,17 @@ for (const dir of ["esm"]) {
 
 // The Cloudflare Workers test imports the package built above, rather than
 // one from the npm registry, so that it tests the current sources. It is
-// placed both in the copy of the test under npm/test/, which the CI uses, and
-// in the test directory of the sources (ignored by Git), so that the test
-// also runs from there.
-// The copy in the sources is shared by all the npm package names this script
-// builds, which may be built in parallel, so only the build of
-// "@webpqc/mlkem" (the one scripts/test_cloudflare.sh uses) updates it.
-const builtPackageDirs = [`../../npm/test/${dirName}/runtimes/cloudflare`];
-if (pkgName === "@webpqc/mlkem") {
-  builtPackageDirs.push("test/runtimes/cloudflare");
-}
-for (const dir of builtPackageDirs) {
-  const dest = `${dir}/src/${BUILT_PACKAGE_DIR}`;
-  // If the destination is a link, e.g. to another build output, only the
-  // link is removed: emptyDir() would delete the files it points to.
-  try {
-    if ((await Deno.lstat(dest)).isSymlink) {
-      await Deno.remove(dest);
-    }
-  } catch (e: unknown) {
-    if (!(e instanceof Deno.errors.NotFound)) throw e;
+// placed in the copy of the test under npm/test/.
+const dest =
+  `../../npm/test/${dirName}/runtimes/cloudflare/src/${BUILT_PACKAGE_DIR}`;
+// If the destination is a link, e.g. to another build output, only the link
+// is removed: emptyDir() would delete the files it points to.
+try {
+  if ((await Deno.lstat(dest)).isSymlink) {
+    await Deno.remove(dest);
   }
-  await emptyDir(dest);
-  copySync(`${outDir}/esm`, dest, { overwrite: true });
+} catch (e: unknown) {
+  if (!(e instanceof Deno.errors.NotFound)) throw e;
 }
+await emptyDir(dest);
+copySync(`${outDir}/esm`, dest, { overwrite: true });

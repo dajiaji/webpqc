@@ -1,10 +1,36 @@
 import { build, emptyDir } from "@deno/dnt";
+import { ensureDirSync } from "@std/fs";
 
 const denoPkg = JSON.parse(await Deno.readTextFile("./deno.json"));
 
 const pkgName = denoPkg.name;
 const dirName = "webpqc-cose";
 await emptyDir(`../../npm/${dirName}`);
+await emptyDir(`../../npm/test/${dirName}/runtimes`);
+
+// What is generated locally in the runtime tests: the directories which the
+// tools write, and the bundles of the npm packages (see "bundle:cose" in the
+// root deno.json). The build does not copy them.
+const LOCAL_ONLY = new Set([
+  "node_modules",
+  ".wrangler",
+  "test-results",
+  "playwright-report",
+  "cose.js",
+  "mldsa.js",
+]);
+
+function copyTestFiles(from: string, to: string): void {
+  ensureDirSync(to);
+  for (const entry of Deno.readDirSync(from)) {
+    if (LOCAL_ONLY.has(entry.name)) continue;
+    if (entry.isDirectory) {
+      copyTestFiles(`${from}/${entry.name}`, `${to}/${entry.name}`);
+    } else {
+      Deno.copyFileSync(`${from}/${entry.name}`, `${to}/${entry.name}`);
+    }
+  }
+}
 
 await build({
   // The modules which an application imports: the whole package, and each
@@ -103,6 +129,15 @@ await build({
 
 // post build steps
 
+// The tests for the browsers and Cloudflare Workers are run from a copy under
+// npm/test/: what they are run with (Playwright, Vitest and Wrangler) is
+// installed once for all the packages, in npm/node_modules (see
+// npm/package.json), which is found from there and not from the sources. All
+// of test/runtimes/ is copied, because both tests use the files next to their
+// directories. The test for Cloudflare Workers imports the package built
+// above by its path from the root of the repository, which is as many
+// directories above the copy as above the sources.
+copyTestFiles("test/runtimes", `../../npm/test/${dirName}/runtimes`);
 Deno.copyFileSync("LICENSE", `../../npm/${dirName}/LICENSE`);
 Deno.copyFileSync("README.md", `../../npm/${dirName}/README.md`);
 
