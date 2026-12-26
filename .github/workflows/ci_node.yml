@@ -36,6 +36,15 @@ jobs:
           deno task dnt
           deno task npm-link
           deno task npm-pack
+      # The test is TypeScript, which Node.js runs directly from 22 on.
+      # TypeScript, which resolves the types of the packages in the test.
+      - name: Install build tools
+        if: matrix.node-version >= 22
+        working-directory: ./npm
+        run: npm ci
+      - name: Test the packages installed from their archives
+        if: matrix.node-version >= 22
+        run: deno task test:npm
       - name: Run npm publish --dry-run
         working-directory: ./npm/webpqc-mlkem
         if: matrix.node-version < 24
