@@ -41,7 +41,7 @@ An SLH-DSA (NIST FIPS 205) implementation written in TypeScript.<br>
   [NIST ACVP](https://github.com/usnistgov/ACVP-Server/tree/master/gen-val/json-files).
 
 > [!WARNING]
-> This package is experimental and unaudited. The API may change.
+> This package is unaudited.
 
 ## Installation
 
