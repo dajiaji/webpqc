@@ -630,9 +630,33 @@
       flex-wrap: wrap;
       gap: 2px 14px;
     }
-    .facts strong {
+    .facts strong,
+    .facts .value {
       color: var(--fg);
+    }
+    .facts strong {
       font-weight: 600;
+    }
+    /* How the results of a tab were measured, under its table: each list is
+       a line. The link above the table scrolls to its heading, which the
+       header of the page does not cover. */
+    .env {
+      display: grid;
+      gap: 4px;
+      margin-top: 14px;
+    }
+    .env .facts {
+      margin: 0;
+    }
+    .env-link {
+      font-size: 13px;
+      margin: 14px 0 0;
+    }
+    h2[id$="-env"] {
+      scroll-margin-top: 72px;
+    }
+    h2[id$="-env"]:focus {
+      outline: none;
     }
     .scroll {
       background: var(--bg-elev);
@@ -985,7 +1009,7 @@
         </p>
         <p class="meta" data-l="en">
           All data is collected through automated testing and benchmarking in
-          <a href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/ci_browsers.yml">webpqc's CI</a> and updated weekly.
+          <a href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/pages.yml">webpqc's CI</a> and updated daily.
         </p>
         <p class="lead" data-l="ja">
           Web ブラウザやサーバーサイド、エッジの JavaScript
@@ -997,9 +1021,9 @@
           実装へのフォールバック状況に加え、暗号処理のパフォーマンスやアプリケーションのバンドルサイズの比較も掲載しています。
         </p>
         <p class="meta" data-l="ja">
-          掲載データは <a href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/ci_browsers.yml">webpqc の CI</a>
+          掲載データは <a href="https://github.com/dajiaji/webpqc/blob/main/.github/workflows/pages.yml">webpqc の CI</a>
           による自動テストおよびベンチマークで得られた実測値で、<span class="nobr"
-          >毎週更新されます。</span>
+          >毎日更新されます。</span>
         </p>
         </div>
       </section>
@@ -1175,40 +1199,53 @@
             brotli
           </button>
         </div>
-        <dl class="facts" data-bundle hidden>
-          <div>
-            <dt><span data-l="en">Bundler</span><span data-l="ja">バンドラー</span></dt>
-            <dd>
-              <strong data-bundle-field="bundler"></strong>
-              <span data-bundle-if="bundlerOptions" hidden>(<span data-bundle-field="bundlerOptions"></span>)</span>
-            </dd>
-          </div>
-          <div>
-            <dt>liboqs</dt>
-            <dd>@oqs/liboqs-js <strong data-bundle-field="liboqsVersion"></strong></dd>
-          </div>
-          <div>
-            <dt><span data-l="en">Checked</span><span data-l="ja">検証</span></dt>
-            <dd data-bundle-verified="true" hidden>
-              <span data-l="en">by running the bundles against each other<span data-bundle-if="node" hidden>, on Node.js <span data-bundle-field="node"></span></span></span>
-              <span data-l="ja">バンドル同士を組み合わせて実行<span data-bundle-if="node" hidden>（Node.js <span data-bundle-field="node"></span>）</span></span>
-            </dd>
-            <dd data-bundle-verified="false" hidden>
-              <span data-l="en">not run</span>
-              <span data-l="ja">未実行</span>
-            </dd>
-          </div>
-          <div>
-            <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
-            <dd><a data-bundle-revision><code data-bundle-field="revision"></code></a></dd>
-          </div>
-          <div data-bundle-if="measuredAt" hidden>
-            <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
-            <dd data-bundle-field="measuredAt"></dd>
-          </div>
-        </dl>
+        <p class="env-link" data-bundle hidden>
+          <a href="#bundle-env" data-scroll><span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+            <span aria-hidden="true">↓</span></a>
+        </p>
         <div class="scroll">
           <table id="bundle-sizes" class="sizes"></table>
+        </div>
+        <h2 id="bundle-env" tabindex="-1" data-bundle hidden>
+          <span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+        </h2>
+        <div class="env" data-bundle hidden>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Bundler</span><span data-l="ja">バンドラー</span></dt>
+              <dd>
+                <strong data-bundle-field="bundler"></strong>
+                <span data-bundle-if="bundlerOptions" hidden>(<span data-bundle-field="bundlerOptions"></span>)</span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>liboqs</dt>
+              <dd>@oqs/liboqs-js <strong data-bundle-field="liboqsVersion"></strong></dd>
+            </div>
+            <div>
+              <dt><span data-l="en">Checked</span><span data-l="ja">検証</span></dt>
+              <dd data-bundle-verified="true" hidden>
+                <span data-l="en">by running the bundles against each other<span data-bundle-if="node" hidden>, on Node.js <span data-bundle-field="node"></span></span></span>
+                <span data-l="ja">バンドル同士を組み合わせて実行<span data-bundle-if="node" hidden>（Node.js <span data-bundle-field="node"></span>）</span></span>
+              </dd>
+              <dd data-bundle-verified="false" hidden>
+                <span data-l="en">not run</span>
+                <span data-l="ja">未実行</span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
+              <dd><a data-bundle-revision><code data-bundle-field="revision"></code></a></dd>
+            </div>
+            <div data-bundle-if="measuredAt" hidden>
+              <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
+              <dd class="value" data-bundle-field="measuredAt"></dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -1245,69 +1282,92 @@
             Bun
           </button>
         </div>
-        <dl class="facts" data-perf hidden>
-          <div>
-            <dt><span data-l="en">Runtime</span><span data-l="ja">ランタイム</span></dt>
-            <dd><strong data-perf-field="runtime"></strong></dd>
-          </div>
-          <div>
-            <dt>CPU</dt>
-            <dd>
-              <strong data-perf-field="cpu"></strong><span data-perf-if="cores" hidden>,
-                <span data-l="en"><span data-perf-field="cores"></span> logical cores</span><span data-l="ja">論理コア <span data-perf-field="cores"></span></span></span><span data-perf-if="cpuFeatures" hidden>,
-                <span data-perf-field="cpuFeatures"></span></span>
-            </dd>
-          </div>
-          <div data-perf-if="memory" hidden>
-            <dt><span data-l="en">Memory</span><span data-l="ja">メモリ</span></dt>
-            <dd><span data-perf-field="memory"></span> GiB</dd>
-          </div>
-          <div>
-            <dt>OS</dt>
-            <dd>
-              <span data-perf-if="os" hidden><span data-perf-field="os"></span>,</span>
-              <span data-perf-field="platform"></span><span data-perf-if="kernel" hidden>,
-                <span data-l="en">kernel</span><span data-l="ja">カーネル</span>
-                <span data-perf-field="kernel"></span></span>
-            </dd>
-          </div>
-          <div data-perf-if="runner" hidden>
-            <dt><span data-l="en">Runner</span><span data-l="ja">ランナー</span></dt>
-            <dd>
-              GitHub Actions (<span data-perf-field="runner"></span><span data-perf-if="image" hidden>,
-                <span data-l="en">image</span><span data-l="ja">イメージ</span>
-                <span data-perf-field="image"></span></span>),
-              <a data-perf-run><span data-l="en">this run</span><span data-l="ja">この実行</span></a>
-            </dd>
-          </div>
-          <div data-perf-if="time" hidden>
-            <dt><span data-l="en">Timing</span><span data-l="ja">測定条件</span></dt>
-            <dd>
-              <span data-l="en"><span data-perf-field="time"></span> ms per library in
-                <span data-perf-field="rounds"></span> rounds, after
-                <span data-perf-field="warmup"></span> ms of warm-up; a message of
-                <span data-perf-field="message"></span> bytes</span>
-              <span data-l="ja">ライブラリごとに <span data-perf-field="time"></span> ms（<span
-                  data-perf-field="rounds"
-                ></span> ラウンド）、ウォームアップ <span data-perf-field="warmup"></span> ms、メッセージ
-                <span data-perf-field="message"></span> バイト</span>
-            </dd>
-          </div>
-          <div>
-            <dt>liboqs</dt>
-            <dd>@oqs/liboqs-js <strong data-perf-field="liboqsVersion"></strong></dd>
-          </div>
-          <div>
-            <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
-            <dd><a data-perf-revision><code data-perf-field="revision"></code></a></dd>
-          </div>
-          <div data-perf-if="measuredAt" hidden>
-            <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
-            <dd data-perf-field="measuredAt"></dd>
-          </div>
-        </dl>
+        <p class="env-link" data-perf hidden>
+          <a href="#perf-env" data-scroll><span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+            <span aria-hidden="true">↓</span></a>
+        </p>
         <div class="scroll">
           <table id="perf-speeds" class="sizes"></table>
+        </div>
+        <h2 id="perf-env" tabindex="-1" data-perf hidden>
+          <span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+        </h2>
+        <div class="env" data-perf hidden>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Runtime</span><span data-l="ja">ランタイム</span></dt>
+              <dd><strong data-perf-field="runtime"></strong></dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>CPU</dt>
+              <dd>
+                <strong data-perf-field="cpu"></strong><span data-perf-if="cores" hidden>,
+                  <span data-l="en"><span data-perf-field="cores"></span> logical cores</span><span data-l="ja">論理コア <span data-perf-field="cores"></span></span></span><span data-perf-if="cpuFeatures" hidden>,
+                  <span data-perf-field="cpuFeatures"></span></span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="memory" hidden>
+            <div>
+              <dt><span data-l="en">Memory</span><span data-l="ja">メモリ</span></dt>
+              <dd class="value"><span data-perf-field="memory"></span> GiB</dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>OS</dt>
+              <dd class="value">
+                <span data-perf-if="os" hidden><span data-perf-field="os"></span>,</span>
+                <span data-perf-field="platform"></span><span data-perf-if="kernel" hidden>,
+                  <span data-l="en">kernel</span><span data-l="ja">カーネル</span>
+                  <span data-perf-field="kernel"></span></span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="runner" hidden>
+            <div>
+              <dt><span data-l="en">Runner</span><span data-l="ja">ランナー</span></dt>
+              <dd class="value">
+                GitHub Actions (<span data-perf-field="runner"></span><span data-perf-if="image" hidden>,
+                  <span data-l="en">image</span><span data-l="ja">イメージ</span>
+                  <span data-perf-field="image"></span></span>),
+                <a data-perf-run><span data-l="en">this run</span><span data-l="ja">この実行</span></a>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="time" hidden>
+            <div>
+              <dt><span data-l="en">Timing</span><span data-l="ja">測定条件</span></dt>
+              <dd class="value">
+                <span data-l="en"><span data-perf-field="time"></span> ms per library in
+                  <span data-perf-field="rounds"></span> rounds, after
+                  <span data-perf-field="warmup"></span> ms of warm-up; a message of
+                  <span data-perf-field="message"></span> bytes</span>
+                <span data-l="ja">ライブラリごとに <span data-perf-field="time"></span> ms（<span
+                    data-perf-field="rounds"
+                  ></span> ラウンド）、ウォームアップ <span data-perf-field="warmup"></span> ms、メッセージ
+                  <span data-perf-field="message"></span> バイト</span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>liboqs</dt>
+              <dd>@oqs/liboqs-js <strong data-perf-field="liboqsVersion"></strong></dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
+              <dd><a data-perf-revision><code data-perf-field="revision"></code></a></dd>
+            </div>
+            <div data-perf-if="measuredAt" hidden>
+              <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
+              <dd class="value" data-perf-field="measuredAt"></dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -1318,27 +1378,11 @@
         hidden
       >
         <p data-l="en">
-          Signing and verification of webpqc by message size: the operations
-          per second <em>native-only</em> (the Web Cryptography API of the
-          runtime) and <em>with TS fallback</em> (its TypeScript
-          implementation, forced with <code>forceFallback: true</code>), and
-          which of the two is faster, on the runtime chosen below. Which one
-          is faster can change with the size of the message: where it is the
-          TypeScript implementation, an application can force it with that
-          option.
-        </p>
-        <p data-l="en">
-          Only the algorithms which the runtime has natively are listed.
-          Signing with the SLH-DSA parameter sets for small signatures
-          (<code>s</code>) is not compared, as it takes seconds whatever the
-          message is. Key encapsulation mechanisms take no message: see the
-          Performance tab for them.
+          Signing and verification speed of native versus TS (the TypeScript
+          implementation), by message size.
         </p>
         <p data-l="ja">
-          メッセージサイズ別の webpqc の署名と検証です。下で選んだランタイムでの <em>native-only</em>（ランタイムの Web Cryptography API）と <em>TS フォールバック付き</em>（<code>forceFallback: true</code> で強制した TypeScript 実装）の 1 秒あたりの処理回数と、どちらが速いかを示します。どちらが速いかはメッセージサイズによって変わることがあり、TypeScript 実装の方が速いサイズでは、このオプションで TypeScript 実装を強制できます。
-        </p>
-        <p data-l="ja">
-          掲載しているのは、ランタイムがネイティブに実装しているアルゴリズムだけです。SLH-DSA の <code>s</code> パラメータセット（署名が小さい方）の署名は、メッセージによらず数秒かかるため比較していません。KEM にはメッセージがないため、パフォーマンスタブを参照してください。
+          署名と検証について、native と TS（TypeScript 実装）の速度をメッセージサイズごとに比較します。
         </p>
         <p class="legend" data-l="en">
           <span><span class="cell yes">native 2.00×</span> native-only is
@@ -1370,63 +1414,84 @@
             Bun
           </button>
         </div>
-        <dl class="facts" data-perf hidden>
-          <div>
-            <dt><span data-l="en">Runtime</span><span data-l="ja">ランタイム</span></dt>
-            <dd><strong data-perf-field="runtime"></strong></dd>
-          </div>
-          <div>
-            <dt>CPU</dt>
-            <dd>
-              <strong data-perf-field="cpu"></strong><span data-perf-if="cores" hidden>,
-                <span data-l="en"><span data-perf-field="cores"></span> logical cores</span><span data-l="ja">論理コア <span data-perf-field="cores"></span></span></span><span data-perf-if="cpuFeatures" hidden>,
-                <span data-perf-field="cpuFeatures"></span></span>
-            </dd>
-          </div>
-          <div data-perf-if="memory" hidden>
-            <dt><span data-l="en">Memory</span><span data-l="ja">メモリ</span></dt>
-            <dd><span data-perf-field="memory"></span> GiB</dd>
-          </div>
-          <div>
-            <dt>OS</dt>
-            <dd>
-              <span data-perf-if="os" hidden><span data-perf-field="os"></span>,</span>
-              <span data-perf-field="platform"></span><span data-perf-if="kernel" hidden>,
-                <span data-l="en">kernel</span><span data-l="ja">カーネル</span>
-                <span data-perf-field="kernel"></span></span>
-            </dd>
-          </div>
-          <div data-perf-if="runner" hidden>
-            <dt><span data-l="en">Runner</span><span data-l="ja">ランナー</span></dt>
-            <dd>
-              GitHub Actions (<span data-perf-field="runner"></span><span data-perf-if="image" hidden>,
-                <span data-l="en">image</span><span data-l="ja">イメージ</span>
-                <span data-perf-field="image"></span></span>),
-              <a data-perf-run><span data-l="en">this run</span><span data-l="ja">この実行</span></a>
-            </dd>
-          </div>
-          <div data-perf-if="time" hidden>
-            <dt><span data-l="en">Timing</span><span data-l="ja">測定条件</span></dt>
-            <dd>
-              <span data-l="en"><span data-perf-field="time"></span> ms per variant and
-                message size in <span data-perf-field="rounds"></span> rounds, after
-                <span data-perf-field="warmup"></span> ms of warm-up</span>
-              <span data-l="ja">バリアントとメッセージサイズごとに <span data-perf-field="time"></span> ms（<span
-                  data-perf-field="rounds"
-                ></span> ラウンド）、ウォームアップ <span data-perf-field="warmup"></span> ms</span>
-            </dd>
-          </div>
-          <div>
-            <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
-            <dd><a data-perf-revision><code data-perf-field="revision"></code></a></dd>
-          </div>
-          <div data-perf-if="measuredAt" hidden>
-            <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
-            <dd data-perf-field="measuredAt"></dd>
-          </div>
-        </dl>
+        <p class="env-link" data-perf hidden>
+          <a href="#by-message-env" data-scroll><span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+            <span aria-hidden="true">↓</span></a>
+        </p>
         <div class="scroll">
           <table id="by-message-speeds" class="sizes by-message"></table>
+        </div>
+        <h2 id="by-message-env" tabindex="-1" data-perf hidden>
+          <span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+        </h2>
+        <div class="env" data-perf hidden>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Runtime</span><span data-l="ja">ランタイム</span></dt>
+              <dd><strong data-perf-field="runtime"></strong></dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>CPU</dt>
+              <dd>
+                <strong data-perf-field="cpu"></strong><span data-perf-if="cores" hidden>,
+                  <span data-l="en"><span data-perf-field="cores"></span> logical cores</span><span data-l="ja">論理コア <span data-perf-field="cores"></span></span></span><span data-perf-if="cpuFeatures" hidden>,
+                  <span data-perf-field="cpuFeatures"></span></span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="memory" hidden>
+            <div>
+              <dt><span data-l="en">Memory</span><span data-l="ja">メモリ</span></dt>
+              <dd class="value"><span data-perf-field="memory"></span> GiB</dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>OS</dt>
+              <dd class="value">
+                <span data-perf-if="os" hidden><span data-perf-field="os"></span>,</span>
+                <span data-perf-field="platform"></span><span data-perf-if="kernel" hidden>,
+                  <span data-l="en">kernel</span><span data-l="ja">カーネル</span>
+                  <span data-perf-field="kernel"></span></span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="runner" hidden>
+            <div>
+              <dt><span data-l="en">Runner</span><span data-l="ja">ランナー</span></dt>
+              <dd class="value">
+                GitHub Actions (<span data-perf-field="runner"></span><span data-perf-if="image" hidden>,
+                  <span data-l="en">image</span><span data-l="ja">イメージ</span>
+                  <span data-perf-field="image"></span></span>),
+                <a data-perf-run><span data-l="en">this run</span><span data-l="ja">この実行</span></a>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="time" hidden>
+            <div>
+              <dt><span data-l="en">Timing</span><span data-l="ja">測定条件</span></dt>
+              <dd class="value">
+                <span data-l="en"><span data-perf-field="time"></span> ms per variant and
+                  message size in <span data-perf-field="rounds"></span> rounds, after
+                  <span data-perf-field="warmup"></span> ms of warm-up</span>
+                <span data-l="ja">バリアントとメッセージサイズごとに <span data-perf-field="time"></span> ms（<span
+                    data-perf-field="rounds"
+                  ></span> ラウンド）、ウォームアップ <span data-perf-field="warmup"></span> ms</span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
+              <dd><a data-perf-revision><code data-perf-field="revision"></code></a></dd>
+            </div>
+            <div data-perf-if="measuredAt" hidden>
+              <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
+              <dd class="value" data-perf-field="measuredAt"></dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -1553,6 +1618,18 @@
           const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
           scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
         });
+        // The links to a part of the tab which is shown. The fragment of the
+        // URL is left as it is, as it names the tab.
+        for (const link of document.querySelectorAll("a[data-scroll]")) {
+          link.addEventListener("click", (e) => {
+            const target = document.getElementById(link.hash.slice(1));
+            if (target === null) return;
+            e.preventDefault();
+            const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            target.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+            target.focus({ preventScroll: true });
+          });
+        }
         // The menu of the languages.
         const open = (focus) => {
           menu.hidden = false;
