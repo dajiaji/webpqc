@@ -5,7 +5,7 @@ addEventListener("fetch", (event) => {
   event.respondWith(
     path === "/cwt"
       ? run().then((body) => new Response(body)).catch((error) =>
-        new Response(String(error), { status: 500 })
+        new Response("ng: " + String(error), { status: 500 })
       )
       : Promise.resolve(new Response("not found", { status: 404 })),
   );
