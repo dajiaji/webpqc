@@ -161,7 +161,9 @@ export function ntt(r: Poly): Poly {
 // Multiplication followed by Montgomery reduction: a 16-bit integer congruent
 // to `a*b*R^{-1} mod Q`.
 function nttFqMul(a: number, b: number): number {
-  const ab = a * b;
+  // |a * b| <= 2**30, so imul is exact. A plain `a * b` makes V8 branch on a
+  // zero product to tell -0 from 0, and the operands can be secret.
+  const ab = Math.imul(a, b);
   const u = (Math.imul(ab, Q_INV) << 16) >> 16;
   return (ab - u * Q) >> 16;
 }
