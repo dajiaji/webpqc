@@ -9,6 +9,11 @@
  * The page also shows the comparison of the first two by the length of the
  * message, from the results of the benchmark with `--by-message`: they have
  * a row for each length, and nothing of `@oqs/liboqs-js`.
+ *
+ * The benchmark also measures the traditional algorithms (ECDSA, Ed25519,
+ * ECDH and X25519) in the Web Cryptography API of the runtime, in the same
+ * run: the page compares the post-quantum ones with them, the hybrid KEMs
+ * of `@webpqc/hybridkem` among them.
  */
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -47,6 +52,23 @@ export interface PerfRow {
   native?: Speed;
   /** Absent for an algorithm which liboqs does not implement as webpqc does. */
   wasm?: Speed;
+}
+
+/**
+ * An operation of a traditional algorithm, which the Web Cryptography API of
+ * the runtime did.
+ */
+export interface TraditionalRow {
+  /** The suite of the benchmark: ecdsap256, ed25519, ecdhp256 or x25519. */
+  id: string;
+  /** The algorithm, e.g. `ECDSA P-256`. */
+  label: string;
+  /**
+   * keygen, sign and verify, or keygen, encap and decap: a key agreement is
+   * measured as the key encapsulation mechanism which it makes.
+   */
+  op: string;
+  speed: Speed;
 }
 
 /** The runner of GitHub Actions which ran the benchmark. */
@@ -132,6 +154,12 @@ export interface PerfData {
    */
   messages?: number[];
   rows: PerfRow[];
+  /**
+   * The traditional algorithms which the runtime has. Absent in the
+   * comparison by the length of the message, and for the results of an
+   * earlier benchmark, which did not measure them.
+   */
+  traditional?: TraditionalRow[];
 }
 
 const TS = "@webpqc";
@@ -139,6 +167,8 @@ const NATIVE = "@webpqc/native";
 /** The name of {@link NATIVE} in the results of an earlier benchmark. */
 const NATIVE_BEFORE = "@webpqc/webcrypto";
 const WASM = "@oqs/liboqs-js";
+/** The Web Cryptography API by itself, in the traditional suites. */
+const WEB_CRYPTO = "webcrypto";
 
 /** The part of results.json of the benchmark which is read. */
 interface BenchResults {
@@ -231,7 +261,18 @@ async function readPerfData(
     throw new Error(`${path} has no lengths of the message.`);
   }
   const rows: PerfRow[] = [];
+  const traditional: TraditionalRow[] = [];
   for (const result of bench.results) {
+    const webCrypto = result.stats[WEB_CRYPTO];
+    if (webCrypto !== undefined) {
+      traditional.push({
+        id: result.id,
+        label: result.label,
+        op: result.op,
+        speed: speed(webCrypto),
+      });
+      continue;
+    }
     const ts = result.stats[TS];
     if (ts === undefined) continue;
     const native = result.stats[NATIVE] ?? result.stats[NATIVE_BEFORE];
@@ -277,6 +318,7 @@ async function readPerfData(
     liboqsVersion: meta.liboqsVersion,
     ...(messages === undefined ? {} : { messages }),
     rows,
+    ...(traditional.length === 0 ? {} : { traditional }),
   };
 }
 

@@ -8,19 +8,29 @@
  * created at module load; only the operations themselves are timed.
  */
 
-import type { JoseSpec, Op, Suite, WebpqcSpec } from "./suites.ts";
+import type {
+  HybridSpec,
+  JoseSpec,
+  Op,
+  Suite,
+  TraditionalSuite,
+  WebpqcSpec,
+} from "./suites.ts";
 
 /**
  * The two variants of `@webpqc/*` which an application chooses between, as in
  * bench/bundle: `@webpqc` has the TypeScript fallbacks, and `@webpqc/native`
- * ("native-only") passes none.
+ * ("native-only") passes none. `webcrypto` is no library: the Web
+ * Cryptography API of the runtime, which the traditional suites are measured
+ * with.
  */
 export type LibId =
   | "@webpqc"
   | "@webpqc/native"
   | "@noble/post-quantum"
   | "@oqs/liboqs-js"
-  | "jose";
+  | "jose"
+  | "webcrypto";
 
 /**
  * A key pair in the form which all the libraries read: the public key and
@@ -384,6 +394,7 @@ export async function thumbprinter(jwk) {
 // adapter of the native-only variant imports the fallbacks as well, for its
 // harness alone: what is timed passes none.
 function fallbackOptions(w: WebpqcSpec, kem: boolean): string {
+  if (w.hybrid !== undefined) return hybridFallbackOptions(w.hybrid);
   const name = w.generateKeyPair.slice("generate".length, -"KeyPair".length);
   const id = name[0].toLowerCase() + name.slice(1);
   const pub = id + (kem ? "Encap" : "Verify");
@@ -394,6 +405,98 @@ const PUBLIC = {fallback:${pub},forceFallback:true};
 const PRIVATE = {fallback:${priv},forceFallback:true};`;
 }
 
+/**
+ * The same for a hybrid KEM, whose fallbacks are made of the functions of
+ * its components: ML-KEM in TypeScript, forced as the fallback itself is,
+ * and the traditional component as the package has it by default, which is
+ * the X25519 or the ECDH of the Web Cryptography API.
+ */
+function hybridFallbackOptions(h: HybridSpec): string {
+  const id = h.pq[0].toLowerCase() + h.pq.slice(1);
+  const of = (make: string, pq: string, t: string, fallback: string) =>
+    `{
+  fallback: ${make}(${pq}, ${t}, {
+    pq: { fallback: ${fallback}, forceFallback: true },
+  }),
+  forceFallback: true,
+}`;
+  return `import {
+  create${h.t}Decapsulator,
+  create${h.t}Encapsulator,
+  derive${h.t}KeyPair,
+  hybridKemDecap,
+  hybridKemEncap,
+  hybridKemKeyGen,
+} from "@webpqc/hybridkem";
+import {
+  create${h.pq}Decapsulator,
+  create${h.pq}Encapsulator,
+  derive${h.pq}KeyPair,
+  ${id}Decap,
+  ${id}Encap,
+  ${id}KeyGen,
+} from "${h.pqPkg}";
+const KEYGEN = ${
+    of(
+      "hybridKemKeyGen",
+      `derive${h.pq}KeyPair`,
+      `derive${h.t}KeyPair`,
+      `${id}KeyGen`,
+    )
+  };
+const PUBLIC = ${
+    of(
+      "hybridKemEncap",
+      `create${h.pq}Encapsulator`,
+      `create${h.t}Encapsulator`,
+      `${id}Encap`,
+    )
+  };
+const PRIVATE = ${
+    of(
+      "hybridKemDecap",
+      `create${h.pq}Decapsulator`,
+      `create${h.t}Decapsulator`,
+      `${id}Decap`,
+    )
+  };`;
+}
+
+/**
+ * Checks the fallback of a hybrid KEM up front (unavailable): it is made of
+ * the X25519 or the ECDH of the Web Cryptography API, which the runtime may
+ * not have. The suite is then not measured (measure.ts), as the key pair and
+ * the ciphertext which every library is measured with come from it.
+ *
+ * A fallback which runs and derives another shared secret is not one which
+ * the runtime cannot do: the adapter then fails to load, and the run with
+ * it, as it does where the libraries do not interoperate.
+ */
+function hybridFallbackCheck(w: WebpqcSpec, label: string): string {
+  return `const outcome = await (async () => {
+  try {
+    const [pk, seed] = await ${w.generateKeyPair}(KEYGEN);
+    const [ct, ss] = await (await ${w.createEncapsulator}(pk, PUBLIC)).encap();
+    const got = await (await ${w.createDecapsulator}(seed, PRIVATE)).decap(ct);
+    return { ss, got };
+  } catch (e) {
+    return { failure: String(e) };
+  }
+})();
+if (outcome.failure === undefined) {
+  const { ss, got } = outcome;
+  if (
+    ss.length !== 32 || got.length !== 32 || !got.every((v, i) => v === ss[i])
+  ) {
+    throw new Error(
+      ${JSON.stringify(`${label}: the fallback derives another shared secret`)},
+    );
+  }
+}
+export const unavailable = () => outcome.failure;
+`;
+}
+
 function webpqcEntry(suite: Suite, native: boolean): string {
   const w = suite.webpqc;
   if (suite.jose !== undefined) return webpqcJoseEntry(w, suite.jose, native);
@@ -401,7 +504,7 @@ function webpqcEntry(suite: Suite, native: boolean): string {
   // are async: an encapsulator and a verifier hold a public key, and a
   // decapsulator and a signer a private key. The private key of ML-KEM and
   // ML-DSA is the seed, which is expanded for the other libraries; the one
-  // of HQC is the seed as well, in the only form it has.
+  // of HQC and of a hybrid KEM is the seed as well, in the only form it has.
   const kem = suite.kind === "kem";
   const expand = w.expandPrivateKey;
   const forPublicKey = kem ? w.createEncapsulator : w.createVerifier;
@@ -442,41 +545,49 @@ export const importPrivateKey = (keys) =>
 `,
   ];
   if (native) lines.push(kem ? nativeKemCheck(w) : nativeDsaCheck(w));
+  else if (w.hybrid !== undefined) {
+    lines.push(hybridFallbackCheck(w, suite.label));
+  }
   return lines.join("");
 }
 
-/** With `@webpqc/jose` for a JOSE suite. */
-const webpqcPackages = (suite: Suite): string[] =>
-  suite.jose === undefined
-    ? [suite.webpqc.pkg]
-    : ["@webpqc/jose", suite.webpqc.pkg];
+/**
+ * With `@webpqc/jose` for a JOSE suite, and with the package of ML-KEM for a
+ * hybrid KEM whose fallbacks are made of it: native-only calls none of it.
+ */
+function webpqcPackages(suite: Suite, native: boolean): string[] {
+  const { pkg, hybrid } = suite.webpqc;
+  if (suite.jose !== undefined) return ["@webpqc/jose", pkg];
+  return hybrid === undefined || native ? [pkg] : [pkg, hybrid.pqPkg];
+}
 
 /**
  * `@webpqc/*` with the TypeScript fallbacks, and `forceFallback: true`: the
  * TypeScript implementation on every runtime, which is what this variant
- * does where the runtime does not have the algorithm.
+ * does where the runtime does not have the algorithm. A hybrid KEM has ML-KEM
+ * in TypeScript, and its traditional component in the Web Cryptography API.
  */
 const webpqc: Lib = {
   id: "@webpqc",
   name: "webpqc (TS fallback)",
   supports: () => true,
-  packages: webpqcPackages,
+  packages: (suite) => webpqcPackages(suite, false),
   entry: (suite) => webpqcEntry(suite, false),
 };
 
 /**
- * `@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` without a fallback
- * ("native-only"), which the Web Cryptography API of the runtime does all
- * of, key generation included. For a JOSE suite, `@webpqc/jose` with such a
- * signer and such a verifier; no JWK Thumbprint, which neither of them takes
- * part in.
+ * `@webpqc/mlkem`, `@webpqc/hybridkem`, `@webpqc/mldsa` and `@webpqc/slhdsa`
+ * without a fallback ("native-only"), which the Web Cryptography API of the
+ * runtime does all of, key generation included. For a JOSE suite,
+ * `@webpqc/jose` with such a signer and such a verifier; no JWK Thumbprint,
+ * which neither of them takes part in.
  */
 const webpqcNative: Lib = {
   id: "@webpqc/native",
   name: "webpqc (native-only)",
   supports: (suite) => suite.webpqc.native !== undefined,
   measures: (op) => op !== "thumbprint",
-  packages: webpqcPackages,
+  packages: (suite) => webpqcPackages(suite, true),
   entry: (suite) => webpqcEntry(suite, true),
 };
 
@@ -658,4 +769,108 @@ export function libsOfOp(op: Op, suites: readonly Suite[]): readonly Lib[] {
   return LIBS.filter((lib) =>
     suites.some((suite) => suite.ops.includes(op) && lib.supports(suite))
   );
+}
+
+/**
+ * The Web Cryptography API of the runtime, which alone the traditional
+ * suites are measured with. It is not one of {@link LIBS}: it implements no
+ * algorithm of their suites, and they none of its own.
+ */
+export const WEB_CRYPTO: { readonly id: LibId; readonly name: string } = {
+  id: "webcrypto",
+  name: "Web Crypto",
+};
+
+/**
+ * Generates the ESM source of the adapter of a traditional suite, which
+ * calls the Web Cryptography API and nothing else. See
+ * {@link TraditionalSuite} for what each operation does. The runtime may not
+ * have the algorithm: the adapter then says so for every operation.
+ */
+export function traditionalEntry(suite: TraditionalSuite): string {
+  const kem = suite.kind === "kem";
+  const alg = JSON.stringify(suite.algorithm);
+  const usages = kem ? '["deriveBits"]' : '["sign", "verify"]';
+  const common = `const subtle = crypto.subtle;
+const ALG = ${alg};
+const octets = async (format, key) =>
+  new Uint8Array(await subtle.exportKey(format, key));
+export async function generateKeyPair() {
+  const pair = await subtle.generateKey(ALG, true, ${usages});
+  return {
+    pk: await octets("raw", pair.publicKey),
+    sk: await octets("pkcs8", pair.privateKey),
+  };
+}
+export const keygen = generateKeyPair;
+`;
+  if (kem) {
+    return `${common}const BITS = 256;
+const derive = (publicKey, privateKey) =>
+  subtle.deriveBits({ name: ALG.name, public: publicKey }, privateKey, BITS);
+export async function importPublicKey(pk) {
+  const recipient = await subtle.importKey("raw", pk, ALG, false, []);
+  return {
+    encap: async () => {
+      const ephemeral = await subtle.generateKey(ALG, false, ["deriveBits"]);
+      const ss = new Uint8Array(await derive(recipient, ephemeral.privateKey));
+      return { ct: await octets("raw", ephemeral.publicKey), ss };
+    },
+  };
+}
+export async function importPrivateKey({ sk }) {
+  const key = await subtle.importKey("pkcs8", sk, ALG, false, ["deriveBits"]);
+  return {
+    decap: async (ct) => {
+      const ephemeral = await subtle.importKey("raw", ct, ALG, false, []);
+      return new Uint8Array(await derive(ephemeral, key));
+    },
+  };
+}
+const failure = await (async () => {
+  try {
+    const keys = await generateKeyPair();
+    const { ct, ss } = await (await importPublicKey(keys.pk)).encap();
+    const got = await (await importPrivateKey(keys)).decap(ct);
+    return ss.length === BITS / 8 && got.length === ss.length &&
+        got.every((v, i) => v === ss[i])
+      ? undefined
+      : "the Web Cryptography API derives another shared secret";
+  } catch (e) {
+    return String(e);
+  }
+})();
+export const unavailable = () => failure;
+`;
+  }
+  const params = JSON.stringify(
+    suite.hash === undefined
+      ? { name: suite.algorithm.name }
+      : { name: suite.algorithm.name, hash: suite.hash },
+  );
+  return `${common}const PARAMS = ${params};
+export async function importPrivateKey({ sk }) {
+  const key = await subtle.importKey("pkcs8", sk, ALG, false, ["sign"]);
+  return {
+    sign: async (msg) => new Uint8Array(await subtle.sign(PARAMS, key, msg)),
+  };
+}
+export async function importPublicKey(pk) {
+  const key = await subtle.importKey("raw", pk, ALG, false, ["verify"]);
+  return { verify: (sig, msg) => subtle.verify(PARAMS, key, sig, msg) };
+}
+const failure = await (async () => {
+  try {
+    const keys = await generateKeyPair();
+    const msg = new Uint8Array(32);
+    const sig = await (await importPrivateKey(keys)).sign(msg);
+    return await (await importPublicKey(keys.pk)).verify(sig, msg) === true
+      ? undefined
+      : "the Web Cryptography API rejects its own signature";
+  } catch (e) {
+    return String(e);
+  }
+})();
+export const unavailable = () => failure;
+`;
 }

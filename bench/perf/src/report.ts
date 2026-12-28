@@ -4,10 +4,10 @@
 
 import { OP_DESCRIPTIONS } from "./bench.ts";
 import type { Stats } from "./bench.ts";
-import { LIBS, libsOfOp } from "./libs.ts";
+import { LIBS, libsOfOp, WEB_CRYPTO } from "./libs.ts";
 import type { Lib, LibId } from "./libs.ts";
 import type { RuntimeInfo } from "./runtimes.ts";
-import { SUITES } from "./suites.ts";
+import { isTraditional, SUITES } from "./suites.ts";
 import type { Op } from "./suites.ts";
 
 /** A value for each library which implements the algorithm of a suite. */
@@ -151,7 +151,32 @@ export function ratio(r: Result, lib: LibId, base: LibId = BASE.id): string {
   return (a.hz / other.hz).toFixed(2);
 }
 
-export function printTable(results: Result[], opList: readonly Op[]): void {
+/**
+ * The results of the traditional suites, which the Web Cryptography API
+ * alone has: the reports have them in a table of their own, after those of
+ * the libraries.
+ */
+function traditionalOf(results: readonly Result[]): Result[] {
+  return results.filter((r) => isTraditional(r.id));
+}
+
+export function printTable(all: Result[], opList: readonly Op[]): void {
+  const results = all.filter((r) => !isTraditional(r.id));
+  const traditional = traditionalOf(all);
+  if (traditional.length > 0) {
+    console.log(`\nTraditional algorithms: ${WEB_CRYPTO.name} (ops/s)`);
+    console.table(traditional.map((r) => {
+      const s = r.stats[WEB_CRYPTO.id];
+      return {
+        suite: r.id,
+        op: r.op,
+        [WEB_CRYPTO.name]: s === undefined
+          ? NONE
+          : `${ops(s.hz)} ${pct(s.rme)}`,
+        mean: s === undefined ? NONE : time(s.mean),
+      };
+    }));
+  }
   for (const op of opList) {
     const rows = results.filter((r) => r.op === op);
     if (rows.length === 0) continue;
@@ -176,10 +201,12 @@ export function printTable(results: Result[], opList: readonly Op[]): void {
 }
 
 export function toMarkdown(
-  results: Result[],
+  all: Result[],
   meta: Meta,
   opList: readonly Op[],
 ): string {
+  const results = all.filter((r) => !isTraditional(r.id));
+  const traditional = traditionalOf(all);
   // A comparison by the length of the message has the two variants of
   // `@webpqc/*` only: the other libraries are not said not to implement
   // what was not measured for them.
@@ -236,8 +263,9 @@ export function toMarkdown(
     : [
       "# Performance benchmark",
       "",
-      `- ${BASE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`, with the TypeScript fallback of each operation and \`forceFallback: true\`: the TypeScript implementation, which is what an application that bundles the fallbacks runs where the runtime does not have the algorithm`,
-      `- ${NATIVE.name}: \`@webpqc/mlkem\`, \`@webpqc/mldsa\` and \`@webpqc/slhdsa\` with no fallback, which the Web Cryptography API of the runtime does all of: what an application that bundles none of the TypeScript implementation runs; ML-KEM, ML-DSA and SLH-DSA only`,
+      `- ${BASE.name}: \`@webpqc/mlkem\`, \`@webpqc/hybridkem\`, \`@webpqc/mldsa\`, \`@webpqc/hqc\`, \`@webpqc/slhdsa\` and \`@webpqc/fndsa\`, repository sources @ \`${meta.revision}\`, with the TypeScript fallback of each operation and \`forceFallback: true\`: the TypeScript implementation, which is what an application that bundles the fallbacks runs where the runtime does not have the algorithm`,
+      `- ${NATIVE.name}: \`@webpqc/mlkem\`, \`@webpqc/hybridkem\`, \`@webpqc/mldsa\` and \`@webpqc/slhdsa\` with no fallback, which the Web Cryptography API of the runtime does all of: what an application that bundles none of the TypeScript implementation runs; ML-KEM, the hybrid KEMs, ML-DSA and SLH-DSA only`,
+      `- Hybrid KEMs (MLKEM768-X25519, MLKEM768-P256 and MLKEM1024-P384): the fallback of ${BASE.name} is made of ML-KEM in TypeScript (\`forceFallback: true\`) and of X25519 or ECDH in the Web Cryptography API of the runtime`,
       `- noble: \`@noble/post-quantum@${meta.nobleVersion}\``,
       `- liboqs (wasm): \`@oqs/liboqs-js@${meta.liboqsVersion}\`, liboqs compiled to WebAssembly`,
       `- JOSE suites (\`jws-*\`, \`jwt-*\`, \`import+jwt-*\` and \`thumbprint\`): ${BASE.name} and ${NATIVE.name} are \`@webpqc/jose\` with the signers and the verifiers of \`@webpqc/mldsa\`, with \`forceFallback: true\` and no fallback; a key is a JWK`,
@@ -249,13 +277,16 @@ export function toMarkdown(
       `- ${NATIVE.name} vs panva/jose = ${NATIVE.name} ops/s / panva/jose ops/s (> 1: ${NATIVE.name} is faster)`,
       `- \`${NONE}\`: the library does not implement the algorithm or the operation, or the runtime does not implement what it delegates to`,
     ];
-  lines.push(
-    "",
-    "## Suites",
-    "",
-    `| Suite | ${suiteLibs.map((lib) => `${lib.name} package`).join(" | ")} |`,
-    `| --- | ${suiteLibs.map(() => "---").join(" | ")} |`,
-  );
+  // None with the traditional suites alone, which are of no library.
+  if (results.length > 0) {
+    lines.push(
+      "",
+      "## Suites",
+      "",
+      `| Suite | ${suiteLibs.map((lib) => `${lib.name} package`).join(" | ")} |`,
+      `| --- | ${suiteLibs.map(() => "---").join(" | ")} |`,
+    );
+  }
   const seen = new Set<string>();
   for (const r of results) {
     if (seen.has(r.id)) continue;
@@ -306,6 +337,28 @@ export function toMarkdown(
         `| ${r.label} | ${message}${cells.join(" | ")} | ${
           ratios.join(" | ")
         } |`,
+      );
+    }
+  }
+  if (traditional.length > 0) {
+    lines.push(
+      "",
+      "## Traditional algorithms",
+      "",
+      `${WEB_CRYPTO.name}: the Web Cryptography API of the runtime, with no library. What a post-quantum algorithm is compared with, as what an application has before it moves to one.`,
+      "",
+      "- `keygen` generates a key pair and exports both keys: the public key as `raw`, and the private key as PKCS #8",
+      "- `encap` of ECDH and X25519 generates an ephemeral key pair, derives the shared secret with the public key of the recipient, and exports the ephemeral public key, which is sent in place of a ciphertext; `decap` imports that public key and derives the shared secret. No key derivation function follows",
+      "",
+      `| Suite | Operation | ${WEB_CRYPTO.name} ops/s | ${WEB_CRYPTO.name} mean |`,
+      "| --- | --- | ---: | ---: |",
+    );
+    for (const r of traditional) {
+      const s = r.stats[WEB_CRYPTO.id];
+      lines.push(
+        `| ${r.label} | ${r.op} | ${
+          s === undefined ? NONE : `${ops(s.hz)} ${pct(s.rme)}`
+        } | ${s === undefined ? NONE : time(s.mean)} |`,
       );
     }
   }

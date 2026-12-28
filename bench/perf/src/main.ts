@@ -1,6 +1,7 @@
 /**
- * Performance benchmark for `@webpqc/mlkem`, `@webpqc/mldsa`, `@webpqc/hqc`,
- * `@webpqc/slhdsa`, `@webpqc/fndsa` and `@webpqc/jose`.
+ * Performance benchmark for `@webpqc/mlkem`, `@webpqc/hybridkem`,
+ * `@webpqc/mldsa`, `@webpqc/hqc`, `@webpqc/slhdsa`, `@webpqc/fndsa` and
+ * `@webpqc/jose`.
  *
  * For each parameter set (the same set as bench/bundle), an adapter for
  * `@webpqc/*` (repository sources), for `@noble/post-quantum` and for
@@ -15,6 +16,10 @@
  * `@webpqc/mldsa`, and compared with `jose` (panva/jose): signing and
  * verifying JWSs and JWTs, and the JWK Thumbprint.
  *
+ * ECDSA, Ed25519, ECDH and X25519 are timed as well, in the Web Cryptography
+ * API of the runtime alone: the traditional algorithms, which the
+ * post-quantum ones can then be compared with.
+ *
  * With `--by-message`, the two variants of `@webpqc/*` are compared with
  * each other instead, by the length of the message: which of the Web
  * Cryptography API and the TypeScript implementation is faster depends on it.
@@ -27,7 +32,7 @@ import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { BUILD_DESCRIPTION, bundle } from "./build.ts";
-import { libsOf } from "./libs.ts";
+import { libsOf, traditionalEntry, WEB_CRYPTO } from "./libs.ts";
 import type { LibId } from "./libs.ts";
 import { cpuFeatures, osName } from "./machine.ts";
 import type { LibPlan, Plan } from "./measure.ts";
@@ -43,6 +48,7 @@ import {
   messageOps,
   OPS,
   SUITES,
+  TRADITIONAL_SUITES,
 } from "./suites.ts";
 import type { Op } from "./suites.ts";
 
@@ -56,7 +62,9 @@ Options:
                       node, the Node.js which runs this tool; deno, the Deno
                       in PATH; bun, the Bun in PATH; or chrome, the stable
                       Chrome which is installed, through Playwright
-  --filter <substr>   Only run suites whose id contains <substr>
+  --filter <substr>   Only run suites whose id contains <substr>; those of
+                      the traditional algorithms are ecdsap256, ed25519,
+                      ecdhp256 and x25519
   --op <op>           Only run the given operation; repeatable
                       (${OPS.join(" | ")})
   --time <ms>         Measurement time per library and operation (default: 1000)
@@ -189,7 +197,12 @@ async function main(): Promise<void> {
   const suites = (byMessage ? MESSAGE_SUITES : SUITES).filter((s) =>
     s.id.includes(opts.filter)
   );
-  if (suites.length === 0) {
+  // The traditional algorithms sign a message as well, but have no variants
+  // to compare by its length.
+  const traditional = byMessage
+    ? []
+    : TRADITIONAL_SUITES.filter((s) => s.id.includes(opts.filter));
+  if (suites.length === 0 && traditional.length === 0) {
     throw new Error(`No suite matches --filter ${opts.filter}`);
   }
   const allOps: readonly Op[] = byMessage ? MESSAGE_OPS : OPS;
@@ -256,6 +269,24 @@ async function main(): Promise<void> {
         kind: suite.kind,
         ops,
         libs,
+      });
+    }
+    for (const suite of traditional) {
+      const ops = opList.filter((op) => suite.ops.includes(op));
+      if (ops.length === 0) continue;
+      const file = `${suite.id}.${WEB_CRYPTO.id}.mjs`;
+      await writeFile(join(outDir, file), await bundle(traditionalEntry(suite)));
+      plan.suites.push({
+        id: suite.id,
+        label: suite.label,
+        kind: suite.kind,
+        ops,
+        libs: [{
+          ...WEB_CRYPTO,
+          url: `./${file}`,
+          measures: [...suite.ops],
+          packages: [],
+        }],
       });
     }
     process.stderr.write(`Running in ${runtime}\n`);
