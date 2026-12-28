@@ -1,17 +1,18 @@
 # Performance benchmark
 
-Compares the runtime performance of `@webpqc/mlkem`, `@webpqc/mldsa`,
-`@webpqc/hqc`, `@webpqc/slhdsa` and `@webpqc/fndsa` on Node.js, Deno, Bun or
-Chrome with two other implementations, using the same parameter sets as
-[`bench/bundle`](../bundle/README.md):
+Compares the runtime performance of `@webpqc/mlkem`, `@webpqc/hybridkem`,
+`@webpqc/mldsa`, `@webpqc/hqc`, `@webpqc/slhdsa` and `@webpqc/fndsa` on Node.js,
+Deno, Bun or Chrome with two other implementations, using the same parameter
+sets as [`bench/bundle`](../bundle/README.md), and the hybrid KEMs:
 
 - [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum), the
   most widely used pure JavaScript implementation.
 - [`@oqs/liboqs-js`](https://github.com/open-quantum-safe/liboqs-js),
   [liboqs](https://github.com/open-quantum-safe/liboqs) compiled to WebAssembly.
 
-`@webpqc/mlkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` are measured in the two
-variants which an application chooses between, the same as in `bench/bundle`:
+`@webpqc/mlkem`, `@webpqc/hybridkem`, `@webpqc/mldsa` and `@webpqc/slhdsa` are
+measured in the two variants which an application chooses between, the same as
+in `bench/bundle`:
 
 | Library                | Application                                | Measures                                              |
 | ---------------------- | ------------------------------------------ | ----------------------------------------------------- |
@@ -35,6 +36,14 @@ checks that the libraries interoperate.
 HQC is measured for `@webpqc/hqc` only, as neither of the other two implements
 HQC v5.1. `@webpqc/fndsa` (Falcon round 3) is compared with the padded variants
 of the other two, which have its fixed-size signature format.
+
+The hybrid KEMs of `@webpqc/hybridkem` (MLKEM768-X25519, MLKEM768-P256 and
+MLKEM1024-P384) are compared with those of `@noble/post-quantum`, as liboqs has
+none. The fallback of `webpqc (TS fallback)` is made of the two components, as
+an application passes it: ML-KEM in TypeScript (`forceFallback: true`), and
+X25519 or ECDH in the Web Cryptography API of the runtime, which is the only
+ECDH that the package has: a hybrid KEM whose traditional component the runtime
+does not have is left out. `--filter mlkem` selects them too.
 
 `@webpqc/jose` is measured as well, with the signers and the verifiers of
 `@webpqc/mldsa`, and compared with [`jose`](https://github.com/panva/jose)
@@ -88,10 +97,10 @@ the tool.
 | Operation       | Suites                  | Timed                                                |
 | --------------- | ----------------------- | ---------------------------------------------------- |
 | `keygen`        | all                     | Key pair generation                                  |
-| `encap`         | ML-KEM, HQC             | Encapsulation to a public key imported beforehand    |
-| `decap`         | ML-KEM, HQC             | Decapsulation with a private key imported beforehand |
-| `import+encap`  | ML-KEM, HQC             | Importing a public key, and encapsulating to it      |
-| `import+decap`  | ML-KEM, HQC             | Importing a private key, and decapsulating with it   |
+| `encap`         | KEMs                    | Encapsulation to a public key imported beforehand    |
+| `decap`         | KEMs                    | Decapsulation with a private key imported beforehand |
+| `import+encap`  | KEMs                    | Importing a public key, and encapsulating to it      |
+| `import+decap`  | KEMs                    | Importing a private key, and decapsulating with it   |
 | `sign`          | ML-DSA, SLH-DSA, FN-DSA | Signing with a private key imported beforehand       |
 | `verify`        | ML-DSA, SLH-DSA, FN-DSA | Verification with a public key imported beforehand   |
 | `import+sign`   | ML-DSA, FN-DSA          | Importing a private key, and signing with it         |
@@ -101,8 +110,8 @@ the tool.
 while the other two libraries decode the key on every call. `encap`, `decap`,
 `sign` and `verify` therefore measure many operations with one key, and the
 `import+*` operations one operation per key; for the other two libraries both
-time the same calls. A private key of `@webpqc/mlkem` and `@webpqc/mldsa` is
-imported from the seed, which includes the key expansion.
+time the same calls. A private key of `@webpqc/mlkem`, `@webpqc/hybridkem` and
+`@webpqc/mldsa` is imported from the seed, which includes the key expansion.
 
 The message is 64 bytes by default (`--message`), the context is empty, and each
 library signs in its default way (hedged for `@webpqc` and
@@ -151,6 +160,31 @@ runtime which does not have ML-DSA in its Web Cryptography API, only
   them compute the same JWK Thumbprint, and that each verifies the JWS and the
   JWT of every library, and rejects the JWS with another payload and the JWT for
   another audience.
+
+## Traditional algorithms
+
+The same run also measures four traditional algorithms in the Web Cryptography
+API of the runtime, with no library: ECDSA and ECDH with P-256, Ed25519 and
+X25519 (suites `ecdsap256`, `ecdhp256`, `ed25519` and `x25519`). They are what
+an application has before it moves to a post-quantum algorithm, so that the
+results tell what moving costs on the same machine. The reports have them in a
+table of their own, and the results under the library `webcrypto`.
+
+Each operation takes and gives octets where that of `@webpqc/*` does:
+
+- `keygen` generates a key pair and exports both keys: the public key as `raw`,
+  and the private key as PKCS #8.
+- `sign` and `verify` are those of the API, with a key imported beforehand;
+  ECDSA hashes with SHA-256.
+- `encap` of ECDH and X25519 generates an ephemeral key pair, derives the shared
+  secret (32 octets) with the public key of the recipient, which was imported
+  beforehand, and exports the ephemeral public key, which is sent in place of a
+  ciphertext. `decap` imports that public key, and derives the shared secret
+  with the private key, which was imported beforehand. No key derivation
+  function follows.
+
+A suite which the runtime does not have is left out. `--by-message` does not
+measure them.
 
 ## By message size
 
@@ -201,14 +235,15 @@ with the benchmarks of the packages (`deno task bench`).
 ## Suites
 
 Definitions are in [`src/suites.ts`](./src/suites.ts), kept in sync with
-`bench/bundle`.
+`bench/bundle`, which does not measure the hybrid KEMs.
 
-| Suites                              | `@webpqc` package | native-only | `@noble/post-quantum` | `@oqs/liboqs-js` |
-| ----------------------------------- | ----------------- | ----------- | --------------------- | ---------------- |
-| `mlkem512`, `mlkem768`, `mlkem1024` | `@webpqc/mlkem`   | ✓           | ✓                     | ✓                |
-| `mldsa44`, `mldsa65`, `mldsa87`     | `@webpqc/mldsa`   | ✓           | ✓                     | ✓                |
-| `hqc1`, `hqc3`, `hqc5`              | `@webpqc/hqc`     | -           | -                     | -                |
-| `slhdsashake{128,192,256}{s,f}`     | `@webpqc/slhdsa`  | ✓           | ✓                     | ✓                |
-| `fndsa512`, `fndsa1024`             | `@webpqc/fndsa`   | -           | ✓                     | ✓                |
+| Suites                                    | `@webpqc` package   | native-only | `@noble/post-quantum` | `@oqs/liboqs-js` |
+| ----------------------------------------- | ------------------- | ----------- | --------------------- | ---------------- |
+| `mlkem512`, `mlkem768`, `mlkem1024`       | `@webpqc/mlkem`     | ✓           | ✓                     | ✓                |
+| `hybridmlkem{768x25519,768p256,1024p384}` | `@webpqc/hybridkem` | ✓           | ✓                     | -                |
+| `mldsa44`, `mldsa65`, `mldsa87`           | `@webpqc/mldsa`     | ✓           | ✓                     | ✓                |
+| `hqc1`, `hqc3`, `hqc5`                    | `@webpqc/hqc`       | -           | -                     | -                |
+| `slhdsashake{128,192,256}{s,f}`           | `@webpqc/slhdsa`    | ✓           | ✓                     | ✓                |
+| `fndsa512`, `fndsa1024`                   | `@webpqc/fndsa`     | -           | ✓                     | ✓                |
 
 The JOSE suites are described [above](#jose).

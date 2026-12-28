@@ -73,7 +73,10 @@ The page also shows bundle sizes and performance, taken from the results of the
 [performance benchmark](../bench/perf/) (Chrome, Node.js, Deno and Bun). Both
 are shown for the two variants of `@webpqc/*` which an application chooses
 between: _native-only_, which passes no fallback, and _with TS fallback_.
-Without those results, the page leaves them out. Under each table, at the end of
+Without those results, the page leaves them out. The performance has the hybrid
+KEMs of `@webpqc/hybridkem` as well, which the sizes do not: their fallback is
+ML-KEM in TypeScript with X25519 or ECDH in the Web Cryptography API, and liboqs
+has none to compare them with. Under each table, at the end of
 its tab, is what the benchmark recorded of how it was measured, and a link above
 the table scrolls to it: for the sizes, the bundler with its version and
 options; for the performance, the runtime, the processor (with the instruction
@@ -90,6 +93,19 @@ intervals of their mean times overlap, and the page does not say which is faster
 where a result has a single sample, whose margin of error is not known. It lists what the runtime has natively, of
 ML-DSA and SLH-DSA; signing with the SLH-DSA `s` parameter sets is not in the
 results.
+
+Another tab, "PQ vs Traditional", shows what moving from a traditional algorithm
+to a post-quantum one costs, beside ECDSA and ECDH with P-256 or Ed25519 and
+X25519, whichever is chosen. Its first table has the sizes of the public key and
+of the signature or the ciphertext, which are those of the specifications and
+are in the page itself ([`src/page.ts`](./src/page.ts)), with how many times
+those of the traditional algorithm they are, and the length in base64url. Its
+second table has the time of each operation, native-only and with the TypeScript
+implementation forced, beside that of the traditional algorithm in the Web
+Cryptography API of the same runtime, and the ratio of the two. The times are of
+the same results as the performance: the benchmark measures the traditional
+algorithms in the same run. Results of an earlier benchmark, which did not, have
+no comparison.
 
 ## Usage
 

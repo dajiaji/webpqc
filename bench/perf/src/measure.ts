@@ -80,7 +80,11 @@ const equal = (a: Uint8Array, b: Uint8Array): boolean =>
 
 /**
  * Loads the adapters, except the ones whose operations the runtime cannot
- * do, any of them.
+ * do, any of them. None of them without the first one, which is the library
+ * of this repository or the Web Cryptography API by itself: the others are
+ * measured with its key pair and its ciphertext, and compared with it. The
+ * adapter of the native-only variant makes them with its fallback as well,
+ * and so is not loaded at all then.
  */
 async function loadAdapters(
   suite: SuitePlan,
@@ -103,6 +107,14 @@ async function loadAdapters(
         }\n`,
       );
       adapter.dispose?.();
+      if (lib === suite.libs[0]) {
+        if (suite.libs.length > 1) {
+          log(
+            `  - ${suite.id}: skipped: nothing to measure the others with\n`,
+          );
+        }
+        break;
+      }
       continue;
     }
     loaded.libs.push(lib);
@@ -327,6 +339,10 @@ async function measureSuite(
     log,
   );
   try {
+    // The runtime does not have what the first library of the suite needs:
+    // the algorithm of a traditional suite, or the traditional component of
+    // the fallback of a hybrid KEM.
+    if (suiteLibs.length === 0) return results;
     let ops = suite.ops;
     if (plan.byMessage) {
       // Only what every library can do: the runtime may not have the

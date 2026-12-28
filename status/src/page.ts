@@ -13,7 +13,13 @@ import {
   UNSPECIFIED,
 } from "./runner.ts";
 import type { BundleData, BundleRow, Sizes } from "./bundle.ts";
-import type { PerfData, PerfFile, PerfRow, Speed } from "./perf.ts";
+import type {
+  PerfData,
+  PerfFile,
+  PerfRow,
+  Speed,
+  TraditionalRow,
+} from "./perf.ts";
 import type { WorkerMessage } from "./probe-worker.ts";
 import type {
   Check,
@@ -168,6 +174,7 @@ const TEXT = {
       verify: "verification",
     } as Record<string, string>,
     notInWasm: "Not compared: liboqs implements an earlier version of HQC",
+    noHybridInWasm: "Not compared: liboqs has no hybrid KEM",
     notInApi: "Not in the Web Cryptography API",
     notInResults: "Not measured in these results",
     noBundle:
@@ -204,6 +211,31 @@ const TEXT = {
     notCompared: "Not measured for both of them in this run",
     noByMessage: "No comparison: the performance benchmark has not been " +
       "run by message size for this page.",
+    traditional: "Traditional",
+    baseline: "baseline",
+    publicKey: "Public key",
+    signatureOrCiphertext: "Signature / ciphertext",
+    asBase64url: "as base64url",
+    characters: "characters",
+    vsTraditional: "vs traditional",
+    sizeTitle: (times: string, name: string) =>
+      `${times} the size of that of ${name}`,
+    overCookie: "More than the 4,096 bytes which a browser allows a cookie",
+    time: "time",
+    nativeVsTraditional: "native-only / traditional",
+    tsVsTraditional: "TS / traditional",
+    timeTitle: (times: string, name: string, margins: string | undefined) =>
+      `${times} the time of ${name}` +
+      (margins === undefined ? "" : ` (${margins})`),
+    vsMargins: (pq: string, traditional: string) =>
+      `±${pq}%, traditional ±${traditional}%`,
+    notInRuntime: (name: string) =>
+      `Not measured: the Web Cryptography API of this runtime did not do ${name} in this run`,
+    noTraditional: "No comparison: the performance benchmark which was run " +
+      "for this page did not measure the traditional algorithms.",
+    noPostQuantum: "No results: the performance benchmark which was run " +
+      "for this page measured none of the post-quantum algorithms of this " +
+      "table.",
   },
   ja: {
     yes: "✓ yes",
@@ -269,6 +301,8 @@ const TEXT = {
     groups: {
       "Hybrid KEMs": "ハイブリッド KEM",
       "Methods": "メソッド",
+      "Digital signatures": "デジタル署名",
+      "Key encapsulation and key agreement": "鍵カプセル化・鍵共有",
     } as Record<string, string>,
     parameterSet: "パラメータセット",
     operation: "操作",
@@ -290,6 +324,7 @@ const TEXT = {
       verify: "検証",
     } as Record<string, string>,
     notInWasm: "比較なし: liboqs が実装しているのは HQC の以前の版のため",
+    noHybridInWasm: "比較なし: liboqs にハイブリッド KEM がないため",
     notInApi: "Web Cryptography API にありません",
     notInResults: "この結果では未測定",
     noBundle:
@@ -325,6 +360,29 @@ const TEXT = {
     notCompared: "この実行では両方の測定がありません",
     noByMessage:
       "比較なし: このページのためにメッセージサイズ別のベンチマークが実行されていません。",
+    traditional: "従来方式",
+    baseline: "基準",
+    publicKey: "公開鍵",
+    signatureOrCiphertext: "署名 / 暗号文",
+    asBase64url: "base64url 表現",
+    characters: "文字",
+    vsTraditional: "従来方式比",
+    sizeTitle: (times: string, name: string) => `${name} の ${times} のサイズ`,
+    overCookie: "ブラウザが Cookie 1 つに許す 4,096 バイトを超えます",
+    time: "時間",
+    nativeVsTraditional: "native-only / 従来方式",
+    tsVsTraditional: "TS / 従来方式",
+    timeTitle: (times: string, name: string, margins: string | undefined) =>
+      `${name} の ${times} の時間` +
+      (margins === undefined ? "" : `（${margins}）`),
+    vsMargins: (pq: string, traditional: string) =>
+      `±${pq}%、従来方式 ±${traditional}%`,
+    notInRuntime: (name: string) =>
+      `測定なし: この実行ではこのランタイムの Web Cryptography API が ${name} を処理しませんでした`,
+    noTraditional:
+      "比較なし: このページのために実行されたパフォーマンスのベンチマークは従来方式を測定していません。",
+    noPostQuantum:
+      "結果なし: このページのために実行されたパフォーマンスのベンチマークは、この表の耐量子暗号を測定していません。",
   },
 };
 
@@ -955,6 +1013,16 @@ const BUNDLE_GROUPS: [prefix: string, name: string][] = [
   ["hqc", "HQC"],
 ];
 
+/**
+ * The groups of the table of the performance: with the hybrid KEMs, which
+ * the benchmark of the sizes does not measure.
+ */
+const PERF_GROUPS: [prefix: string, name: string][] = [
+  ["mlkem", "ML-KEM"],
+  ["hybrid", "Hybrid KEMs"],
+  ...BUNDLE_GROUPS.filter(([prefix]) => prefix !== "mlkem"),
+];
+
 type Compression = keyof Sizes;
 
 const bytes = (n: number) => n.toLocaleString("en-US");
@@ -1164,9 +1232,15 @@ function opsPerSec(hz: number): string {
 
 function renderPerf(data: PerfData | undefined): void {
   const table = byId("perf-speeds");
-  if (data === undefined) {
+  // Results of the benchmark with a filter may have none of the algorithms
+  // of the table: those of the traditional algorithms alone.
+  const shown = data?.rows.some((r) =>
+    PERF_GROUPS.some(([prefix]) => r.id.startsWith(prefix))
+  );
+  if (data === undefined || !shown) {
+    const why = data === undefined ? t().noPerf : t().noPostQuantum;
     table.replaceChildren(
-      el("tbody", {}, el("tr", {}, el("td", { class: "plain" }, t().noPerf))),
+      el("tbody", {}, el("tr", {}, el("td", { class: "plain" }, why))),
     );
     return;
   }
@@ -1201,10 +1275,15 @@ function renderPerf(data: PerfData | undefined): void {
   const none = (title: string, first = false) =>
     el("td", { class: `num muted${first ? " first" : ""}`, title }, "—");
   const body = el("tbody");
-  for (const [prefix, name] of BUNDLE_GROUPS) {
+  for (const [prefix, name] of PERF_GROUPS) {
     const rows = data.rows.filter((r) => r.id.startsWith(prefix));
     if (rows.length === 0) continue;
     body.append(groupRow(name, 7));
+    // Why there is no number of liboqs: it has neither HQC as webpqc does
+    // nor a hybrid KEM.
+    const notInWasm = prefix === "hybrid"
+      ? t().noHybridInWasm
+      : t().notInWasm;
     const sets = new Map<string, PerfRow[]>();
     for (const row of rows) {
       sets.set(row.label, [...(sets.get(row.label) ?? []), row]);
@@ -1221,13 +1300,12 @@ function renderPerf(data: PerfData | undefined): void {
             ),
           );
         }
-        // Why there is no native number: the API has ML-KEM, ML-DSA and
-        // SLH-DSA only, and not every runtime has them. An earlier benchmark
+        // Why there is no native number: the API has neither FN-DSA nor
+        // HQC, and not every runtime has what it has. An earlier benchmark
         // did not measure the native key generation.
-        const notNative =
-          prefix === "mlkem" || prefix === "mldsa" || prefix === "slhdsa"
-            ? t().notDelegated
-            : t().notInApi;
+        const notNative = prefix === "fndsa" || prefix === "hqc"
+          ? t().notInApi
+          : t().notDelegated;
         tr.append(
           el(
             "td",
@@ -1237,15 +1315,15 @@ function renderPerf(data: PerfData | undefined): void {
           row.native === undefined ? none(notNative) : speed(row.native, "num"),
           speed(row.ts, "num strong"),
           row.wasm === undefined
-            ? none(t().notInWasm, true)
+            ? none(notInWasm, true)
             : speed(row.wasm, "num first"),
           row.wasm === undefined
-            ? none(t().notInWasm, true)
+            ? none(notInWasm, true)
             : row.native === undefined
             ? none(notNative, true)
             : ratio(row.native, row.wasm, "num first"),
           row.wasm === undefined
-            ? none(t().notInWasm)
+            ? none(notInWasm)
             : ratio(row.ts, row.wasm),
         );
         body.append(tr);
@@ -1449,15 +1527,363 @@ function renderByMessage(data: PerfData | undefined): void {
 }
 
 /**
- * A tab of the performance, whose results are in the file at `path`: shows
- * that of the runtime which is chosen in it, of those which the benchmark
- * ran on, and what the benchmark recorded of how it was measured. Returns
- * what shows it again, in the other language.
+ * A family of traditional algorithms which the post-quantum ones are
+ * compared with: a digital signature algorithm and a key agreement of each.
+ */
+type Baseline = "p256" | "curve25519";
+
+/** What an algorithm sends, in bytes. */
+interface WireSizes {
+  label: string;
+  /** The public key, as it is sent. */
+  pk: number;
+  /**
+   * The signature, or the ciphertext: that of a key agreement is the
+   * ephemeral public key, which is sent in its place.
+   */
+  out: number;
+  /** A traditional algorithm: the family which it is of. */
+  baseline?: Baseline;
+}
+
+const sizesOf = (
+  label: string,
+  pk: number,
+  out: number,
+  baseline?: Baseline,
+): WireSizes => ({ label, pk, out, ...(baseline ? { baseline } : {}) });
+
+/**
+ * The sizes of the specifications, which no runtime changes: FIPS 203, 204
+ * and 205, HQC specifications v5.1, Falcon of the round 3 submission with
+ * padded signatures, and draft-irtf-cfrg-concrete-hybrid-kems, as the
+ * packages of this repository implement them. The public key of P-256 is the
+ * uncompressed point, and its signature the two integers, as the Web
+ * Cryptography API has them. A hybrid has those of both of its components.
+ * The traditional algorithms are the first ones of a group.
+ */
+const WIRE_SIZES: { name: string; rows: WireSizes[] }[] = [
+  {
+    name: "Digital signatures",
+    rows: [
+      sizesOf("ECDSA P-256", 65, 64, "p256"),
+      sizesOf("Ed25519", 32, 64, "curve25519"),
+      sizesOf("ML-DSA-44", 1312, 2420),
+      sizesOf("ML-DSA-65", 1952, 3309),
+      sizesOf("ML-DSA-87", 2592, 4627),
+      sizesOf("SLH-DSA-128s", 32, 7856),
+      sizesOf("SLH-DSA-128f", 32, 17088),
+      sizesOf("SLH-DSA-192s", 48, 16224),
+      sizesOf("SLH-DSA-192f", 48, 35664),
+      sizesOf("SLH-DSA-256s", 64, 29792),
+      sizesOf("SLH-DSA-256f", 64, 49856),
+      sizesOf("FN-DSA-512", 897, 666),
+      sizesOf("FN-DSA-1024", 1793, 1280),
+    ],
+  },
+  {
+    name: "Key encapsulation and key agreement",
+    rows: [
+      sizesOf("ECDH P-256", 65, 65, "p256"),
+      sizesOf("X25519", 32, 32, "curve25519"),
+      sizesOf("ML-KEM-512", 800, 768),
+      sizesOf("ML-KEM-768", 1184, 1088),
+      sizesOf("ML-KEM-1024", 1568, 1568),
+      sizesOf("MLKEM768-X25519", 1216, 1120),
+      sizesOf("MLKEM768-P256", 1249, 1153),
+      sizesOf("MLKEM1024-P384", 1665, 1665),
+      sizesOf("HQC-1", 2241, 4433),
+      sizesOf("HQC-3", 4514, 8978),
+      sizesOf("HQC-5", 7237, 14421),
+    ],
+  },
+];
+
+/** What a browser allows a cookie, in bytes: its name and its value. */
+const COOKIE_LIMIT = 4096;
+
+/** The length of the octets in base64url, without padding. */
+const base64urlLength = (octets: number) => Math.ceil(octets * 4 / 3);
+
+/** How many times a baseline: two decimals below 10, and none from 100. */
+function timesOf(ratio: number): string {
+  return `${
+    ratio >= 100
+      ? Math.round(ratio).toLocaleString("en-US")
+      : ratio.toFixed(ratio >= 10 ? 1 : 2)
+  }×`;
+}
+
+/** The family which the algorithms are compared with: P-256 until chosen. */
+let baseline: Baseline = "p256";
+
+/**
+ * The sizes of what the algorithms send, and how many times those of the
+ * traditional algorithm of the family which is chosen.
+ */
+function renderVsSizes(): void {
+  const table = byId("pq-vs-t-sizes");
+  const head = (text: string, cls?: string, unit?: string) =>
+    el(
+      "th",
+      { scope: "col", class: cls },
+      text,
+      unit === undefined ? blankUnit() : el("small", {}, unit),
+    );
+  table.replaceChildren(
+    el(
+      "thead",
+      {},
+      el(
+        "tr",
+        {},
+        head(t().algorithm),
+        head(t().publicKey, "num first", t().bytes),
+        head(t().vsTraditional, "num"),
+        head(t().signatureOrCiphertext, "num first", t().bytes),
+        head(t().vsTraditional, "num"),
+        head(t().asBase64url, "num first", t().characters),
+      ),
+    ),
+  );
+  const body = el("tbody");
+  for (const group of WIRE_SIZES) {
+    body.append(groupRow(group.name, 6));
+    const base = group.rows.find((row) => row.baseline === baseline);
+    if (base === undefined) continue;
+    for (const row of group.rows) {
+      const isBase = row === base;
+      const times = (size: number, of: number) => {
+        const text = timesOf(size / of);
+        return el("td", {
+          class: isBase ? "num muted" : "num",
+          title: isBase ? undefined : t().sizeTitle(text, base.label),
+        }, isBase ? "1×" : text);
+      };
+      const length = base64urlLength(row.out);
+      const over = length > COOKIE_LIMIT;
+      body.append(
+        el(
+          "tr",
+          {},
+          el(
+            "th",
+            { scope: "row", class: row.baseline ? "traditional" : undefined },
+            row.label,
+            isBase ? el("small", {}, t().baseline) : undefined,
+          ),
+          el("td", { class: "num first" }, bytes(row.pk)),
+          times(row.pk, base.pk),
+          el("td", { class: "num first" }, bytes(row.out)),
+          times(row.out, base.out),
+          el(
+            "td",
+            { class: "num first", title: over ? t().overCookie : undefined },
+            bytes(length),
+            // On every row, so that the numbers stay in a column.
+            el("span", {
+              class: over ? "over" : "over none",
+              "aria-hidden": over ? undefined : "true",
+            }, "†"),
+          ),
+        ),
+      );
+    }
+  }
+  table.append(body);
+}
+
+/** The time of an operation: three significant digits. */
+function opTime(ms: number): string {
+  const digits = (n: number) =>
+    n >= 100 ? Math.round(n).toString() : n.toPrecision(3);
+  if (ms >= 1000) return `${digits(ms / 1000)} s`;
+  if (ms >= 1) return `${digits(ms)} ms`;
+  return `${digits(ms * 1000)} µs`;
+}
+
+/**
+ * The post-quantum algorithms whose operations are compared with those of a
+ * traditional one, by the prefix of the suite, and the suite of the
+ * traditional algorithm of each family: the digital signature algorithms,
+ * then the key encapsulation mechanisms. A hybrid KEM is compared with the
+ * key agreement of the family which is chosen, whichever its own is.
+ */
+const VS_KINDS: {
+  groups: [prefix: string, name: string][];
+  baselines: Record<Baseline, [id: string, label: string]>;
+}[] = [
+  {
+    groups: [["mldsa", "ML-DSA"], ["slhdsa", "SLH-DSA"], ["fndsa", "FN-DSA"]],
+    baselines: {
+      p256: ["ecdsap256", "ECDSA P-256"],
+      curve25519: ["ed25519", "Ed25519"],
+    },
+  },
+  {
+    groups: [
+      ["mlkem", "ML-KEM"],
+      ["hybrid", "Hybrid KEMs"],
+      ["hqc", "HQC"],
+    ],
+    baselines: {
+      p256: ["ecdhp256", "ECDH P-256"],
+      curve25519: ["x25519", "X25519"],
+    },
+  },
+];
+
+/** The operations which the traditional algorithms are measured with. */
+const VS_OPS: readonly string[] = [
+  "keygen",
+  "encap",
+  "decap",
+  "sign",
+  "verify",
+];
+
+/** The names of the families, as the header of their column has them. */
+const BASELINE_NAMES: Record<Baseline, string> = {
+  p256: "ECDSA / ECDH P-256",
+  curve25519: "Ed25519 / X25519",
+};
+
+/**
+ * The time of each operation of the post-quantum algorithms, native-only and
+ * in TypeScript, beside that of the same operation of the traditional
+ * algorithm of the family which is chosen, and how many times that it is.
+ */
+function renderVsTimes(data: PerfData | undefined): void {
+  const table = byId("pq-vs-t-times");
+  const traditional = data?.traditional;
+  // Results of the traditional algorithms alone have nothing to compare
+  // with them: those of the benchmark with a filter.
+  const compared = data?.rows.some((r) =>
+    VS_OPS.includes(r.op) &&
+    VS_KINDS.some((kind) =>
+      kind.groups.some(([prefix]) => r.id.startsWith(prefix))
+    )
+  );
+  if (data === undefined || traditional === undefined || !compared) {
+    const why = data === undefined
+      ? t().noPerf
+      : traditional === undefined
+      ? t().noTraditional
+      : t().noPostQuantum;
+    table.replaceChildren(
+      el("tbody", {}, el("tr", {}, el("td", { class: "plain" }, why))),
+    );
+    return;
+  }
+  const head = (text: string, cls?: string, unit?: string) =>
+    el(
+      "th",
+      { scope: "col", class: cls },
+      text,
+      unit === undefined ? blankUnit() : el("small", {}, unit),
+    );
+  table.replaceChildren(
+    el(
+      "thead",
+      {},
+      el(
+        "tr",
+        {},
+        head(t().parameterSet),
+        head(t().operation, "first role"),
+        head(t().traditional, "num", BASELINE_NAMES[baseline]),
+        head(t().nativeOnly, "num first", t().time),
+        head(t().withFallback, "num", t().time),
+        head(t().nativeVsTraditional, "num first"),
+        head(t().tsVsTraditional, "num"),
+      ),
+    ),
+  );
+  const none = (title: string, first = false) =>
+    el("td", { class: `num muted${first ? " first" : ""}`, title }, "—");
+  const time = (s: Speed, cls: string) =>
+    el("td", { class: cls, title: t().speedTitle(s) }, opTime(s.mean));
+  const body = el("tbody");
+  for (const kind of VS_KINDS) {
+    const [baseId, baseLabel] = kind.baselines[baseline];
+    const notInRuntime = t().notInRuntime(baseLabel);
+    const ratio = (s: Speed, base: Speed, cls: string) => {
+      const margins = s.rme === null || base.rme === null
+        ? undefined
+        : t().vsMargins(s.rme.toFixed(1), base.rme.toFixed(1));
+      const text = timesOf(s.mean / base.mean);
+      return el(
+        "td",
+        { class: cls, title: t().timeTitle(text, baseLabel, margins) },
+        text,
+      );
+    };
+    for (const [prefix, name] of kind.groups) {
+      const rows = data.rows.filter((r) =>
+        r.id.startsWith(prefix) && VS_OPS.includes(r.op)
+      );
+      if (rows.length === 0) continue;
+      body.append(groupRow(name, 7));
+      const sets = new Map<string, PerfRow[]>();
+      for (const row of rows) {
+        sets.set(row.label, [...(sets.get(row.label) ?? []), row]);
+      }
+      // Why there is no native number, as in the table of the performance.
+      const notNative = prefix === "fndsa" || prefix === "hqc"
+        ? t().notInApi
+        : t().notDelegated;
+      for (const [label, list] of sets) {
+        list.forEach((row, i) => {
+          const tr = el("tr");
+          if (i === 0) {
+            tr.append(
+              el(
+                "th",
+                { scope: "rowgroup", rowspan: String(list.length) },
+                label,
+              ),
+            );
+          }
+          const base: TraditionalRow | undefined = traditional.find((r) =>
+            r.id === baseId && r.op === row.op
+          );
+          tr.append(
+            el("td", { class: "first role" }, PERF_OPS[row.op] ?? row.op),
+            base === undefined
+              ? none(notInRuntime)
+              : time(base.speed, "num muted"),
+            row.native === undefined
+              ? none(notNative, true)
+              : time(row.native, "num first"),
+            time(row.ts, "num"),
+            base === undefined
+              ? none(notInRuntime, true)
+              : row.native === undefined
+              ? none(notNative, true)
+              : ratio(row.native, base.speed, "num first strong"),
+            base === undefined
+              ? none(notInRuntime)
+              : ratio(row.ts, base.speed, "num strong"),
+          );
+          body.append(tr);
+        });
+      }
+    }
+  }
+  table.append(body);
+}
+
+/**
+ * A tab of the performance, whose results are those of `results`, which two
+ * tabs of the same file share: shows that of the runtime which is chosen in
+ * it, of those which the benchmark ran on, and what the benchmark recorded
+ * of how it was measured. Returns what shows it again, in the other
+ * language.
  */
 function perfTab(
   panel: HTMLElement,
   table: HTMLElement,
-  path: string,
+  results: Promise<PerfFile | undefined>,
   renderTable: (data: PerfData | undefined) => void,
 ): () => void {
   // Node.js until another is chosen, if the benchmark ran on Node.js.
@@ -1534,31 +1960,62 @@ function perfTab(
     });
   }
   render();
-  void load<PerfFile>(path).then((data) => {
+  void results.then((data) => {
     file = data;
     loaded = true;
     render();
   });
   return render;
 }
+// The comparison with the traditional algorithms is of the same results as
+// the performance: the benchmark measures both in one run, and the file is
+// fetched once for the two tabs.
+const perfResults = load<PerfFile>("./perf.json");
 const renderPerfTab = perfTab(
   byId("perf"),
   byId("perf-speeds"),
-  "./perf.json",
+  perfResults,
   renderPerf,
 );
 const renderByMessageTab = perfTab(
   byId("by-message"),
   byId("by-message-speeds"),
-  "./by-message.json",
+  load<PerfFile>("./by-message.json"),
   renderByMessage,
 );
+const renderVsTab = perfTab(
+  byId("pq-vs-t"),
+  byId("pq-vs-t-times"),
+  perfResults,
+  renderVsTimes,
+);
+const baselineSwitches = [
+  ...document.querySelectorAll<HTMLButtonElement>("[data-baseline]"),
+];
+function renderVs(): void {
+  for (const button of baselineSwitches) {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.baseline === baseline),
+    );
+  }
+  renderVsSizes();
+  renderVsTab();
+}
+for (const button of baselineSwitches) {
+  button.addEventListener("click", () => {
+    baseline = button.dataset.baseline as Baseline;
+    renderVs();
+  });
+}
+renderVs();
 // Before the results of the runtimes are awaited, so that the sizes and the
 // performance follow the language however long those take.
 document.addEventListener("langchange", () => {
   renderBundleTab();
   renderPerfTab();
   renderByMessageTab();
+  renderVs();
 });
 
 const results = await load<{ runtimes: Record<string, ProbeResult> }>(

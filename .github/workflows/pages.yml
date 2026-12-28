@@ -275,9 +275,10 @@ jobs:
           node --disable-warning=ExperimentalWarning src/main.ts --bundler esbuild --json results.json
       # The performance on Node.js, Chrome, Deno and Bun, which the status
       # page shows: webpqc in TypeScript, webpqc delegating to the Web
-      # Cryptography API, and liboqs compiled to WebAssembly. The numbers are
-      # those of the runner. The page shows no performance of a runtime whose
-      # step fails.
+      # Cryptography API, and liboqs compiled to WebAssembly, with the
+      # traditional algorithms of the Web Cryptography API, which the page
+      # compares them with. The numbers are those of the runner. The page
+      # shows no performance of a runtime whose step fails.
       - name: Measure the performance on Node.js
         continue-on-error: true
         # About 11 minutes on a desktop machine, for each runtime.

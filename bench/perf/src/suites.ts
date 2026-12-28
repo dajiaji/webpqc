@@ -25,6 +25,17 @@
  * of `@webpqc/mldsa`, against `jose` (panva/jose), for the algorithms which
  * that implements: ML-DSA, which it signs and verifies with the Web
  * Cryptography API of the runtime. They have operations of their own.
+ *
+ * The hybrid KEMs of `@webpqc/hybridkem` are measured against those of
+ * `@noble/post-quantum`; liboqs has none. Their variant with the fallbacks
+ * has ML-KEM in TypeScript, and the traditional component (X25519 or ECDH)
+ * in the Web Cryptography API of the runtime, which is the only one that
+ * the package has of ECDH.
+ *
+ * The traditional suites ({@link TRADITIONAL_SUITES}) are of no library: they
+ * measure ECDSA, Ed25519, ECDH and X25519 in the Web Cryptography API of the
+ * runtime, which is what an application has before it moves to a post-quantum
+ * algorithm, so that the cost of moving can be told from the same run.
  */
 
 /**
@@ -124,6 +135,24 @@ export interface WebpqcSpec {
    * (`raw-seed`), and the whole private key of SLH-DSA (`raw-private`).
    */
   readonly nativePrivateFormat?: "raw-seed" | "raw-private";
+  /** A hybrid KEM: the components which its fallbacks are made of. */
+  readonly hybrid?: HybridSpec;
+}
+
+/**
+ * The components of a hybrid KEM of `@webpqc/hybridkem`, which makes a
+ * fallback of their functions.
+ */
+export interface HybridSpec {
+  /** The package of the post-quantum component. */
+  readonly pqPkg: string;
+  /** Its parameter set, as its functions name it: `MlKem768`. */
+  readonly pq: string;
+  /**
+   * The traditional component, as the functions of `@webpqc/hybridkem` name
+   * it: `X25519`, `P256` or `P384`.
+   */
+  readonly t: string;
 }
 
 /** `[module, exportName]` */
@@ -161,6 +190,7 @@ const NOBLE_ML_KEM = "@noble/post-quantum/ml-kem.js";
 const NOBLE_ML_DSA = "@noble/post-quantum/ml-dsa.js";
 const NOBLE_SLH_DSA = "@noble/post-quantum/slh-dsa.js";
 const NOBLE_FALCON = "@noble/post-quantum/falcon.js";
+const NOBLE_HYBRID = "@noble/post-quantum/hybrid.js";
 const LIBOQS_KEM = "@oqs/liboqs-js/kem";
 const LIBOQS_SIG = "@oqs/liboqs-js/sig";
 
@@ -179,6 +209,27 @@ const mlKem = (size: number): Suite => ({
   },
   noble: [NOBLE_ML_KEM, `ml_kem${size}`],
   wasm: [LIBOQS_KEM, `createMLKEM${size}`],
+});
+
+/**
+ * A hybrid KEM of draft-irtf-cfrg-concrete-hybrid-kems, of ML-KEM and a
+ * traditional key agreement: its private key is a seed, in the only form it
+ * has. liboqs has no hybrid KEM.
+ */
+const hybridKem = (size: number, t: string): Suite => ({
+  id: `hybridmlkem${size}${t.toLowerCase()}`,
+  label: `MLKEM${size}-${t}`,
+  kind: "kem",
+  ops: KEM_OPS,
+  webpqc: {
+    pkg: "@webpqc/hybridkem",
+    generateKeyPair: `generateMlKem${size}${t}KeyPair`,
+    createEncapsulator: `createMlKem${size}${t}Encapsulator`,
+    createDecapsulator: `createMlKem${size}${t}Decapsulator`,
+    native: `MLKEM${size}-${t}`,
+    hybrid: { pqPkg: "@webpqc/mlkem", pq: `MlKem${size}`, t },
+  },
+  noble: [NOBLE_HYBRID, `ml_kem${size}_${t.toLowerCase()}`],
 });
 
 const mlDsa = (size: number): Suite => ({
@@ -261,6 +312,9 @@ export const SUITES: readonly Suite[] = [
   mlKem(512),
   mlKem(768),
   mlKem(1024),
+  hybridKem(768, "X25519"),
+  hybridKem(768, "P256"),
+  hybridKem(1024, "P384"),
   mlDsa(44),
   mlDsa(65),
   mlDsa(87),
@@ -299,4 +353,84 @@ export const MESSAGE_SUITES: readonly Suite[] = SUITES.filter((suite) =>
  */
 export function messageOps(suite: Suite): readonly Op[] {
   return /^slhdsa.*s$/.test(suite.id) ? ["verify"] : MESSAGE_OPS;
+}
+
+/**
+ * A traditional algorithm, which the Web Cryptography API of the runtime is
+ * measured with: what the post-quantum algorithms are compared with.
+ */
+export interface TraditionalSuite {
+  readonly id: string;
+  readonly label: string;
+  /**
+   * `kem` for a key agreement, which is measured as the key encapsulation
+   * mechanism that it makes (see {@link TRADITIONAL_SUITES}).
+   */
+  readonly kind: "kem" | "dsa";
+  readonly ops: readonly Op[];
+  /** The algorithm of `generateKey()`, `importKey()` and `deriveBits()`. */
+  readonly algorithm: { readonly name: string; readonly namedCurve?: string };
+  /** The hash function of `sign()` and `verify()`, if they take one. */
+  readonly hash?: string;
+}
+
+/** Without the operations which import a key each time. */
+const TRADITIONAL_KEM_OPS: readonly Op[] = ["keygen", "encap", "decap"];
+
+/**
+ * The traditional algorithms which an application is most likely to move
+ * from, with P-256 and with Curve25519: a digital signature algorithm and a
+ * key agreement of each.
+ *
+ * Every operation gives octets where the one of a post-quantum suite does,
+ * so that the two are the same work for an application:
+ *
+ * - `keygen` generates a key pair and exports both keys, as `@webpqc/*`
+ *   returns them: the public key as it is sent (`raw`), and the private key
+ *   as PKCS #8.
+ * - `encap` of a key agreement generates an ephemeral key pair, derives the
+ *   shared secret from its private key and the public key of the recipient,
+ *   which was imported beforehand, and exports the ephemeral public key,
+ *   which is what is sent in place of a ciphertext.
+ * - `decap` imports that ephemeral public key, and derives the shared secret
+ *   from it and the private key, which was imported beforehand.
+ *
+ * No key derivation function follows the key agreement: the shared secret is
+ * the 32 octets which `deriveBits()` gives.
+ */
+export const TRADITIONAL_SUITES: readonly TraditionalSuite[] = [
+  {
+    id: "ecdsap256",
+    label: "ECDSA P-256",
+    kind: "dsa",
+    ops: DSA_OPS,
+    algorithm: { name: "ECDSA", namedCurve: "P-256" },
+    hash: "SHA-256",
+  },
+  {
+    id: "ed25519",
+    label: "Ed25519",
+    kind: "dsa",
+    ops: DSA_OPS,
+    algorithm: { name: "Ed25519" },
+  },
+  {
+    id: "ecdhp256",
+    label: "ECDH P-256",
+    kind: "kem",
+    ops: TRADITIONAL_KEM_OPS,
+    algorithm: { name: "ECDH", namedCurve: "P-256" },
+  },
+  {
+    id: "x25519",
+    label: "X25519",
+    kind: "kem",
+    ops: TRADITIONAL_KEM_OPS,
+    algorithm: { name: "X25519" },
+  },
+];
+
+/** Whether the suite of the id is one of {@link TRADITIONAL_SUITES}. */
+export function isTraditional(id: string): boolean {
+  return TRADITIONAL_SUITES.some((suite) => suite.id === id);
 }

@@ -564,6 +564,33 @@
     .legend + .switch {
       margin-top: 14px;
     }
+    /* The comparison with the traditional algorithms: the one which the
+       others are compared with is marked beside its name, and so is a
+       length which is too long for a cookie, with a mark which takes its
+       place on every row so that the numbers stay in a column. */
+    #pq-vs-t-sizes th[scope="row"] small {
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 8px;
+    }
+    #pq-vs-t .over {
+      font-weight: 600;
+      margin-left: 4px;
+    }
+    #pq-vs-t .over.none {
+      visibility: hidden;
+    }
+    /* What is said of a table, under it. */
+    .notes {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 12px 0 0;
+      max-width: 860px;
+      padding-left: 18px;
+    }
+    .notes li {
+      margin: 3px 0;
+    }
     p {
       margin: 0 0 12px;
     }
@@ -1083,6 +1110,17 @@
           <span data-l="en">Native vs TS</span>
           <span data-l="ja">Native vs TS</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-pq-vs-t"
+          aria-controls="pq-vs-t"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          <span data-l="en">PQ vs Traditional</span>
+          <span data-l="ja">PQ vs 従来方式</span>
+        </button>
       </div>
 
       <section id="webcrypto" role="tabpanel" aria-labelledby="tab-webcrypto">
@@ -1289,6 +1327,18 @@
         <div class="scroll">
           <table id="perf-speeds" class="sizes"></table>
         </div>
+        <ul class="notes" data-l="en" data-perf hidden>
+          <li>
+            <em>with TS fallback</em> of a hybrid KEM: ML-KEM in TypeScript,
+            and X25519 or ECDH in the Web Cryptography API of the runtime.
+            liboqs has no hybrid KEM.
+          </li>
+        </ul>
+        <ul class="notes" data-l="ja" data-perf hidden>
+          <li>
+            ハイブリッド KEM の <em>TS フォールバック付き</em>は、ML-KEM を TypeScript 実装で、X25519 / ECDH をランタイムの Web Cryptography API で行う構成です。liboqs にハイブリッド KEM はありません。
+          </li>
+        </ul>
         <h2 id="perf-env" tabindex="-1" data-perf hidden>
           <span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
         </h2>
@@ -1495,6 +1545,206 @@
         </div>
       </section>
 
+      <section
+        id="pq-vs-t"
+        role="tabpanel"
+        aria-labelledby="tab-pq-vs-t"
+        hidden
+      >
+        <p data-l="en">
+          What moving from a traditional algorithm to a post-quantum one
+          costs: the sizes of what is sent, and the time of each operation,
+          beside those of the traditional algorithms chosen below.
+        </p>
+        <p data-l="ja">
+          従来方式から耐量子暗号に切り替えたときのコストを、下で選んだ従来方式を基準に示します。送受信するデータのサイズと、操作 1 回あたりの時間の比較です。
+        </p>
+        <div class="switch" role="group" aria-label="Baseline" data-baseline-switch>
+          <button type="button" data-baseline="p256">
+            ECDSA / ECDH P-256
+          </button>
+          <button type="button" data-baseline="curve25519">
+            Ed25519 / X25519
+          </button>
+        </div>
+        <h2><span data-l="en">Sizes</span><span data-l="ja">サイズ</span></h2>
+        <div class="scroll">
+          <table id="pq-vs-t-sizes" class="sizes"></table>
+        </div>
+        <ul class="notes" data-l="en">
+          <li>
+            <em>vs traditional</em>: how many times the size of the
+            traditional algorithm chosen above.
+          </li>
+          <li>
+            ECDH and X25519 send an ephemeral public key in place of a
+            ciphertext. A hybrid KEM sends what both of its components do.
+          </li>
+          <li>
+            <em>as base64url</em>: the number of characters of the
+            signature, the ciphertext or the ephemeral public key in
+            base64url without padding.
+            <strong>†</strong> more than the 4,096 bytes which a browser
+            allows a cookie.
+          </li>
+          <li>
+            The SHA2 and the SHAKE parameter sets of SLH-DSA have the same
+            sizes. FN-DSA is Falcon with padded signatures. A public key of
+            P-256 is an uncompressed point.
+          </li>
+        </ul>
+        <ul class="notes" data-l="ja">
+          <li>
+            <em>従来方式比</em>: 上で選んだ従来方式のサイズの何倍か。
+          </li>
+          <li>
+            ECDH と X25519 は暗号文の代わりに一時公開鍵を送ります。ハイブリッド KEM は両方のコンポーネントのデータを送ります。
+          </li>
+          <li>
+            <em>base64url 表現</em>: 署名・暗号文・一時公開鍵をパディングなしの base64url にした文字数。<strong>†</strong> はブラウザが Cookie 1 つに許す 4,096 バイトを超えるもの。
+          </li>
+          <li>
+            SLH-DSA は SHA2 と SHAKE のパラメータセットで同じサイズです。FN-DSA は Falcon の padded 署名です。P-256 の公開鍵は非圧縮形式です。
+          </li>
+        </ul>
+        <h2>
+          <span data-l="en">Time per operation</span><span data-l="ja">操作 1 回あたりの時間</span>
+        </h2>
+        <div class="switch" role="group" aria-label="Runtime" data-perf-switch>
+          <button type="button" data-runtime="chrome">
+            Chrome
+          </button>
+          <button type="button" data-runtime="node">
+            Node.js
+          </button>
+          <button type="button" data-runtime="deno">
+            Deno
+          </button>
+          <button type="button" data-runtime="bun">
+            Bun
+          </button>
+        </div>
+        <p class="env-link" data-perf hidden>
+          <a href="#pq-vs-t-env" data-scroll><span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+            <span aria-hidden="true">↓</span></a>
+        </p>
+        <div class="scroll">
+          <table id="pq-vs-t-times" class="sizes"></table>
+        </div>
+        <ul class="notes" data-l="en" data-perf hidden>
+          <li>
+            <em>Traditional</em>: the Web Cryptography API of the runtime,
+            with no library. <em>native-only</em> and <em>with TS
+            fallback</em>: webpqc, as in the Performance tab.
+          </li>
+          <li>
+            <em>native-only / traditional</em> and <em>TS / traditional</em>:
+            the time of the post-quantum operation divided by that of the
+            traditional one. Below 1×, the post-quantum one is faster.
+          </li>
+          <li>
+            An operation of a traditional algorithm takes and gives the same
+            octets as that of webpqc: key generation exports both keys;
+            encapsulation with ECDH or X25519 generates an ephemeral key
+            pair, derives the shared secret and exports the ephemeral public
+            key; decapsulation imports that key and derives the shared
+            secret. No key derivation function follows.
+          </li>
+          <li>
+            <em>with TS fallback</em> of a hybrid KEM: ML-KEM in TypeScript,
+            and X25519 or ECDH in the Web Cryptography API of the runtime.
+          </li>
+        </ul>
+        <ul class="notes" data-l="ja" data-perf hidden>
+          <li>
+            <em>従来方式</em>: ライブラリなしで呼んだランタイムの Web Cryptography API。<em>native-only</em> と <em>TS フォールバック付き</em>: パフォーマンスタブと同じ webpqc の 2 つの使い方。
+          </li>
+          <li>
+            <em>native-only / 従来方式</em> と <em>TS / 従来方式</em>: 耐量子暗号の操作にかかる時間を従来方式の時間で割った値。1× 未満なら耐量子暗号の方が速いことを表します。
+          </li>
+          <li>
+            従来方式の操作は、webpqc の操作と同じオクテット列を入出力とするように測っています。鍵生成は両方の鍵をエクスポートし、ECDH / X25519 のカプセル化は一時鍵ペアの生成・共有秘密の導出・一時公開鍵のエクスポートを行い、脱カプセル化はその公開鍵をインポートして共有秘密を導出します。鍵導出関数は含みません。
+          </li>
+          <li>
+            ハイブリッド KEM の <em>TS フォールバック付き</em>は、ML-KEM を TypeScript 実装で、X25519 / ECDH をランタイムの Web Cryptography API で行う構成です。
+          </li>
+        </ul>
+        <h2 id="pq-vs-t-env" tabindex="-1" data-perf hidden>
+          <span data-l="en">Measurement environment</span><span data-l="ja">計測環境</span>
+        </h2>
+        <div class="env" data-perf hidden>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Runtime</span><span data-l="ja">ランタイム</span></dt>
+              <dd><strong data-perf-field="runtime"></strong></dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>CPU</dt>
+              <dd>
+                <strong data-perf-field="cpu"></strong><span data-perf-if="cores" hidden>,
+                  <span data-l="en"><span data-perf-field="cores"></span> logical cores</span><span data-l="ja">論理コア <span data-perf-field="cores"></span></span></span><span data-perf-if="cpuFeatures" hidden>,
+                  <span data-perf-field="cpuFeatures"></span></span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="memory" hidden>
+            <div>
+              <dt><span data-l="en">Memory</span><span data-l="ja">メモリ</span></dt>
+              <dd class="value"><span data-perf-field="memory"></span> GiB</dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt>OS</dt>
+              <dd class="value">
+                <span data-perf-if="os" hidden><span data-perf-field="os"></span>,</span>
+                <span data-perf-field="platform"></span><span data-perf-if="kernel" hidden>,
+                  <span data-l="en">kernel</span><span data-l="ja">カーネル</span>
+                  <span data-perf-field="kernel"></span></span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="runner" hidden>
+            <div>
+              <dt><span data-l="en">Runner</span><span data-l="ja">ランナー</span></dt>
+              <dd class="value">
+                GitHub Actions (<span data-perf-field="runner"></span><span data-perf-if="image" hidden>,
+                  <span data-l="en">image</span><span data-l="ja">イメージ</span>
+                  <span data-perf-field="image"></span></span>),
+                <a data-perf-run><span data-l="en">this run</span><span data-l="ja">この実行</span></a>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts" data-perf-if="time" hidden>
+            <div>
+              <dt><span data-l="en">Timing</span><span data-l="ja">測定条件</span></dt>
+              <dd class="value">
+                <span data-l="en"><span data-perf-field="time"></span> ms per variant and
+                  operation in <span data-perf-field="rounds"></span> rounds, after
+                  <span data-perf-field="warmup"></span> ms of warm-up; a message of
+                  <span data-perf-field="message"></span> bytes</span>
+                <span data-l="ja">バリアントと操作ごとに <span data-perf-field="time"></span> ms（<span
+                    data-perf-field="rounds"
+                  ></span> ラウンド）、ウォームアップ <span data-perf-field="warmup"></span> ms、メッセージ
+                  <span data-perf-field="message"></span> バイト</span>
+              </dd>
+            </div>
+          </dl>
+          <dl class="facts">
+            <div>
+              <dt><span data-l="en">Source</span><span data-l="ja">ソース</span></dt>
+              <dd><a data-perf-revision><code data-perf-field="revision"></code></a></dd>
+            </div>
+            <div data-perf-if="measuredAt" hidden>
+              <dt><span data-l="en">Measured</span><span data-l="ja">測定日</span></dt>
+              <dd class="value" data-perf-field="measuredAt"></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
       <footer>
         <p data-l="en">
           The source of this page is in
@@ -1528,6 +1778,7 @@
             tabs: "Status",
             compression: "Compression",
             runtime: "Runtime",
+            baseline: "Traditional algorithms to compare with",
           },
           ja: {
             title: "Web ランタイムの耐量子暗号 (PQC) サポート状況 | webpqc",
@@ -1537,6 +1788,7 @@
             tabs: "サポート状況",
             compression: "圧縮",
             runtime: "ランタイム",
+            baseline: "比較する従来方式",
           },
         };
         const save = (key, value) => {
@@ -1568,7 +1820,8 @@
           lang.setAttribute("aria-label", t.lang);
           lang.title = t.lang;
           document.querySelector("[role=tablist]").setAttribute("aria-label", t.tabs);
-          document.querySelector(".switch:not([data-perf-switch])").setAttribute("aria-label", t.compression);
+          document.querySelector(".switch:not([data-perf-switch], [data-baseline-switch])").setAttribute("aria-label", t.compression);
+          document.querySelector("[data-baseline-switch]").setAttribute("aria-label", t.baseline);
           for (const node of document.querySelectorAll("[data-perf-switch]")) {
             node.setAttribute("aria-label", t.runtime);
           }
