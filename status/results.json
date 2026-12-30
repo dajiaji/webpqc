@@ -2,9 +2,9 @@
   "runtimes": {
     "safari": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T03:13:19.844Z",
+      "probedAt": "2026-12-30T03:10:56.482Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -960,9 +960,9 @@
     },
     "node-24": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T04:30:22.820Z",
+      "probedAt": "2026-12-30T04:34:37.807Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -1932,9 +1932,9 @@
     },
     "node-22": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T04:30:59.953Z",
+      "probedAt": "2026-12-30T04:35:22.170Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -2895,9 +2895,9 @@
     },
     "electron": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T04:31:39.006Z",
+      "probedAt": "2026-12-30T04:36:09.926Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -3880,9 +3880,9 @@
     },
     "deno": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T04:33:22.809Z",
+      "probedAt": "2026-12-30T04:38:27.839Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -4867,9 +4867,9 @@
     },
     "bun": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T04:33:58.830Z",
+      "probedAt": "2026-12-30T04:39:16.681Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -5867,9 +5867,9 @@
     },
     "llrt": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T04:34:38.529Z",
+      "probedAt": "2026-12-30T04:40:05.219Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -6827,9 +6827,9 @@
     },
     "workerd": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T05:23:16.103Z",
+      "probedAt": "2026-12-30T05:39:37.492Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -7805,9 +7805,9 @@
     },
     "workerd-flag": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T05:23:48.991Z",
+      "probedAt": "2026-12-30T05:40:18.985Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -8795,9 +8795,9 @@
     },
     "fastly": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T05:24:52.433Z",
+      "probedAt": "2026-12-30T05:41:35.414Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -9738,9 +9738,9 @@
     },
     "chrome": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:45:31.724Z",
+      "probedAt": "2026-12-30T07:19:36.283Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -10725,9 +10725,9 @@
     },
     "edge": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:46:07.326Z",
+      "probedAt": "2026-12-30T07:20:21.656Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -11712,9 +11712,9 @@
     },
     "chromium": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:46:42.977Z",
+      "probedAt": "2026-12-30T07:21:07.607Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -12699,9 +12699,9 @@
     },
     "firefox": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:47:17.219Z",
+      "probedAt": "2026-12-30T07:21:50.959Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -13677,9 +13677,9 @@
     },
     "webkit": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:48:22.084Z",
+      "probedAt": "2026-12-30T07:23:02.686Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -14655,9 +14655,9 @@
     },
     "servo": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:48:55.640Z",
+      "probedAt": "2026-12-30T07:23:45.551Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -15641,9 +15641,9 @@
     },
     "ladybird": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:49:55.031Z",
+      "probedAt": "2026-12-30T07:24:45.421Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
@@ -16601,9 +16601,9 @@
     },
     "node-26": {
       "probeVersion": 15,
-      "probedAt": "2026-12-29T06:50:41.269Z",
+      "probedAt": "2026-12-30T07:25:38.150Z",
       "source": {
-        "revision": "358b773",
+        "revision": "b91b79b",
         "packages": {
           "mlkem": "4.0.0",
           "mldsa": "1.0.0",
