@@ -2,7 +2,7 @@
   "runtimes": {
     "safari": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T03:10:14.900Z",
+      "probedAt": "2027-01-01T03:11:14.345Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -960,7 +960,7 @@
     },
     "node-24": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T04:33:46.192Z",
+      "probedAt": "2027-01-01T04:28:18.146Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -1932,7 +1932,7 @@
     },
     "node-22": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T04:34:30.667Z",
+      "probedAt": "2027-01-01T04:28:55.073Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -2895,7 +2895,7 @@
     },
     "electron": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T04:35:18.229Z",
+      "probedAt": "2027-01-01T04:29:33.863Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -3880,7 +3880,7 @@
     },
     "deno": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T04:37:35.767Z",
+      "probedAt": "2027-01-01T04:31:17.330Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -4867,7 +4867,7 @@
     },
     "bun": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T04:38:24.508Z",
+      "probedAt": "2027-01-01T04:31:53.224Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -5867,7 +5867,7 @@
     },
     "llrt": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T04:39:13.342Z",
+      "probedAt": "2027-01-01T04:32:32.496Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -6827,7 +6827,7 @@
     },
     "workerd": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T05:38:36.705Z",
+      "probedAt": "2027-01-01T05:21:25.674Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -7805,7 +7805,7 @@
     },
     "workerd-flag": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T05:39:17.811Z",
+      "probedAt": "2027-01-01T05:21:58.568Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -8795,7 +8795,7 @@
     },
     "fastly": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T05:40:32.806Z",
+      "probedAt": "2027-01-01T05:23:03.448Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -9738,7 +9738,7 @@
     },
     "chrome": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:17:50.547Z",
+      "probedAt": "2027-01-01T06:43:35.020Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -10725,7 +10725,7 @@
     },
     "edge": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:18:35.661Z",
+      "probedAt": "2027-01-01T06:44:10.422Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -11712,7 +11712,7 @@
     },
     "chromium": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:19:21.486Z",
+      "probedAt": "2027-01-01T06:44:46.017Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -12699,7 +12699,7 @@
     },
     "firefox": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:20:03.774Z",
+      "probedAt": "2027-01-01T06:45:19.930Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -13677,7 +13677,7 @@
     },
     "webkit": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:21:11.213Z",
+      "probedAt": "2027-01-01T06:46:24.467Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -14655,7 +14655,7 @@
     },
     "servo": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:21:53.990Z",
+      "probedAt": "2027-01-01T06:46:57.583Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -15641,7 +15641,7 @@
     },
     "ladybird": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:22:53.836Z",
+      "probedAt": "2027-01-01T06:47:57.138Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
@@ -15655,7 +15655,7 @@
       },
       "runtime": {
         "name": "Ladybird",
-        "version": "2026.53.0"
+        "version": "2026.53.1"
       },
       "features": {
         "ML-KEM-512": {
@@ -16601,7 +16601,7 @@
     },
     "node-26": {
       "probeVersion": 15,
-      "probedAt": "2026-12-31T07:23:43.327Z",
+      "probedAt": "2027-01-01T06:48:37.795Z",
       "source": {
         "revision": "b91b79b",
         "packages": {
